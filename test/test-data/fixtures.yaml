@@ -245,6 +245,20 @@ fixtures:
       expect: invalid
       cue-error: 'log."reference-id": incomplete value string'
 
+  - files: [test/test-data/bad-evaluation-log-digest-sha256-length.yaml]
+    definition: '#EvaluationLog'
+    description: 'sha256 digest of the wrong length'
+    schema:
+      expect: invalid
+      cue-error: 'source.digest: 2 errors in empty disjunction'
+
+  - files: [test/test-data/bad-evaluation-log-download-url-no-scheme.yaml]
+    definition: '#EvaluationLog'
+    description: 'download-url with no URI scheme'
+    schema:
+      expect: invalid
+      cue-error: 'source."download-url": invalid value "api.github.com/orgs/gemaraproj/settings"'
+
   - files: [test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml]
     definition: '#EvaluationLog'
     description: 'entry-id on evidence that is not a Gemara artifact'
@@ -313,6 +327,13 @@ fixtures:
       cue-error: 'metadata."mapping-references".0.url: invalid value "baseline.openssf.org"'
       # one bad mapping reference does not make evaluation evidence undeclared
       cue-excludes: ['not declared in metadata.mapping-references']
+
+  - files: [test/test-data/bad-evaluation-log-media-type-malformed.yaml]
+    definition: '#EvaluationLog'
+    description: 'media-type with no subtype separator'
+    schema:
+      expect: invalid
+      cue-error: 'source."media-type": invalid value "applicationjson"'
 
   - files: [test/test-data/bad-evaluation-log-mismatched-reference-id.yaml]
     definition: '#EvaluationLog'
@@ -810,6 +831,72 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'conflicting values "shouldn''t be a string"'
+
+  - files: [test/test-data/fragments/bad-digest-blake3-length.yaml]
+    definition: '#Digest'
+    description: 'blake3 digest one character short'
+    schema:
+      expect: invalid
+      cue-error: '(out of bound !~"^(?:sha256|sha512|blake3):")'
+
+  - files: [test/test-data/fragments/bad-digest-no-separator.yaml]
+    definition: '#Digest'
+    description: 'digest with no algorithm separator'
+    schema:
+      expect: invalid
+      cue-error: 'invalid value "sha256" (out of bound =~"^[a-z0-9]+'
+
+  - files: [test/test-data/fragments/bad-digest-sha256-uppercase-hex.yaml]
+    definition: '#Digest'
+    description: 'sha256 digest in uppercase hex'
+    schema:
+      expect: invalid
+      cue-error: '(out of bound !~"^(?:sha256|sha512|blake3):")'
+
+  - files: [test/test-data/fragments/bad-digest-sha512-length.yaml]
+    definition: '#Digest'
+    description: 'sha512 digest with a sha256 length'
+    schema:
+      expect: invalid
+      cue-error: '(out of bound !~"^(?:sha256|sha512|blake3):")'
+
+  - files: [test/test-data/fragments/bad-evidence-payload-with-download-url.yaml]
+    definition: '#_EvidenceStrict'
+    description: 'inline payload with a source download-url'
+    schema:
+      expect: invalid
+      cue-error: 'inline payload cannot also have a source download-url'
+
+  - files: [test/test-data/fragments/bad-evidence-payload-with-size.yaml]
+    definition: '#_EvidenceStrict'
+    description: 'inline payload with a source size'
+    schema:
+      expect: invalid
+      cue-error: 'inline payload cannot also have a source size'
+
+  - files: [test/test-data/fragments/good-digest-blake3.yaml]
+    definition: '#Digest'
+    description: 'blake3 digest'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/fragments/good-digest-misspelt-algorithm.yaml]
+    definition: '#Digest'
+    description: 'digest with a misspelt algorithm passes as unknown'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/fragments/good-digest-sha512.yaml]
+    definition: '#Digest'
+    description: 'sha512 digest'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/fragments/good-digest-unknown-algorithm.yaml]
+    definition: '#Digest'
+    description: 'digest with an unknown algorithm'
+    schema:
+      expect: ok
 
   - files: [test/test-data/good-aigf-nist-mapping.yaml]
     definition: '#MappingDocument'
