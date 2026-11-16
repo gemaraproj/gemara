@@ -296,6 +296,13 @@ fixtures:
       expect: invalid
       cue-error: 'not declared in metadata.mapping-references'
 
+  - files: [test/test-data/bad-evaluation-log-invalid-result.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment log with invalid result'
+    schema:
+      expect: invalid
+      cue-error: '"assessment-logs".0.result'
+
   - files: [test/test-data/bad-evaluation-log-mapping-reference-missing-id.yaml]
     definition: '#EvaluationLog'
     description: 'mapping reference with no id reported where the id is missing'
@@ -327,6 +334,20 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '"assessment-logs".0.start: incomplete value'
+
+  - files: [test/test-data/bad-evaluation-log-missing-target.yaml]
+    definition: '#EvaluationLog'
+    description: 'evaluation log missing target'
+    schema:
+      expect: invalid
+      cue-error: 'target.id: incomplete value'
+
+  - files: [test/test-data/bad-evaluation-log-uri-no-scheme.yaml]
+    definition: '#EvaluationLog'
+    description: 'evaluation log target uri with no scheme'
+    schema:
+      expect: invalid
+      cue-error: 'target.uri: invalid value "github.com/gemaraproj/gemara"'
 
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
