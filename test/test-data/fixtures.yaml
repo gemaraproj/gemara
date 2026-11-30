@@ -2,7 +2,8 @@
 # every row against the CUE and fails if a file under test/test-data or examples
 # has no row. Paths are relative to the repository root. Keep rows sorted by
 # first file. schema.expect is ok or invalid. On an invalid row, schema.cue-error
-# is a substring of one CUE error message for that file.
+# is a substring of one CUE error message for that file, and the optional
+# schema.cue-excludes lists substrings that no error for that file may contain.
 # A new bad fixture should start from a valid one and break exactly one rule,
 # because CUE may report only some of several defects. A few older ones break
 # more than one.
@@ -39,6 +40,8 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'evidence.1.type: incomplete value'
+      # an incomplete reused audit evidence item does not hide other errors
+      cue-excludes: ['invalid right-hand value']
 
   - files: [test/test-data/bad-audit-log-evidence-id-reused.yaml]
     definition: '#AuditLog'
@@ -53,6 +56,8 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'evidence.0.source."reference-id": incomplete value string'
+      # evidence with neither payload nor source is reported as missing its source
+      cue-excludes: ['invalid left-hand value']
 
   - files: [test/test-data/bad-audit-log-evidence-source-undeclared.yaml]
     definition: '#AuditLog'
@@ -74,6 +79,8 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'metadata."mapping-references".4.id: incomplete value string'
+      # a mapping reference with no id does not make audit evidence undeclared
+      cue-excludes: ['not declared in metadata.mapping-references']
 
   - files: [test/test-data/bad-audit-log-retention-empty.yaml]
     definition: '#AuditLog'
@@ -123,6 +130,8 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'metadata."mapping-references".1.url: invalid value "baseline.openssf.org"'
+      # one bad mapping reference does not make audit evidence undeclared
+      cue-excludes: ['not declared in metadata.mapping-references']
 
   - files: [test/test-data/bad-audit-log.yaml]
     definition: '#AuditLog'
@@ -242,6 +251,8 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'evidence.1.type: incomplete value'
+      # an incomplete reused evaluation evidence item does not hide other errors
+      cue-excludes: ['invalid right-hand value']
 
   - files: [test/test-data/bad-evaluation-log-evidence-id-reused.yaml]
     definition: '#EvaluationLog'
@@ -277,6 +288,8 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '"mapping-references".1.id: incomplete value string'
+      # a mapping reference with no id does not make evaluation evidence undeclared
+      cue-excludes: ['not declared in metadata.mapping-references']
 
   - files: [test/test-data/bad-evaluation-log-mapping-reference-url-no-scheme.yaml]
     definition: '#EvaluationLog'
@@ -284,6 +297,8 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'metadata."mapping-references".0.url: invalid value "baseline.openssf.org"'
+      # one bad mapping reference does not make evaluation evidence undeclared
+      cue-excludes: ['not declared in metadata.mapping-references']
 
   - files: [test/test-data/bad-evaluation-log-mismatched-reference-id.yaml]
     definition: '#EvaluationLog'

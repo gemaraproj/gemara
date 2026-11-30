@@ -24,8 +24,8 @@ const manifestPath = "test-data/fixtures.yaml"
 // that tools outside CUE can use, in the style of the expect codes in the
 // bundle conformance test data proposed in #648. It is required (expect!), so
 // a row cannot leave it out and have CUE pick the outcome from the other
-// keys. cue-error is specific to CUE, so the format leaves it optional;
-// TestFixtureManifest still requires it on invalid rows.
+// keys. cue-error and cue-excludes are specific to CUE, so the format leaves
+// them optional; TestFixtureManifest still requires cue-error on invalid rows.
 const manifestSchema = `
 #Fixture: close({
 	files: [string, ...string]
@@ -34,6 +34,7 @@ const manifestSchema = `
 	schema: close({expect!: "ok"}) | close({
 		expect!: "invalid"
 		"cue-error"?: string & !=""
+		"cue-excludes"?: [string & !="", ...string & !=""]
 	})
 })
 fixtures: [...#Fixture]
@@ -44,8 +45,9 @@ type fixture struct {
 	Definition  string   `json:"definition"`
 	Description string   `json:"description"`
 	Schema      struct {
-		Expect   string `json:"expect"`
-		CueError string `json:"cue-error"`
+		Expect      string   `json:"expect"`
+		CueError    string   `json:"cue-error"`
+		CueExcludes []string `json:"cue-excludes"`
 	} `json:"schema"`
 }
 
@@ -77,7 +79,8 @@ func loadManifest(t *testing.T) []fixture {
 
 // TestFixtureManifest validates each listed file against its definition and
 // checks the outcome its row records: ok, or invalid with an error that
-// contains the row's cue-error substring.
+// contains the row's cue-error substring and, when the row lists
+// cue-excludes, no error that contains any of them.
 func TestFixtureManifest(t *testing.T) {
 	for _, f := range loadManifest(t) {
 		if len(f.Files) != 1 {
@@ -115,17 +118,50 @@ func TestFixtureManifest(t *testing.T) {
 				// wrong reason would still pass.
 				t.Errorf("listed as invalid (%s), but has no cue-error; add part of one of these messages:\n%s", f.Description, cueerrors.Details(verr, nil))
 			default:
-				// Match any reported error, not just the first that
-				// verr.Error() shows. e.Error() has no file positions, so
-				// the match does not depend on where the repo is checked out.
-				for _, e := range cueerrors.Errors(verr) {
-					if strings.Contains(e.Error(), f.Schema.CueError) {
-						return
-					}
+				if !anyErrorContains(verr, f.Schema.CueError) {
+					t.Errorf("no error contains %q; got:\n%s", f.Schema.CueError, cueerrors.Details(verr, nil))
 				}
-				t.Errorf("no error contains %q; got:\n%s", f.Schema.CueError, cueerrors.Details(verr, nil))
+			}
+			if len(f.Schema.CueExcludes) > 0 {
+				checkExcludes(t, data, file, def, f.Schema.CueExcludes)
 			}
 		})
+	}
+}
+
+// anyErrorContains reports whether any error in err contains substr, not
+// just the first that err.Error() shows. e.Error() has no file positions, so
+// the match does not depend on where the repo is checked out.
+func anyErrorContains(err error, substr string) bool {
+	for _, e := range cueerrors.Errors(err) {
+		if strings.Contains(e.Error(), substr) {
+			return true
+		}
+	}
+	return false
+}
+
+// checkExcludes fails when any error the document has contains one of
+// excludes: an invalid document must fail for its own reason, and not also
+// report errors against parts of it that are valid. Validate without
+// cue.All can stop before reporting every error, so the document is unified
+// with the definition and validated whole, which reports them all; checking
+// only some could miss the very error an exclude is there to catch.
+func checkExcludes(t *testing.T, data []byte, file string, def cue.Value, excludes []string) {
+	t.Helper()
+	// YAML is a superset of JSON, so this reads both kinds of fixture.
+	parsed, err := cueyaml.Extract(file, data)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	all := def.Unify(schemaCtx.BuildFile(parsed)).Validate(cue.All(), cue.Concrete(true))
+	if all == nil {
+		t.Fatal("cue-excludes needs an invalid document, but it validates")
+	}
+	for _, x := range excludes {
+		if anyErrorContains(all, x) {
+			t.Errorf("errors contain cue-excludes entry %q:\n%s", x, cueerrors.Details(all, nil))
+		}
 	}
 }
 

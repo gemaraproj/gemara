@@ -12,12 +12,13 @@ import (
 	"github.com/goccy/go-yaml"
 )
 
-// repoFixtures mirrors the positive cases of test/schema_test.go, which
-// validates these same files against the CUE. Every one of them is a document
-// the schema is meant to accept, so the generated OpenAPI must accept it too:
-// where the two disagree, the projection — not the fixture — is wrong.
+// repoFixtures mirrors the `expect: ok` rows of test/test-data/fixtures.yaml,
+// whose files test/manifest_test.go validates against the CUE. Every one of
+// them is a document the schema is meant to accept, so the generated OpenAPI
+// must accept it too: where the two disagree, the projection — not the
+// fixture — is wrong.
 //
-// Keep this list in step with the `false` (wantErr) rows over there.
+// Keep this list in step with those rows.
 var repoFixtures = []struct {
 	file   string // relative to the repository root
 	schema string
@@ -41,8 +42,10 @@ var repoFixtures = []struct {
 	{"test/test-data/good-policy-retention.yaml", "Policy"},
 	{"test/test-data/good-policy-risks.yaml", "Policy"},
 	{"test/test-data/good-policy-accepted-only-risks.yaml", "Policy"},
+	{"test/test-data/good-policy-applicability-groups.yaml", "Policy"},
 	{"test/test-data/good-mapping-document.yaml", "MappingDocument"},
 	{"test/test-data/good-aigf-nist-mapping.yaml", "MappingDocument"},
+	{"test/test-data/good-mapping-strength-boundaries.yaml", "MappingDocument"},
 	{"test/test-data/good-lexicon.yaml", "Lexicon"},
 	{"test/test-data/pvtr-baseline-scan.yaml", "EvaluationLog"},
 	{"test/test-data/good-evaluation-log-unstarted.yaml", "EvaluationLog"},
