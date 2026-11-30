@@ -1,905 +1,906 @@
 # What each fixture is for and how it should fare. test/manifest_test.go checks
 # every row against the CUE and fails if a file under test/test-data or examples
 # has no row. Paths are relative to the repository root. Keep rows sorted by
-# first file. schema.error is a substring of one CUE error message for that file.
+# first file. schema.expect is ok or invalid. On an invalid row, schema.cue-error
+# is a substring of one CUE error message for that file.
 # A new bad fixture should start from a valid one and break exactly one rule,
 # because CUE may report only some of several defects. A few older ones break
 # more than one.
 fixtures:
   - files: [examples/ai-agent/ai-agent-capability-catalog.yaml]
     definition: '#CapabilityCatalog'
+    description: 'valid AI agent capability catalog'
     schema:
-      valid: true
-    reason: 'valid AI agent capability catalog'
+      expect: ok
 
   - files: [examples/ai-agent/atr-categories-to-capabilities-mapping.yaml]
     definition: '#MappingDocument'
+    description: 'valid ATR categories to capabilities mapping'
     schema:
-      valid: true
-    reason: 'valid ATR categories to capabilities mapping'
+      expect: ok
 
   - files: [test/test-data/bad-audit-log-duplicate-result-id.yaml]
     definition: '#AuditLog'
+    description: 'audit log with duplicate result id'
     schema:
-      valid: false
-      error: '_uniqueResultIds."RES-001"'
-    reason: 'audit log with duplicate result id'
+      expect: invalid
+      cue-error: '_uniqueResultIds."RES-001"'
 
   - files: [test/test-data/bad-audit-log-evidence-id-repeated-in-list.yaml]
     definition: '#AuditLog'
+    description: 'audit log evidence item listed twice in one evidence list'
     schema:
-      valid: false
-      error: 'appears more than once in one evidence list'
-    reason: 'audit log evidence item listed twice in one evidence list'
+      expect: invalid
+      cue-error: 'appears more than once in one evidence list'
 
   - files: [test/test-data/bad-audit-log-evidence-id-reused-incomplete.yaml]
     definition: '#AuditLog'
+    description: 'audit log evidence reused with an incomplete copy reports what is missing'
     schema:
-      valid: false
-      error: 'evidence.1.type: incomplete value'
-    reason: 'audit log evidence reused with an incomplete copy reports what is missing'
+      expect: invalid
+      cue-error: 'evidence.1.type: incomplete value'
 
   - files: [test/test-data/bad-audit-log-evidence-id-reused.yaml]
     definition: '#AuditLog'
+    description: 'audit log evidence id naming different items in two results'
     schema:
-      valid: false
-      error: 'names two different evidence items in this log: results.3.evidence.1 differs from results.1.evidence.0'
-    reason: 'audit log evidence id naming different items in two results'
+      expect: invalid
+      cue-error: 'names two different evidence items in this log: results.3.evidence.1 differs from results.1.evidence.0'
 
   - files: [test/test-data/bad-audit-log-evidence-neither.yaml]
     definition: '#AuditLog'
+    description: 'audit log evidence with neither payload nor source'
     schema:
-      valid: false
-      error: 'evidence.0.source."reference-id": incomplete value string'
-    reason: 'audit log evidence with neither payload nor source'
+      expect: invalid
+      cue-error: 'evidence.0.source."reference-id": incomplete value string'
 
   - files: [test/test-data/bad-audit-log-evidence-source-undeclared.yaml]
     definition: '#AuditLog'
+    description: 'audit log evidence source that is not declared'
     schema:
-      valid: false
-      error: 'not declared in metadata.mapping-references'
-    reason: 'audit log evidence source that is not declared'
+      expect: invalid
+      cue-error: 'not declared in metadata.mapping-references'
 
   - files: [test/test-data/bad-audit-log-invalid-digest.yaml]
     definition: '#AuditLog'
+    description: 'audit log evidence source with invalid digest format'
     schema:
-      valid: false
-      error: 'invalid value "SHA256:invalidbecauseuppercasealgorithm"'
-    reason: 'audit log evidence source with invalid digest format'
+      expect: invalid
+      cue-error: 'invalid value "SHA256:invalidbecauseuppercasealgorithm"'
 
   - files: [test/test-data/bad-audit-log-mapping-reference-missing-id.yaml]
     definition: '#AuditLog'
+    description: 'audit log mapping reference with no id reported where the id is missing'
     schema:
-      valid: false
-      error: 'metadata."mapping-references".4.id: incomplete value string'
-    reason: 'audit log mapping reference with no id reported where the id is missing'
+      expect: invalid
+      cue-error: 'metadata."mapping-references".4.id: incomplete value string'
 
   - files: [test/test-data/bad-audit-log-retention-empty.yaml]
     definition: '#AuditLog'
+    description: 'retention block with no obligations'
     schema:
-      valid: false
-      error: 'obligations'
-    reason: 'retention block with no obligations'
+      expect: invalid
+      cue-error: 'obligations'
 
   - files: [test/test-data/bad-audit-log-retention-holds.yaml]
     definition: '#AuditLog'
+    description: 'mutable preservation holds excluded from retention snapshots'
     schema:
-      valid: false
-      error: 'holds: field not allowed'
-    reason: 'mutable preservation holds excluded from retention snapshots'
+      expect: invalid
+      cue-error: 'holds: field not allowed'
 
   - files: [test/test-data/bad-audit-log-retention-missing-effective.yaml]
     definition: '#AuditLog'
+    description: 'retention obligation reference without an effective instant'
     schema:
-      valid: false
-      error: 'obligations.1.effective'
-    reason: 'retention obligation reference without an effective instant'
+      expect: invalid
+      cue-error: 'obligations.1.effective'
 
   - files: [test/test-data/bad-audit-log-undeclared-criteria.yaml]
     definition: '#AuditLog'
+    description: 'audit result referencing undeclared criteria'
     schema:
-      valid: false
-      error: 'does not satisfy list.Contains("OSPS")'
-    reason: 'audit result referencing undeclared criteria'
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("OSPS")'
 
   - files: [test/test-data/bad-audit-log-uri-no-scheme.yaml]
     definition: '#AuditLog'
+    description: 'audit log target uri with no scheme'
     schema:
-      valid: false
-      error: 'target.uri: invalid value "github.com/gemaraproj/gemara"'
-    reason: 'audit log target uri with no scheme'
+      expect: invalid
+      cue-error: 'target.uri: invalid value "github.com/gemaraproj/gemara"'
 
   - files: [test/test-data/bad-audit-log-url-invalid-scheme.yaml]
     definition: '#AuditLog'
+    description: 'audit log mapping reference url with a non-alphabetic scheme'
     schema:
-      valid: false
-      error: 'metadata."mapping-references".1.url: invalid value "2oci://baseline.openssf.org"'
-    reason: 'audit log mapping reference url with a non-alphabetic scheme'
+      expect: invalid
+      cue-error: 'metadata."mapping-references".1.url: invalid value "2oci://baseline.openssf.org"'
 
   - files: [test/test-data/bad-audit-log-url-no-scheme.yaml]
     definition: '#AuditLog'
+    description: 'audit log mapping reference url with no scheme'
     schema:
-      valid: false
-      error: 'metadata."mapping-references".1.url: invalid value "baseline.openssf.org"'
-    reason: 'audit log mapping reference url with no scheme'
+      expect: invalid
+      cue-error: 'metadata."mapping-references".1.url: invalid value "baseline.openssf.org"'
 
   - files: [test/test-data/bad-audit-log.yaml]
     definition: '#AuditLog'
+    description: 'audit log missing summary criteria and results'
     schema:
-      valid: false
-      error: 'summary: incomplete value string'
-    reason: 'audit log missing summary criteria and results'
+      expect: invalid
+      cue-error: 'summary: incomplete value string'
 
   - files: [test/test-data/bad-capability-artifact-type-wrong-artifact.yaml]
     definition: '#CapabilityCatalog'
+    description: 'capability metadata with a type belonging to another artifact'
     schema:
-      valid: false
-      error: 'metadata.type: conflicting values "CapabilityCatalog" and "Policy"'
-    reason: 'capability metadata with a type belonging to another artifact'
+      expect: invalid
+      cue-error: 'metadata.type: conflicting values "CapabilityCatalog" and "Policy"'
 
   - files: [test/test-data/bad-capability-duplicate-id.yaml]
     definition: '#CapabilityCatalog'
+    description: 'capability catalog with duplicate capability id'
     schema:
-      valid: false
-      error: '_uniqueCapabilityIds."CAP-001"'
-    reason: 'capability catalog with duplicate capability id'
+      expect: invalid
+      cue-error: '_uniqueCapabilityIds."CAP-001"'
 
   - files: [test/test-data/bad-capability-empty-capabilities.yaml]
     definition: '#CapabilityCatalog'
+    description: 'capability catalog with empty capabilities list'
     schema:
-      valid: false
-      error: 'capabilities: incompatible list lengths'
-    reason: 'capability catalog with empty capabilities list'
+      expect: invalid
+      cue-error: 'capabilities: incompatible list lengths'
 
   - files: [test/test-data/bad-capability-invalid-group.yaml]
     definition: '#CapabilityCatalog'
+    description: 'capability with invalid group'
     schema:
-      valid: false
-      error: '_groupValidation."0": invalid value ["container-infrastructure"]'
-    reason: 'capability with invalid group'
+      expect: invalid
+      cue-error: '_groupValidation."0": invalid value ["container-infrastructure"]'
 
   - files: [test/test-data/bad-capability-missing-description.yaml]
     definition: '#CapabilityCatalog'
+    description: 'capability missing required description'
     schema:
-      valid: false
-      error: 'capabilities.0.description: incomplete value string'
-    reason: 'capability missing required description'
+      expect: invalid
+      cue-error: 'capabilities.0.description: incomplete value string'
 
   - files: [test/test-data/bad-capability-missing-id.yaml]
     definition: '#CapabilityCatalog'
+    description: 'capability missing required id'
     schema:
-      valid: false
-      error: 'capabilities.0.id: incomplete value string'
-    reason: 'capability missing required id'
+      expect: invalid
+      cue-error: 'capabilities.0.id: incomplete value string'
 
   - files: [test/test-data/bad-catalog-duplicate-group-id.yaml]
     definition: '#ControlCatalog'
+    description: 'control catalog with duplicate group id'
     schema:
-      valid: false
-      error: '_uniqueGroupIds."GRP-ACCESS"'
-    reason: 'control catalog with duplicate group id'
+      expect: invalid
+      cue-error: '_uniqueGroupIds."GRP-ACCESS"'
 
   - files: [test/test-data/bad-control-catalog-duplicate-control-id.yaml]
     definition: '#ControlCatalog'
+    description: 'control catalog with duplicate control id'
     schema:
-      valid: false
-      error: '_uniqueControlIds."TC-001"'
-    reason: 'control catalog with duplicate control id'
+      expect: invalid
+      cue-error: '_uniqueControlIds."TC-001"'
 
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
+    description: 'control with invalid applicability'
     schema:
-      valid: false
-      error: '_applicabilityValidation."0-0-0": invalid value ["production"]'
-    reason: 'control with invalid applicability'
+      expect: invalid
+      cue-error: '_applicabilityValidation."0-0-0": invalid value ["production"]'
 
   - files: [test/test-data/bad-control-invalid-group.yaml]
     definition: '#ControlCatalog'
+    description: 'control with invalid group'
     schema:
-      valid: false
-      error: '_groupValidation."0": invalid value ["access-control"]'
-    reason: 'control with invalid group'
+      expect: invalid
+      cue-error: '_groupValidation."0": invalid value ["access-control"]'
 
   - files: [test/test-data/bad-enforcement-clear-failed.yaml]
     definition: '#EnforcementLog'
+    description: 'clear disposition with failed assessment'
     schema:
-      valid: false
-      error: 'conflicting values "Passed" and "Failed"'
-    reason: 'clear disposition with failed assessment'
+      expect: invalid
+      cue-error: 'conflicting values "Passed" and "Failed"'
 
   - files: [test/test-data/bad-enforcement-log.yaml]
     definition: '#EnforcementLog'
+    description: 'enforcement action with invalid disposition'
     schema:
-      valid: false
-      error: 'actions.0.disposition: 4 errors in empty disjunction'
-    reason: 'enforcement action with invalid disposition'
+      expect: invalid
+      cue-error: 'actions.0.disposition: 4 errors in empty disjunction'
 
   - files: [test/test-data/bad-enforcement-missing-log.yaml]
     definition: '#EnforcementLog'
+    description: 'enforcement action missing log reference'
     schema:
-      valid: false
-      error: 'log."reference-id": incomplete value string'
-    reason: 'enforcement action missing log reference'
+      expect: invalid
+      cue-error: 'log."reference-id": incomplete value string'
 
   - files: [test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml]
     definition: '#EvaluationLog'
+    description: 'entry-id on evidence that is not a Gemara artifact'
     schema:
-      valid: false
-      error: 'entry-id is only for evidence that is a Gemara artifact'
-    reason: 'entry-id on evidence that is not a Gemara artifact'
+      expect: invalid
+      cue-error: 'entry-id is only for evidence that is a Gemara artifact'
 
   - files: [test/test-data/bad-evaluation-log-evidence-id-repeated-in-list.yaml]
     definition: '#EvaluationLog'
+    description: 'one evidence item listed twice in one evidence list'
     schema:
-      valid: false
-      error: 'appears more than once in one evidence list'
-    reason: 'one evidence item listed twice in one evidence list'
+      expect: invalid
+      cue-error: 'appears more than once in one evidence list'
 
   - files: [test/test-data/bad-evaluation-log-evidence-id-reused-incomplete.yaml]
     definition: '#EvaluationLog'
+    description: 'evidence reused with an incomplete copy reports what is missing'
     schema:
-      valid: false
-      error: 'evidence.1.type: incomplete value'
-    reason: 'evidence reused with an incomplete copy reports what is missing'
+      expect: invalid
+      cue-error: 'evidence.1.type: incomplete value'
 
   - files: [test/test-data/bad-evaluation-log-evidence-id-reused.yaml]
     definition: '#EvaluationLog'
+    description: 'one evidence id naming different items in two assessments'
     schema:
-      valid: false
-      error: 'names two different evidence items in this log: evaluations.0.assessment-logs.1.evidence.0 differs from evaluations.0.assessment-logs.0.evidence.0'
-    reason: 'one evidence id naming different items in two assessments'
+      expect: invalid
+      cue-error: 'names two different evidence items in this log: evaluations.0.assessment-logs.1.evidence.0 differs from evaluations.0.assessment-logs.0.evidence.0'
 
   - files: [test/test-data/bad-evaluation-log-evidence-missing-id.yaml]
     definition: '#EvaluationLog'
+    description: 'evidence with no id reported where the id is missing'
     schema:
-      valid: false
-      error: 'evidence.0.id: incomplete value string'
-    reason: 'evidence with no id reported where the id is missing'
+      expect: invalid
+      cue-error: 'evidence.0.id: incomplete value string'
 
   - files: [test/test-data/bad-evaluation-log-evidence-payload-with-digest.yaml]
     definition: '#EvaluationLog'
+    description: 'inline payload with a source digest'
     schema:
-      valid: false
-      error: 'inline payload cannot also have a source digest'
-    reason: 'inline payload with a source digest'
+      expect: invalid
+      cue-error: 'inline payload cannot also have a source digest'
 
   - files: [test/test-data/bad-evaluation-log-evidence-source-undeclared.yaml]
     definition: '#EvaluationLog'
+    description: 'evidence source that is not declared'
     schema:
-      valid: false
-      error: 'not declared in metadata.mapping-references'
-    reason: 'evidence source that is not declared'
+      expect: invalid
+      cue-error: 'not declared in metadata.mapping-references'
 
   - files: [test/test-data/bad-evaluation-log-mapping-reference-missing-id.yaml]
     definition: '#EvaluationLog'
+    description: 'mapping reference with no id reported where the id is missing'
     schema:
-      valid: false
-      error: '"mapping-references".1.id: incomplete value string'
-    reason: 'mapping reference with no id reported where the id is missing'
+      expect: invalid
+      cue-error: '"mapping-references".1.id: incomplete value string'
 
   - files: [test/test-data/bad-evaluation-log-mapping-reference-url-no-scheme.yaml]
     definition: '#EvaluationLog'
+    description: 'evaluation log mapping reference url with no scheme'
     schema:
-      valid: false
-      error: 'metadata."mapping-references".0.url: invalid value "baseline.openssf.org"'
-    reason: 'evaluation log mapping reference url with no scheme'
+      expect: invalid
+      cue-error: 'metadata."mapping-references".0.url: invalid value "baseline.openssf.org"'
 
   - files: [test/test-data/bad-evaluation-log-mismatched-reference-id.yaml]
     definition: '#EvaluationLog'
+    description: 'assessment requirement with mismatched reference-id'
     schema:
-      valid: false
-      error: '"assessment-logs".0.requirement."reference-id": conflicting values "control-catalog-ref" and "other-catalog-ref"'
-    reason: 'assessment requirement with mismatched reference-id'
+      expect: invalid
+      cue-error: '"assessment-logs".0.requirement."reference-id": conflicting values "control-catalog-ref" and "other-catalog-ref"'
 
   - files: [test/test-data/bad-evaluation-log-missing-start.yaml]
     definition: '#EvaluationLog'
+    description: 'executed assessment missing start'
     schema:
-      valid: false
-      error: '"assessment-logs".0.start: incomplete value'
-    reason: 'executed assessment missing start'
+      expect: invalid
+      cue-error: '"assessment-logs".0.start: incomplete value'
 
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
+    description: 'guideline with dangling see-also reference'
     schema:
-      valid: false
-      error: '_seeAlsoValidation."0-0": invalid value ["GL-001"]'
-    reason: 'guideline with dangling see-also reference'
+      expect: invalid
+      cue-error: '_seeAlsoValidation."0-0": invalid value ["GL-001"]'
 
   - files: [test/test-data/bad-guidance-duplicate-id.yaml]
     definition: '#GuidanceCatalog'
+    description: 'guidance catalog with duplicate guideline id'
     schema:
-      valid: false
-      error: '_uniqueGuidelineIds."AIR-PREV-001"'
-    reason: 'guidance catalog with duplicate guideline id'
+      expect: invalid
+      cue-error: '_uniqueGuidelineIds."AIR-PREV-001"'
 
   - files: [test/test-data/bad-guidance-empty-list.yaml]
     definition: '#GuidanceCatalog'
+    description: 'guidance catalog with empty guidelines list'
     schema:
-      valid: false
-      error: 'guidelines: incompatible list lengths'
-    reason: 'guidance catalog with empty guidelines list'
+      expect: invalid
+      cue-error: 'guidelines: incompatible list lengths'
 
   - files: [test/test-data/bad-guidance-empty-recommendations.yaml]
     definition: '#GuidanceCatalog'
+    description: 'guideline with empty recommendations list'
     schema:
-      valid: false
-      error: 'guidelines.0.recommendations: incompatible list lengths'
-    reason: 'guideline with empty recommendations list'
+      expect: invalid
+      cue-error: 'guidelines.0.recommendations: incompatible list lengths'
 
   - files: [test/test-data/bad-guidance-invalid-applicability.yaml]
     definition: '#GuidanceCatalog'
+    description: 'guideline with invalid applicability'
     schema:
-      valid: false
-      error: '_applicabilityValidation."0-0": invalid value ["cloud-native"]'
-    reason: 'guideline with invalid applicability'
+      expect: invalid
+      cue-error: '_applicabilityValidation."0-0": invalid value ["cloud-native"]'
 
   - files: [test/test-data/bad-guidance-invalid-group.yaml]
     definition: '#GuidanceCatalog'
+    description: 'guideline with invalid group'
     schema:
-      valid: false
-      error: '_groupValidation."0": invalid value ["PREV"]'
-    reason: 'guideline with invalid group'
+      expect: invalid
+      cue-error: '_groupValidation."0": invalid value ["PREV"]'
 
   - files: [test/test-data/bad-guidance-missing-title.yaml]
     definition: '#GuidanceCatalog'
+    description: 'guideline missing required title'
     schema:
-      valid: false
-      error: 'guidelines.0.title: incomplete value string'
-    reason: 'guideline missing required title'
+      expect: invalid
+      cue-error: 'guidelines.0.title: incomplete value string'
 
   - files: [test/test-data/bad-lexicon-duplicate-term-id.yaml]
     definition: '#Lexicon'
+    description: 'lexicon with duplicate term ids'
     schema:
-      valid: false
-      error: '_uniqueTermIds."same-id"'
-    reason: 'lexicon with duplicate term ids'
+      expect: invalid
+      cue-error: '_uniqueTermIds."same-id"'
 
   - files: [test/test-data/bad-lifecycle.yaml]
     definition: '#GuidanceCatalog'
+    description: 'retired guideline with recommendations'
     schema:
-      valid: false
-      error: '#GuidanceCatalog: explicit error'
-    reason: 'retired guideline with recommendations'
+      expect: invalid
+      cue-error: '#GuidanceCatalog: explicit error'
 
   - files: [test/test-data/bad-mapping-document.yaml]
     definition: '#MappingDocument'
+    description: 'invalid mapping document without mapping-references'
     schema:
-      valid: false
-      error: 'metadata."mapping-references".0.id: incomplete value string'
-    reason: 'invalid mapping document without mapping-references'
+      expect: invalid
+      cue-error: 'metadata."mapping-references".0.id: incomplete value string'
 
   - files: [test/test-data/bad-mapping-duplicate-id.yaml]
     definition: '#MappingDocument'
+    description: 'mapping document with duplicate mapping id'
     schema:
-      valid: false
-      error: '_uniqueMappingIds."DUP-01"'
-    reason: 'mapping document with duplicate mapping id'
+      expect: invalid
+      cue-error: '_uniqueMappingIds."DUP-01"'
 
   - files: [test/test-data/bad-mapping-no-target.yaml]
     definition: '#MappingDocument'
+    description: 'mapping missing targets for non-no-match relationship'
     schema:
-      valid: false
-      error: 'targets.0."entry-id": incomplete value string'
-    reason: 'mapping missing targets for non-no-match relationship'
+      expect: invalid
+      cue-error: 'targets.0."entry-id": incomplete value string'
 
   - files: [test/test-data/bad-mapping-strength-above-max.yaml]
     definition: '#MappingDocument'
+    description: 'mapping target strength above maximum'
     schema:
-      valid: false
-      error: 'mappings.0.targets.0.strength: invalid value 11 (out of bound <=10)'
-    reason: 'mapping target strength above maximum'
+      expect: invalid
+      cue-error: 'mappings.0.targets.0.strength: invalid value 11 (out of bound <=10)'
 
   - files: [test/test-data/bad-mapping-strength-below-min.yaml]
     definition: '#MappingDocument'
+    description: 'mapping target strength below minimum'
     schema:
-      valid: false
-      error: 'mappings.0.targets.0.strength: invalid value 0 (out of bound >=1)'
-    reason: 'mapping target strength below minimum'
+      expect: invalid
+      cue-error: 'mappings.0.targets.0.strength: invalid value 0 (out of bound >=1)'
 
   - files: [test/test-data/bad-mapping-strength-non-integer.yaml]
     definition: '#MappingDocument'
+    description: 'mapping target strength non-integer'
     schema:
-      valid: false
-      error: 'mappings.0.targets.0.strength: conflicting values 5.5 and int'
-    reason: 'mapping target strength non-integer'
+      expect: invalid
+      cue-error: 'mappings.0.targets.0.strength: conflicting values 5.5 and int'
 
   - files: [test/test-data/bad-metadata-duplicate-applicability-group.yaml]
     definition: '#ControlCatalog'
+    description: 'control catalog with duplicate applicability group id'
     schema:
-      valid: false
-      error: '_uniqueGroupsIds."cloud-production"'
-    reason: 'control catalog with duplicate applicability group id'
+      expect: invalid
+      cue-error: '_uniqueGroupsIds."cloud-production"'
 
   - files: [test/test-data/bad-metadata-duplicate-mapping-reference.yaml]
     definition: '#MappingDocument'
+    description: 'mapping document with duplicate mapping reference id'
     schema:
-      valid: false
-      error: '_uniqueRefIds."NIST-800-53"'
-    reason: 'mapping document with duplicate mapping reference id'
+      expect: invalid
+      cue-error: '_uniqueRefIds."NIST-800-53"'
 
   - files: [test/test-data/bad-metadata-unknown-artifact-type.yaml]
     definition: '#Metadata'
+    description: 'metadata with an unknown artifact type'
     schema:
-      valid: false
-      error: 'type: 13 errors in empty disjunction'
-    reason: 'metadata with an unknown artifact type'
+      expect: invalid
+      cue-error: 'type: 13 errors in empty disjunction'
 
   - files: [test/test-data/bad-no-groups.yaml]
     definition: '#ControlCatalog'
+    description: 'controls without groups'
     schema:
-      valid: false
-      error: '_groupValidation."0": invalid value [string] (does not satisfy list.Contains("missing-group"))'
-    reason: 'controls without groups'
+      expect: invalid
+      cue-error: '_groupValidation."0": invalid value [string] (does not satisfy list.Contains("missing-group"))'
 
   - files: [test/test-data/bad-policy-accepted-risk-dangling-target.yaml]
     definition: '#Policy'
+    description: 'accepted risk whose target-id names no mitigated risk'
     schema:
-      valid: false
-      error: '_targetValidation."1": invalid value ["MIT-ACCESS-01"] (does not satisfy list.Contains("A.9.1.1"))'
-    reason: 'accepted risk whose target-id names no mitigated risk'
+      expect: invalid
+      cue-error: '_targetValidation."1": invalid value ["MIT-ACCESS-01"] (does not satisfy list.Contains("A.9.1.1"))'
 
   - files: [test/test-data/bad-policy-accepted-risk-target-without-mitigated.yaml]
     definition: '#Policy'
+    description: 'accepted risk with a target-id in a policy with no mitigated risks'
     schema:
-      valid: false
-      error: '_targetValidation."0": invalid value [] (does not satisfy list.Contains("MIT-ACCESS-01"))'
-    reason: 'accepted risk with a target-id in a policy with no mitigated risks'
+      expect: invalid
+      cue-error: '_targetValidation."0": invalid value [] (does not satisfy list.Contains("MIT-ACCESS-01"))'
 
   - files: [test/test-data/bad-policy-adherence-invalid-enforce-method.yaml]
     definition: '#Policy'
+    description: 'enforcement method with an evaluation method type'
     schema:
-      valid: false
-      error: 'adherence."enforcement-methods".0.type: 2 errors in empty disjunction'
-    reason: 'enforcement method with an evaluation method type'
+      expect: invalid
+      cue-error: 'adherence."enforcement-methods".0.type: 2 errors in empty disjunction'
 
   - files: [test/test-data/bad-policy-adherence-invalid-eval-method.yaml]
     definition: '#Policy'
+    description: 'evaluation method with an enforcement method type'
     schema:
-      valid: false
-      error: 'adherence."evaluation-methods".0.type: 2 errors in empty disjunction'
-    reason: 'evaluation method with an enforcement method type'
+      expect: invalid
+      cue-error: 'adherence."evaluation-methods".0.type: 2 errors in empty disjunction'
 
   - files: [test/test-data/bad-policy-adherence-invalid-mode.yaml]
     definition: '#Policy'
+    description: 'adherence method with an invalid mode'
     schema:
-      valid: false
-      error: 'adherence."evaluation-methods".0.mode: 2 errors in empty disjunction'
-    reason: 'adherence method with an invalid mode'
+      expect: invalid
+      cue-error: 'adherence."evaluation-methods".0.mode: 2 errors in empty disjunction'
 
   - files: [test/test-data/bad-policy-dimensions-empty.yaml]
     definition: '#Policy'
+    description: 'policy scope with an empty dimension list'
     schema:
-      valid: false
-      error: 'scope.in.technologies: incompatible list lengths'
-    reason: 'policy scope with an empty dimension list'
+      expect: invalid
+      cue-error: 'scope.in.technologies: incompatible list lengths'
 
   - files: [test/test-data/bad-policy-duplicate-accepted-risk-id.yaml]
     definition: '#Policy'
+    description: 'duplicate accepted risk id'
     schema:
-      valid: false
-      error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01"'
-    reason: 'duplicate accepted risk id'
+      expect: invalid
+      cue-error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01"'
 
   - files: [test/test-data/bad-policy-duplicate-mitigated-risk-id.yaml]
     definition: '#Policy'
+    description: 'duplicate mitigated risk id'
     schema:
-      valid: false
-      error: '_uniqueMitigatedRiskIds."MIT-ACCESS-01"'
-    reason: 'duplicate mitigated risk id'
+      expect: invalid
+      cue-error: '_uniqueMitigatedRiskIds."MIT-ACCESS-01"'
 
   - files: [test/test-data/bad-policy-empty-catalog-applicability.yaml]
     definition: '#Policy'
+    description: 'catalog import with an empty applicability list'
     schema:
-      valid: false
-      error: 'imports.catalogs.0.applicability: incompatible list lengths'
-    reason: 'catalog import with an empty applicability list'
+      expect: invalid
+      cue-error: 'imports.catalogs.0.applicability: incompatible list lengths'
 
   - files: [test/test-data/bad-policy-invalid-scope.yaml]
     definition: '#Policy'
+    description: 'policy with a dimension directly under scope instead of in or out'
     schema:
-      valid: false
-      error: 'scope.technologies: field not allowed'
-    reason: 'policy with a dimension directly under scope instead of in or out'
+      expect: invalid
+      cue-error: 'scope.technologies: field not allowed'
 
   - files: [test/test-data/bad-policy-plan-missing-timeline.yaml]
     definition: '#Policy'
+    description: 'implementation plan missing the required enforcement timeline'
     schema:
-      valid: false
-      error: '"implementation-plan"."enforcement-timeline".start: incomplete value'
-    reason: 'implementation plan missing the required enforcement timeline'
+      expect: invalid
+      cue-error: '"implementation-plan"."enforcement-timeline".start: incomplete value'
 
   - files: [test/test-data/bad-policy-retention-collected-at-without-duration.yaml]
     definition: '#Policy'
+    description: 'retention obligation measured from collected-at with no duration'
     schema:
-      valid: false
-      error: 'retention obligation RET-PII-MAX is measured from collected-at and must state a duration'
-    reason: 'retention obligation measured from collected-at with no duration'
+      expect: invalid
+      cue-error: 'retention obligation RET-PII-MAX is measured from collected-at and must state a duration'
 
   - files: [test/test-data/bad-policy-retention-duplicate-anchor-id.yaml]
     definition: '#Policy'
+    description: 'duplicate retention anchor id'
     schema:
-      valid: false
-      error: '_uniqueRetentionAnchorIds."matter-closed"'
-    reason: 'duplicate retention anchor id'
+      expect: invalid
+      cue-error: '_uniqueRetentionAnchorIds."matter-closed"'
 
   - files: [test/test-data/bad-policy-retention-duplicate-obligation-id.yaml]
     definition: '#Policy'
+    description: 'duplicate retention obligation id'
     schema:
-      valid: false
-      error: '_uniqueRetentionObligationIds."RET-AUDIT-7Y"'
-    reason: 'duplicate retention obligation id'
+      expect: invalid
+      cue-error: '_uniqueRetentionObligationIds."RET-AUDIT-7Y"'
 
   - files: [test/test-data/bad-policy-retention-empty-duration.yaml]
     definition: '#Policy'
+    description: 'retention duration with no components'
     schema:
-      valid: false
-      error: 'invalid value "P"'
-    reason: 'retention duration with no components'
+      expect: invalid
+      cue-error: 'invalid value "P"'
 
   - files: [test/test-data/bad-policy-retention-redeclared-collected-at.yaml]
     definition: '#Policy'
+    description: 'retention anchor redeclaring collected-at'
     schema:
-      valid: false
-      error: '_uniqueRetentionAnchorIds."collected-at"'
-    reason: 'retention anchor redeclaring collected-at'
+      expect: invalid
+      cue-error: '_uniqueRetentionAnchorIds."collected-at"'
 
   - files: [test/test-data/bad-policy-retention-subday-duration.yaml]
     definition: '#Policy'
+    description: 'retention duration below day precision'
     schema:
-      valid: false
-      error: 'invalid value "PT1H"'
-    reason: 'retention duration below day precision'
+      expect: invalid
+      cue-error: 'invalid value "PT1H"'
 
   - files: [test/test-data/bad-policy-retention-undeclared-anchor.yaml]
     definition: '#Policy'
+    description: 'retention obligation measured from an undeclared anchor'
     schema:
-      valid: false
-      error: 'does not satisfy list.Contains("employee-separation")'
-    reason: 'retention obligation measured from an undeclared anchor'
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("employee-separation")'
 
   - files: [test/test-data/bad-principle-duplicate-id.yaml]
     definition: '#PrincipleCatalog'
+    description: 'principle catalog with duplicate principle id'
     schema:
-      valid: false
-      error: '_uniquePrinciplesIds."PRIN-001"'
-    reason: 'principle catalog with duplicate principle id'
+      expect: invalid
+      cue-error: '_uniquePrinciplesIds."PRIN-001"'
 
   - files: [test/test-data/bad-principle-empty-list.yaml]
     definition: '#PrincipleCatalog'
+    description: 'principle catalog with empty principles list'
     schema:
-      valid: false
-      error: 'principles: incompatible list lengths'
-    reason: 'principle catalog with empty principles list'
+      expect: invalid
+      cue-error: 'principles: incompatible list lengths'
 
   - files: [test/test-data/bad-principle-invalid-group.yaml]
     definition: '#PrincipleCatalog'
+    description: 'principle with invalid group'
     schema:
-      valid: false
-      error: '_groupValidation."0": invalid value ["data-protection"]'
-    reason: 'principle with invalid group'
+      expect: invalid
+      cue-error: '_groupValidation."0": invalid value ["data-protection"]'
 
   - files: [test/test-data/bad-principle-missing-description.yaml]
     definition: '#PrincipleCatalog'
+    description: 'principle missing description'
     schema:
-      valid: false
-      error: 'principles.0.description: incomplete value string'
-    reason: 'principle missing description'
+      expect: invalid
+      cue-error: 'principles.0.description: incomplete value string'
 
   - files: [test/test-data/bad-risk-catalog-duplicate-rank.yaml]
     definition: '#RiskCatalog'
+    description: 'risk catalog with duplicate rank'
     schema:
-      valid: false
-      error: '_uniqueRiskRanks."1"'
-    reason: 'risk catalog with duplicate rank'
+      expect: invalid
+      cue-error: '_uniqueRiskRanks."1"'
 
   - files: [test/test-data/bad-risk-catalog-invalid-group.yaml]
     definition: '#RiskCatalog'
+    description: 'risk with invalid group'
     schema:
-      valid: false
-      error: '_groupValidation."0": invalid value ["CAT-SECURITY"]'
-    reason: 'risk with invalid group'
+      expect: invalid
+      cue-error: '_groupValidation."0": invalid value ["CAT-SECURITY"]'
 
   - files: [test/test-data/bad-risk-category-invalid-appetite.yaml]
     definition: '#RiskCatalog'
+    description: 'risk category with invalid appetite'
     schema:
-      valid: false
-      error: 'groups.0.appetite: 4 errors in empty disjunction'
-    reason: 'risk category with invalid appetite'
+      expect: invalid
+      cue-error: 'groups.0.appetite: 4 errors in empty disjunction'
 
   - files: [test/test-data/bad-risk-duplicate-id.yaml]
     definition: '#RiskCatalog'
+    description: 'risk catalog with duplicate risk id'
     schema:
-      valid: false
-      error: '_uniqueRiskIds."RISK-001"'
-    reason: 'risk catalog with duplicate risk id'
+      expect: invalid
+      cue-error: '_uniqueRiskIds."RISK-001"'
 
   - files: [test/test-data/bad-risk-empty-risks.yaml]
     definition: '#RiskCatalog'
+    description: 'risk catalog with empty risks list'
     schema:
-      valid: false
-      error: 'risks: incompatible list lengths'
-    reason: 'risk catalog with empty risks list'
+      expect: invalid
+      cue-error: 'risks: incompatible list lengths'
 
   - files: [test/test-data/bad-risk-invalid-severity.yaml]
     definition: '#RiskCatalog'
+    description: 'risk with invalid severity'
     schema:
-      valid: false
-      error: 'risks.0.severity: 4 errors in empty disjunction'
-    reason: 'risk with invalid severity'
+      expect: invalid
+      cue-error: 'risks.0.severity: 4 errors in empty disjunction'
 
   - files: [test/test-data/bad-risk-missing-description.yaml]
     definition: '#RiskCatalog'
+    description: 'risk missing required description'
     schema:
-      valid: false
-      error: 'risks.0.description: incomplete value string'
-    reason: 'risk missing required description'
+      expect: invalid
+      cue-error: 'risks.0.description: incomplete value string'
 
   - files: [test/test-data/bad-risk-missing-title.yaml]
     definition: '#RiskCatalog'
+    description: 'risk missing required title'
     schema:
-      valid: false
-      error: 'risks.0.title: incomplete value string'
-    reason: 'risk missing required title'
+      expect: invalid
+      cue-error: 'risks.0.title: incomplete value string'
 
   - files: [test/test-data/bad-threat-duplicate-id.yaml]
     definition: '#ThreatCatalog'
+    description: 'threat catalog with duplicate threat id'
     schema:
-      valid: false
-      error: '_uniqueThreatIds."THR-001"'
-    reason: 'threat catalog with duplicate threat id'
+      expect: invalid
+      cue-error: '_uniqueThreatIds."THR-001"'
 
   - files: [test/test-data/bad-threat-empty-capabilities.yaml]
     definition: '#ThreatCatalog'
+    description: 'threat with empty capabilities list'
     schema:
-      valid: false
-      error: 'threats.0.capabilities: incompatible list lengths'
-    reason: 'threat with empty capabilities list'
+      expect: invalid
+      cue-error: 'threats.0.capabilities: incompatible list lengths'
 
   - files: [test/test-data/bad-threat-invalid-group.yaml]
     definition: '#ThreatCatalog'
+    description: 'threat with invalid group'
     schema:
-      valid: false
-      error: '_groupValidation."0": invalid value ["stride-s"]'
-    reason: 'threat with invalid group'
+      expect: invalid
+      cue-error: '_groupValidation."0": invalid value ["stride-s"]'
 
   - files: [test/test-data/bad-threat-missing-description.yaml]
     definition: '#ThreatCatalog'
+    description: 'threat missing description'
     schema:
-      valid: false
-      error: 'threats.0.description: incomplete value string'
-    reason: 'threat missing description'
+      expect: invalid
+      cue-error: 'threats.0.description: incomplete value string'
 
   - files: [test/test-data/bad-vector-duplicate-id.yaml]
     definition: '#VectorCatalog'
+    description: 'vector catalog with duplicate vector id'
     schema:
-      valid: false
-      error: '_uniqueVectorIds."VEC-001"'
-    reason: 'vector catalog with duplicate vector id'
+      expect: invalid
+      cue-error: '_uniqueVectorIds."VEC-001"'
 
   - files: [test/test-data/bad-vector-empty-list.yaml]
     definition: '#VectorCatalog'
+    description: 'vector catalog with empty vectors list'
     schema:
-      valid: false
-      error: 'vectors: incompatible list lengths'
-    reason: 'vector catalog with empty vectors list'
+      expect: invalid
+      cue-error: 'vectors: incompatible list lengths'
 
   - files: [test/test-data/bad-vector-invalid-applicability.yaml]
     definition: '#VectorCatalog'
+    description: 'vector with invalid applicability'
     schema:
-      valid: false
-      error: '_applicabilityValidation."0-0": invalid value ["cloud-infrastructure"]'
-    reason: 'vector with invalid applicability'
+      expect: invalid
+      cue-error: '_applicabilityValidation."0-0": invalid value ["cloud-infrastructure"]'
 
   - files: [test/test-data/bad-vector-invalid-group.yaml]
     definition: '#VectorCatalog'
+    description: 'vector with invalid group'
     schema:
-      valid: false
-      error: '_groupValidation."0": invalid value ["prompt-injection"]'
-    reason: 'vector with invalid group'
+      expect: invalid
+      cue-error: '_groupValidation."0": invalid value ["prompt-injection"]'
 
   - files: [test/test-data/bad-vector-missing-id.yaml]
     definition: '#VectorCatalog'
+    description: 'vector missing id'
     schema:
-      valid: false
-      error: 'vectors.0.id: incomplete value string'
-    reason: 'vector missing id'
+      expect: invalid
+      cue-error: 'vectors.0.id: incomplete value string'
 
   - files: [test/test-data/bad.json]
     definition: '#ControlCatalog'
+    description: 'JSON document with fields a control catalog does not allow'
     schema:
-      valid: false
-      error: '#ControlCatalog.this: field not allowed'
-    reason: 'JSON document with fields a control catalog does not allow'
+      expect: invalid
+      cue-error: '#ControlCatalog.this: field not allowed'
 
   - files: [test/test-data/bad.yaml]
     definition: '#ControlCatalog'
+    description: 'YAML document whose metadata is a string'
     schema:
-      valid: false
-      error: 'conflicting values "shouldn''t be a string"'
-    reason: 'YAML document whose metadata is a string'
+      expect: invalid
+      cue-error: 'conflicting values "shouldn''t be a string"'
 
   - files: [test/test-data/good-aigf-nist-mapping.yaml]
     definition: '#MappingDocument'
+    description: 'valid AIGF NIST 800-53 mapping'
     schema:
-      valid: true
-    reason: 'valid AIGF NIST 800-53 mapping'
+      expect: ok
 
   - files: [test/test-data/good-aigf-principles.yaml]
     definition: '#PrincipleCatalog'
+    description: 'valid AIGF principles catalog'
     schema:
-      valid: true
-    reason: 'valid AIGF principles catalog'
+      expect: ok
 
   - files: [test/test-data/good-aigf-vectors.yaml]
     definition: '#VectorCatalog'
+    description: 'valid AIGF vector catalog'
     schema:
-      valid: true
-    reason: 'valid AIGF vector catalog'
+      expect: ok
 
   - files: [test/test-data/good-aigf.yaml]
     definition: '#GuidanceCatalog'
+    description: 'valid AI governance framework'
     schema:
-      valid: true
-    reason: 'valid AI governance framework'
+      expect: ok
 
   - files: [test/test-data/good-audit-log-coordinate-and-entry-id.yaml]
     definition: '#AuditLog'
+    description: 'audit log evidence mapping with both coordinate and entry-id'
     schema:
-      valid: true
-    reason: 'audit log evidence mapping with both coordinate and entry-id'
+      expect: ok
 
   - files: [test/test-data/good-audit-log-retention.yaml]
     definition: '#AuditLog'
+    description: 'audit log evidence with resolved conflicting retention obligations'
     schema:
-      valid: true
-    reason: 'audit log evidence with resolved conflicting retention obligations'
+      expect: ok
 
   - files: [test/test-data/good-audit-log.yaml]
     definition: '#AuditLog'
+    description: 'valid audit log'
     schema:
-      valid: true
-    reason: 'valid audit log'
+      expect: ok
 
   - files: [test/test-data/good-capability-catalog.yaml]
     definition: '#CapabilityCatalog'
+    description: 'valid capability catalog'
     schema:
-      valid: true
-    reason: 'valid capability catalog'
+      expect: ok
 
   - files: [test/test-data/good-ccc.json]
     definition: '#ControlCatalog'
+    description: 'valid control catalog JSON'
     schema:
-      valid: true
-    reason: 'valid control catalog JSON'
+      expect: ok
 
   - files: [test/test-data/good-ccc.yaml]
     definition: '#ControlCatalog'
+    description: 'valid control catalog YAML'
     schema:
-      valid: true
-    reason: 'valid control catalog YAML'
+      expect: ok
 
   - files: [test/test-data/good-enforcement-log.yaml]
     definition: '#EnforcementLog'
+    description: 'valid enforcement log'
     schema:
-      valid: true
-    reason: 'valid enforcement log'
+      expect: ok
 
   - files: [test/test-data/good-evaluation-log-evidence.yaml]
     definition: '#EvaluationLog'
+    description: 'evidence that is addressed, carried, and reused by two assessments'
     schema:
-      valid: true
-    reason: 'evidence that is addressed, carried, and reused by two assessments'
+      expect: ok
 
   - files: [test/test-data/good-evaluation-log-unstarted.yaml]
     definition: '#EvaluationLog'
+    description: 'assessments that never ran omit start'
     schema:
-      valid: true
-    reason: 'assessments that never ran omit start'
+      expect: ok
 
   - files: [test/test-data/good-guidance-see-also.yaml]
     definition: '#GuidanceCatalog'
+    description: 'guideline see-also references across ordering'
     schema:
-      valid: true
-    reason: 'guideline see-also references across ordering'
+      expect: ok
 
   - files: [test/test-data/good-lexicon.yaml]
     definition: '#Lexicon'
+    description: 'valid lexicon'
     schema:
-      valid: true
-    reason: 'valid lexicon'
+      expect: ok
 
   - files: [test/test-data/good-lifecycle.yaml]
     definition: '#ControlCatalog'
+    description: 'valid lifecycle catalog'
     schema:
-      valid: true
-    reason: 'valid lifecycle catalog'
+      expect: ok
 
   - files: [test/test-data/good-mapping-document.yaml]
     definition: '#MappingDocument'
+    description: 'valid mapping document'
     schema:
-      valid: true
-    reason: 'valid mapping document'
+      expect: ok
 
   - files: [test/test-data/good-mapping-strength-boundaries.yaml]
     definition: '#MappingDocument'
+    description: 'valid mapping document with strength boundaries'
     schema:
-      valid: true
-    reason: 'valid mapping document with strength boundaries'
+      expect: ok
 
   - files: [test/test-data/good-osps.yml]
     definition: '#ControlCatalog'
+    description: 'valid OSPS baseline'
     schema:
-      valid: true
-    reason: 'valid OSPS baseline'
+      expect: ok
 
   - files: [test/test-data/good-policy-accepted-only-risks.yaml]
     definition: '#Policy'
+    description: 'policy with accepted risks only'
     schema:
-      valid: true
-    reason: 'policy with accepted risks only'
+      expect: ok
 
   - files: [test/test-data/good-policy-applicability-groups.yaml]
     definition: '#Policy'
+    description: 'policy adopting an applicability group from an imported catalog'
     schema:
-      valid: true
-    reason: 'policy adopting an applicability group from an imported catalog'
+      expect: ok
 
   - files: [test/test-data/good-policy-retention.yaml]
     definition: '#Policy'
+    description: 'policy with retention floor, ceiling and declared anchor'
     schema:
-      valid: true
-    reason: 'policy with retention floor, ceiling and declared anchor'
+      expect: ok
 
   - files: [test/test-data/good-policy-risks.yaml]
     definition: '#Policy'
+    description: 'policy with mitigated and accepted risks'
     schema:
-      valid: true
-    reason: 'policy with mitigated and accepted risks'
+      expect: ok
 
   - files: [test/test-data/good-policy.yaml]
     definition: '#Policy'
+    description: 'valid policy'
     schema:
-      valid: true
-    reason: 'valid policy'
+      expect: ok
 
   - files: [test/test-data/good-risk-catalog.yaml]
     definition: '#RiskCatalog'
+    description: 'valid risk catalog'
     schema:
-      valid: true
-    reason: 'valid risk catalog'
+      expect: ok
 
   - files: [test/test-data/good-security-policy.yml]
     definition: '#Policy'
+    description: 'valid security policy'
     schema:
-      valid: true
-    reason: 'valid security policy'
+      expect: ok
 
   - files: [test/test-data/good-threat-catalog.yaml]
     definition: '#ThreatCatalog'
+    description: 'threats with vectors'
     schema:
-      valid: true
-    reason: 'threats with vectors'
+      expect: ok
 
   - files: [test/test-data/good-vector-owasp-mapping.yaml]
     definition: '#MappingDocument'
+    description: 'vector mapping'
     schema:
-      valid: true
-    reason: 'vector mapping'
+      expect: ok
 
   - files: [test/test-data/nested-empty.yaml]
     definition: '#ControlCatalog'
+    description: 'empty nested catalog'
     schema:
-      valid: true
-    reason: 'empty nested catalog'
+      expect: ok
 
   - files: [test/test-data/nested-good-ccc.yaml]
     definition: '#ControlCatalog'
+    description: 'valid nested control catalog'
     schema:
-      valid: true
-    reason: 'valid nested control catalog'
+      expect: ok
 
   - files: [test/test-data/pvtr-baseline-scan.yaml]
     definition: '#EvaluationLog'
+    description: 'valid PVTR baseline scan'
     schema:
-      valid: true
-    reason: 'valid PVTR baseline scan'
+      expect: ok

@@ -20,25 +20,33 @@ import (
 const manifestPath = "test-data/fixtures.yaml"
 
 // manifestSchema is the shape of fixtures.yaml. It is closed, so a misspelt
-// key fails here instead of being ignored.
+// key fails here instead of being ignored. schema.expect is a portable result
+// that tools outside CUE can use, in the style of the expect codes in the
+// bundle conformance test data proposed in #648. It is required (expect!), so
+// a row cannot leave it out and have CUE pick the outcome from the other
+// keys. cue-error is specific to CUE, so the format leaves it optional;
+// TestFixtureManifest still requires it on invalid rows.
 const manifestSchema = `
 #Fixture: close({
 	files: [string, ...string]
 	definition: =~"^#"
-	schema: close({valid: true}) | close({valid: false, error: string & !=""})
-	reason: string & !=""
+	description: string & !=""
+	schema: close({expect!: "ok"}) | close({
+		expect!: "invalid"
+		"cue-error"?: string & !=""
+	})
 })
 fixtures: [...#Fixture]
 `
 
 type fixture struct {
-	Files      []string `json:"files"`
-	Definition string   `json:"definition"`
-	Schema     struct {
-		Valid bool   `json:"valid"`
-		Error string `json:"error"`
+	Files       []string `json:"files"`
+	Definition  string   `json:"definition"`
+	Description string   `json:"description"`
+	Schema      struct {
+		Expect   string `json:"expect"`
+		CueError string `json:"cue-error"`
 	} `json:"schema"`
-	Reason string `json:"reason"`
 }
 
 // loadManifest reads fixtures.yaml, checks it against manifestSchema and
@@ -68,8 +76,8 @@ func loadManifest(t *testing.T) []fixture {
 }
 
 // TestFixtureManifest validates each listed file against its definition and
-// checks the outcome its row records: valid, or invalid with an error that
-// contains the row's error substring.
+// checks the outcome its row records: ok, or invalid with an error that
+// contains the row's cue-error substring.
 func TestFixtureManifest(t *testing.T) {
 	for _, f := range loadManifest(t) {
 		if len(f.Files) != 1 {
@@ -96,20 +104,26 @@ func TestFixtureManifest(t *testing.T) {
 				t.Fatalf("unsupported extension %q", filepath.Ext(file))
 			}
 			switch {
-			case f.Schema.Valid && verr != nil:
-				t.Errorf("listed as valid (%s), but: %v", f.Reason, verr)
-			case !f.Schema.Valid && verr == nil:
-				t.Errorf("listed as invalid (%s), but it validates", f.Reason)
-			case !f.Schema.Valid:
+			case f.Schema.Expect == "ok" && verr != nil:
+				t.Errorf("listed as ok (%s), but: %v", f.Description, verr)
+			case f.Schema.Expect == "invalid" && verr == nil:
+				t.Errorf("listed as invalid (%s), but it validates", f.Description)
+			case f.Schema.Expect == "ok":
+				// Valid as listed.
+			case f.Schema.CueError == "":
+				// Without a cue-error, a bad fixture that fails for the
+				// wrong reason would still pass.
+				t.Errorf("listed as invalid (%s), but has no cue-error; add part of one of these messages:\n%s", f.Description, cueerrors.Details(verr, nil))
+			default:
 				// Match any reported error, not just the first that
 				// verr.Error() shows. e.Error() has no file positions, so
 				// the match does not depend on where the repo is checked out.
 				for _, e := range cueerrors.Errors(verr) {
-					if strings.Contains(e.Error(), f.Schema.Error) {
+					if strings.Contains(e.Error(), f.Schema.CueError) {
 						return
 					}
 				}
-				t.Errorf("no error contains %q; got:\n%s", f.Schema.Error, cueerrors.Details(verr, nil))
+				t.Errorf("no error contains %q; got:\n%s", f.Schema.CueError, cueerrors.Details(verr, nil))
 			}
 		})
 	}
@@ -176,12 +190,12 @@ func rowTemplate(rel string) string {
 			}
 		}
 	}
-	schema := "      valid: true\n"
+	schema := "      expect: ok\n"
 	if strings.HasPrefix(filepath.Base(rel), "bad") {
-		schema = "      valid: false\n      error: '<part of the CUE error message>'\n"
+		schema = "      expect: invalid\n      cue-error: '<part of the CUE error message>'\n"
 	}
 	return "  - files: [" + rel + "]\n" +
 		"    definition: '" + def + "'\n" +
-		"    schema:\n" + schema +
-		"    reason: '<what this fixture is for>'\n"
+		"    description: '<what this fixture tests>'\n" +
+		"    schema:\n" + schema
 }
