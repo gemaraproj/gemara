@@ -29,7 +29,7 @@ components:
         residual risk after partial mitigation.
       properties:
         id:
-          description: id allows this accepted risk entry to be referenced
+          description: id uniquely identifies this accepted risk entry
           type: string
         justification:
           description: justification explains why the risk is accepted
@@ -43,7 +43,7 @@ components:
           - $ref: "#/components/schemas/Scope"
           description: scope defines where the risk acceptance applies
         target-id:
-          description: target-id optionally links this acceptance to a mitigated risk entry
+          description: target-id optionally links this acceptance to a mitigated risk entry; when set it must match the id of an entry in risks.mitigated
           type: string
       required:
       - id
@@ -93,7 +93,7 @@ components:
     Actor:
       allOf:
       - $ref: "#/components/schemas/Entity"
-      description: Actor represents an entity (human or tool) that performs actions in evaluations
+      description: Actor represents an entity (human, group, or tool) that performs actions in evaluations or participates as a stakeholder
       properties:
         contact:
           allOf:
@@ -402,12 +402,17 @@ components:
             $ref: "#/components/schemas/AuditResult"
           minItems: 1
           type: array
+        stakeholders:
+          allOf:
+          - $ref: "#/components/schemas/Stakeholders"
+          description: stakeholders defines the parties, roles, and assignments for this audit
         summary:
           description: summary provides the high-level conclusion
           type: string
       type: object
       x-rules:
       - result ids must be unique, and each result's criteria-reference must name one of the declared criteria
+      - when an owner is declared, stakeholders must be defined and every role named in owner must be declared in stakeholders.roles
       x-status: experimental
     AuditResult:
       description: AuditResult records a single result with supporting evidence and recommendations.
@@ -541,8 +546,8 @@ components:
         applicability:
           description: |-
             applicability selects the applicability groups to adopt from this imported catalog. Each ID must match
-            an entry in the catalog's metadata."applicability-groups"; a resolver rejects an ID the catalog does not define.
-            A requirement is in play when any of its applicability IDs is selected. See the Requirements Resolution specification.
+            an entry in the catalog's metadata."applicability-groups". A requirement is in play when any of its
+            applicability IDs is selected.
           items:
             type: string
           minItems: 1
@@ -839,7 +844,7 @@ components:
       type: string
       x-status: experimental
     Entity:
-      description: Entity represents a human or tool
+      description: Entity represents a human, group, or tool
       properties:
         description:
           description: description provides additional context about the entity
@@ -880,6 +885,7 @@ components:
       description: EntityType specifies what entity is interacting in the workflow
       enum:
       - Human
+      - Group
       - Software
       - Software Assisted
       type: string
@@ -944,6 +950,11 @@ components:
           - $ref: "#/components/schemas/Result"
           description: result is the aggregate outcome across all evaluations in this log
       type: object
+      x-rules:
+      - "Within one evidence list an id appears once: listing an item twice in the same place says nothing. Every rule here skips an item with no id, which the schema already reports where the id is missing."
+      - Across the log an evidence id names exactly one evidence item. The same item may appear under its id in another assessment's evidence, which is how one artifact supports several results; two different items may not share an id.
+      - An evidence source names where the evidence came from, so its reference-id must be a mapping reference declared in this log's metadata.
+      - The mapping-reference ids declared in this log's metadata, which an evidence source's reference-id must name.
       x-status: stable
     EvaluationMethodType:
       enum:
@@ -962,6 +973,16 @@ components:
         Evidence records what was cited to support an opinion for a specific activity:
         raw data for the evaluation layer, evaluation and enforcement artifacts for the audit layer.
         At least one of payload or source MUST be present; an entry with neither is semantically incomplete.
+        
+        A tool attaching evidence gives it an id, says when it was collected and what
+        it is, and either carries small content inline in payload or leaves the content
+        where it lives and describes it in source. Evidence that came from somewhere
+        names that source.
+        
+        A reviewer reading evidence can rely on the following. source.reference-id
+        resolves to a source declared in the log. Within a log, one id names one item.
+        Inline content carries no digest of its own, because it is as trustworthy as
+        the log around it.
       properties:
         collected-at:
           allOf:
@@ -971,7 +992,14 @@ components:
           description: description explains what this evidence represents
           type: string
         id:
-          description: id uniquely identifies this evidence
+          description: |-
+            id identifies this evidence item within its log, so that a citation can
+            point at it. Within one log an id names exactly one item. It appears once
+            in any one evidence list. The same item may appear again under its id in
+            another evidence list of the log, which is how one artifact supports
+            several results, but two different items may not share an id. It identifies
+            the record in the log; source.reference-id identifies where the evidence
+            came from.
           type: string
         payload:
           description: payload is the raw evidence data collected inline
@@ -992,7 +1020,10 @@ components:
       - type
       - collected-at
       type: object
-      x-status: experimental
+      x-rules:
+      - Evidence with an inline payload is carried by this log, and is as trustworthy as the log itself. source may still name where it came from, by reference-id. A digest is for evidence that lives elsewhere, so it cannot accompany a payload.
+      - entry-id selects what a Gemara artifact recorded for a catalog entry, so it has nothing to select when the evidence is not a Gemara artifact.
+      x-status: stable
     EvidenceMapping:
       description: |-
         EvidenceMapping identifies the source from which evidence was collected.
@@ -1010,9 +1041,7 @@ components:
           pattern: ^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$
           type: string
         entry-id:
-          description: |-
-            entry-id identifies a specific entry within a referenced Gemara artifact.
-            May be combined with coordinate to identify a sub-location within that entry's output.
+          description: "entry-id is the id of a catalog entry: a control or an assessment requirement.\nIt is used only when the evidence is a Gemara artifact, and selects what that\nartifact recorded for the entry. In an audit that is the findings an\nevaluation or enforcement log holds for that control or requirement. It\nnarrows where to look and never what to fetch: the whole artifact is\nretrieved, and entry-id is not an input to digest. May be combined with\ncoordinate."
           type: string
         reference-id:
           description: reference-id ties this evidence to a mapping-reference in the artifact's metadata
@@ -1046,7 +1075,7 @@ components:
         recommended values include artifact types already known to Gemara (e.g.
         EvaluationLog, EnforcementLog) plus categories for common evidence forms.
       type: string
-      x-status: experimental
+      x-status: stable
     Exemption:
       description: Exemption describes a single scenario where the catalog is not applicable
       properties:
@@ -1122,7 +1151,7 @@ components:
           description: type categorizes this document based on the intent of its contents
       type: object
       x-rules:
-      - when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, and when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups
+      - when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups
       x-status: experimental
     GuidanceImport:
       description: GuidanceImport defines how to import guidance documents with optional exclusions and constraints.
@@ -1617,7 +1646,7 @@ components:
       description: MitigatedRisk represents a risk addressed by the policy
       properties:
         id:
-          description: id allows this mitigated risk entry to be referenced by accepted risks
+          description: id uniquely identifies this mitigated risk entry so it can be referenced by accepted risks
           type: string
         risk:
           allOf:
@@ -1695,16 +1724,31 @@ components:
           $ref: "#/components/schemas/Risks"
         scope:
           $ref: "#/components/schemas/Scope"
+        stakeholders:
+          allOf:
+          - $ref: "#/components/schemas/Stakeholders"
+          - required:
+            - assignments
+          properties:
+            assignments:
+              items:
+                $ref: "#/components/schemas/RoleAssignment"
+              minItems: 1
+              type: array
+          type: object
         title:
           type: string
       required:
       - title
       - metadata
       - contacts
+      - stakeholders
       - scope
       - imports
       - adherence
       type: object
+      x-rules:
+      - every role named in a RACI slot must be declared in stakeholders.roles, and every accountable role must have an assignment
       x-status: experimental
     Principle:
       description: Principle represents a foundational value or tenet that guides governance, design, and operational decisions
@@ -1762,27 +1806,27 @@ components:
       description: RACI defines the roles responsible for managing an artifact
       properties:
         accountable:
-          description: accountable identifies the entity ultimately accountable for the outcome
+          description: accountable identifies the roles ultimately accountable for the outcome
           items:
-            $ref: "#/components/schemas/Contact"
+            type: string
           minItems: 1
           type: array
         consulted:
-          description: consulted identifies entities whose input is required when assessing or responding to the artifact
+          description: consulted identifies roles whose input is required when assessing or responding to the artifact
           items:
-            $ref: "#/components/schemas/Contact"
+            type: string
           minItems: 1
           type: array
         informed:
-          description: informed identifies entities that should be notified about changes to the artifact status
+          description: informed identifies roles that should be notified about changes to the artifact status
           items:
-            $ref: "#/components/schemas/Contact"
+            type: string
           minItems: 1
           type: array
         responsible:
-          description: responsible identifies the entities responsible for executing work to manage or mitigate the artifact
+          description: responsible identifies the roles executing work to manage or mitigate the artifact
           items:
-            $ref: "#/components/schemas/Contact"
+            type: string
           minItems: 1
           type: array
       required:
@@ -1888,7 +1932,7 @@ components:
       required:
       - obligations
       type: object
-      x-status: experimental
+      x-status: stable
     RetentionAnchor:
       description: |-
         RetentionAnchor declares an event from which a retention duration is measured.
@@ -1992,7 +2036,7 @@ components:
       - obligation
       - effective
       type: object
-      x-status: experimental
+      x-status: stable
     Risk:
       description: A Risk represents the potential for negative impact resulting from one or more threats.
       properties:
@@ -2080,9 +2124,13 @@ components:
             $ref: "#/components/schemas/Risk"
           minItems: 1
           type: array
+        stakeholders:
+          allOf:
+          - $ref: "#/components/schemas/Stakeholders"
+          description: stakeholders defines the parties, roles, and standing role assignments for this catalog
       type: object
       x-rules:
-      - when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, and each risk's group must be a declared group id
+      - when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, each risk's group must be a declared group id, and any risk owner roles must be declared in stakeholders.roles
       x-status: experimental
     RiskCategory:
       allOf:
@@ -2117,7 +2165,44 @@ components:
           minItems: 1
           type: array
       type: object
+      x-rules:
+      - when mitigated risks are listed, each mitigated risk id must be unique
+      - when accepted risks are listed, each accepted risk id must be unique, and when target-id is set, it must match an entry in risks.mitigated
       x-status: experimental
+    Role:
+      description: Role defines a governance, operational, or interest role that can be bound to parties
+      properties:
+        description:
+          description: description describes the responsibilities or nature of this role
+          type: string
+        id:
+          description: id uniquely identifies this role
+          type: string
+        title:
+          description: title is the human-readable name of the role
+          type: string
+      required:
+      - id
+      - title
+      type: object
+      x-status: stable
+    RoleAssignment:
+      description: RoleAssignment binds one or more parties to a specific role
+      properties:
+        party-ids:
+          description: party-ids lists the parties assigned to this role
+          items:
+            type: string
+          minItems: 1
+          type: array
+        role-id:
+          description: role-id identifies the role being assigned
+          type: string
+      required:
+      - role-id
+      - party-ids
+      type: object
+      x-status: stable
     Scope:
       description: Scope defines what is included and excluded from policy applicability.
       properties:
@@ -2138,6 +2223,36 @@ components:
       - Critical
       type: string
       x-status: experimental
+    Stakeholders:
+      description: Stakeholders defines the reusable parties, roles, and optional standing assignments
+      properties:
+        assignments:
+          description: assignments optionally declares standing party-to-role bindings
+          items:
+            $ref: "#/components/schemas/RoleAssignment"
+          minItems: 1
+          type: array
+        parties:
+          description: parties lists the entities taking part by holding a stake
+          items:
+            $ref: "#/components/schemas/Actor"
+          minItems: 1
+          type: array
+        roles:
+          description: roles lists the roles defined for this context
+          items:
+            $ref: "#/components/schemas/Role"
+          minItems: 1
+          type: array
+      required:
+      - parties
+      - roles
+      type: object
+      x-rules:
+      - party ids must be unique
+      - role ids must be unique
+      - every role and party referenced in an assignment must be declared in stakeholders.roles and stakeholders.parties
+      x-status: stable
     Statement:
       description: |-
         Statement represents a structural sub-requirement within a guideline;

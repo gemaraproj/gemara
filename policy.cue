@@ -13,12 +13,40 @@ import "list"
 	title:    string
 	metadata: #Metadata
 	metadata: type: "Policy"
-	contacts:               #RACI
+	contacts:     #RACI
+	stakeholders: #Stakeholders @go(Stakeholders)
+	stakeholders: {
+		assignments: [#RoleAssignment, ...#RoleAssignment]
+	}
 	scope:                  #Scope
 	imports:                #Imports
 	"implementation-plan"?: #ImplementationPlan @go(ImplementationPlan)
 	risks?:                 #Risks
 	adherence:              #Adherence
+
+	// every role named in a RACI slot must be declared in stakeholders.roles, and every accountable role must have an assignment
+	if len(stakeholders.roles) > 0 {
+		let _validRoleIds = [for r in stakeholders.roles {r.id}]
+		let _assignedRoleIds = [for a in stakeholders.assignments {a."role-id"}]
+
+		for j, roleId in contacts.responsible {
+			_policyRoleValidationResp: "\(j)": _validRoleIds & list.Contains(roleId)
+		}
+		for j, roleId in contacts.accountable {
+			_policyRoleValidationAcct: "\(j)":    _validRoleIds & list.Contains(roleId)
+			_policyAccountableValidation: "\(j)": _assignedRoleIds & list.Contains(roleId)
+		}
+		if contacts.consulted != _|_ {
+			for j, roleId in contacts.consulted {
+				_policyRoleValidationCons: "\(j)": _validRoleIds & list.Contains(roleId)
+			}
+		}
+		if contacts.informed != _|_ {
+			for j, roleId in contacts.informed {
+				_policyRoleValidationInfo: "\(j)": _validRoleIds & list.Contains(roleId)
+			}
+		}
+	}
 }
 
 // Scope defines what is included and excluded from policy applicability.
@@ -67,11 +95,28 @@ import "list"
 	mitigated?: [#MitigatedRisk, ...#MitigatedRisk]
 	// Accepted risks require rationale (justification) and may include scope. Controls addressing these risks are implicitly identified through threat mappings.
 	accepted?: [#AcceptedRisk, ...#AcceptedRisk]
+
+	// when mitigated risks are listed, each mitigated risk id must be unique
+	if mitigated != _|_ {
+		_uniqueMitigatedRiskIds: {for i, m in mitigated {(m.id): i}}
+	}
+
+	// when accepted risks are listed, each accepted risk id must be unique, and when target-id is set, it must match an entry in risks.mitigated
+	if accepted != _|_ {
+		_uniqueAcceptedRiskIds: {for i, a in accepted {(a.id): i}}
+
+		let _validMitigatedIds = [if mitigated != _|_ for m in mitigated {m.id}]
+		for i, a in accepted {
+			if a."target-id" != _|_ {
+				_targetValidation: "\(i)": _validMitigatedIds & list.Contains(a."target-id")
+			}
+		}
+	}
 }
 
 // MitigatedRisk represents a risk addressed by the policy
 #MitigatedRisk: {
-	// id allows this mitigated risk entry to be referenced by accepted risks
+	// id uniquely identifies this mitigated risk entry so it can be referenced by accepted risks
 	id: string
 
 	// risk references the risk being mitigated
@@ -82,10 +127,10 @@ import "list"
 // optionally linking it to a mitigated risk when the acceptance covers
 // residual risk after partial mitigation.
 #AcceptedRisk: {
-	// id allows this accepted risk entry to be referenced
+	// id uniquely identifies this accepted risk entry
 	id: string
 
-	// target-id optionally links this acceptance to a mitigated risk entry
+	// target-id optionally links this acceptance to a mitigated risk entry; when set it must match the id of an entry in risks.mitigated
 	"target-id"?: string
 
 	// risk references the risk being accepted
@@ -186,8 +231,8 @@ import "list"
 	exclusions?: [string, ...string]
 	constraints?: [#Constraint, ...#Constraint]
 	// applicability selects the applicability groups to adopt from this imported catalog. Each ID must match
-	// an entry in the catalog's metadata."applicability-groups"; a resolver rejects an ID the catalog does not define.
-	// A requirement is in play when any of its applicability IDs is selected. See the Requirements Resolution specification.
+	// an entry in the catalog's metadata."applicability-groups". A requirement is in play when any of its
+	// applicability IDs is selected.
 	"applicability"?: [string, ...string] @go(Applicability)
 }
 
