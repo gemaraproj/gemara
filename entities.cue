@@ -16,11 +16,11 @@ let _notBlank = "[^\(_blank)]"
 #Entity: {
 	// id uniquely identifies the entity and allows this entry to be referenced by other elements.
 	// It must contain at least one character that is not whitespace.
-	id: =~_notBlank
+	id: string & =~_notBlank
 
 	// name is the name of the entity.
 	// It must contain at least one character that is not whitespace.
-	name: =~_notBlank
+	name: string & =~_notBlank
 
 	// type specifies the type of entity interacting in the workflow
 	type: #EntityType
