@@ -82,6 +82,13 @@ fixtures:
       # a mapping reference with no id does not make audit evidence undeclared
       cue-excludes: ['not declared in metadata.mapping-references']
 
+  - files: [test/test-data/bad-audit-log-owner-without-stakeholders.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with owner without stakeholders'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("auditor")'
+
   - files: [test/test-data/bad-audit-log-retention-empty.yaml]
     definition: '#AuditLog'
     description: 'retention block with no obligations'
@@ -109,6 +116,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("OSPS")'
+
+  - files: [test/test-data/bad-audit-log-unknown-role.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with unknown role id'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("unknown-role")'
 
   - files: [test/test-data/bad-audit-log-uri-no-scheme.yaml]
     definition: '#AuditLog'
@@ -461,6 +475,13 @@ fixtures:
       expect: invalid
       cue-error: '_targetValidation."0": invalid value [] (does not satisfy list.Contains("MIT-ACCESS-01"))'
 
+  - files: [test/test-data/bad-policy-accountable-without-assignment.yaml]
+    definition: '#Policy'
+    description: 'policy with accountable role without assignment'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("unassigned-accountable")'
+
   - files: [test/test-data/bad-policy-adherence-invalid-enforce-method.yaml]
     definition: '#Policy'
     description: 'enforcement method with an evaluation method type'
@@ -516,6 +537,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'scope.technologies: field not allowed'
+
+  - files: [test/test-data/bad-policy-owner-without-stakeholders.yaml]
+    definition: '#Policy'
+    description: 'policy with owner without stakeholders'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("accountable")'
 
   - files: [test/test-data/bad-policy-plan-missing-timeline.yaml]
     definition: '#Policy'
@@ -573,6 +601,13 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("employee-separation")'
 
+  - files: [test/test-data/bad-policy-unknown-role.yaml]
+    definition: '#Policy'
+    description: 'policy with unknown role id'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("unknown-role")'
+
   - files: [test/test-data/bad-principle-duplicate-id.yaml]
     definition: '#PrincipleCatalog'
     description: 'principle catalog with duplicate principle id'
@@ -614,6 +649,48 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["CAT-SECURITY"]'
+
+  - files: [test/test-data/bad-risk-catalog-owner-without-stakeholders.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with owner without stakeholders'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("accountable")'
+
+  - files: [test/test-data/bad-risk-catalog-risk-unknown-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown role id on risk'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("unknown-role")'
+
+  - files: [test/test-data/bad-risk-catalog-stakeholders-duplicate-party.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with duplicate party id'
+    schema:
+      expect: invalid
+      cue-error: '_uniquePartyIds."party-1"'
+
+  - files: [test/test-data/bad-risk-catalog-stakeholders-duplicate-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with duplicate role id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueRoleIds.accountable'
+
+  - files: [test/test-data/bad-risk-catalog-stakeholders-unknown-party.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown party id in assignments'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("unknown-party")'
+
+  - files: [test/test-data/bad-risk-catalog-stakeholders-unknown-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown role id in assignments'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("non-existent-role")'
 
   - files: [test/test-data/bad-risk-category-invalid-appetite.yaml]
     definition: '#RiskCatalog'
@@ -872,9 +949,21 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-policy-stakeholders.yaml]
+    definition: '#Policy'
+    description: 'valid policy with stakeholders and role assignments'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-policy.yaml]
     definition: '#Policy'
     description: 'valid policy'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-risk-catalog-stakeholders.yaml]
+    definition: '#RiskCatalog'
+    description: 'valid risk catalog with stakeholders and role assignments'
     schema:
       expect: ok
 
