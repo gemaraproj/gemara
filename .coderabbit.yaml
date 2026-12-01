@@ -158,8 +158,9 @@ reviews:
           one deprecated file to another are fine. References from stable
           files to experimental ones are enforced by cue2openapi, not by this
           check. Ignore references inside comments, and do not fail for an
-          untouched reference whose definition was already declared in a file
-          marked deprecated before this PR.
+          untouched reference that, before this PR, already went from a file
+          not marked deprecated to a definition declared, in whole or in part,
+          in a file marked deprecated.
           When failing, name the referencing file, the definition, and the
           deprecated file that declares it, and name the replacement if the
           deprecated file's comments give one. Pass otherwise.
