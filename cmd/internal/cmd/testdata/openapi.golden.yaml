@@ -749,7 +749,7 @@ components:
       type: string
       x-status: stable
     Digest:
-      description: "Digest is the format of a cryptographic hash: algorithm:encoded, e.g.\nsha256:<64 lowercase hex>. sha256 is recommended. sha256, sha512 and blake3 are\nchecked for that algorithm's encoding and length; any other algorithm is checked\nfor grammar only, so a misspelt algorithm name passes as an unknown one. It is one\ndigest rather than a set, because a set holding one matching and one mismatching\ndigest has two defensible readings and this schema could not pick one."
+      description: "Digest is the format of a cryptographic hash: algorithm:encoded, e.g.\nsha256:<64 lowercase hex>. A verifier MUST support sha256 and MAY support sha512\nand blake3. sha256, sha512 and blake3 are checked for that algorithm's encoding\nand length; any other algorithm is checked for grammar only and is carried rather\nthan rejected, so a misspelt algorithm name passes as an unknown one. It is one\ndigest rather than a set, because a set holding one matching and one mismatching\ndigest has two defensible readings and this schema could not pick one."
       oneOf:
       - allOf:
         - pattern: ^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$
@@ -1011,7 +1011,10 @@ components:
         payload:
           description: |-
             payload is the raw evidence data collected inline. Gemara does not interpret
-            it; source.media-type tells a tool how to read it.
+            it; source.media-type tells a tool how to read it. This type on its own does
+            not stop a payload from carrying a source download-url, digest or size, nor
+            require a payload or a source. Evaluation and audit logs check both rules for
+            the evidence they hold.
         retention:
           allOf:
           - $ref: "#/components/schemas/Retention"
@@ -1048,7 +1051,7 @@ components:
         digest:
           allOf:
           - $ref: "#/components/schemas/Digest"
-          description: "digest is a cryptographic hash of the evidence content, as a\nrepresentation-scoped integrity claim: it says what the content was when\ncited, not what the source holds now. It covers the full octet stream as\ndelivered — never a canonical re-serialization, and never a sub-resource\nselected by coordinate or entry-id. Absence means no integrity claim was made,\nnot that the content is known unchanged, and a digest that could not be\nchecked says no more than an absent one."
+          description: "digest is a cryptographic hash of the evidence content, as a\nrepresentation-scoped integrity claim: it says what the content was when\ncited, not what the source holds now. It covers the full octet stream as\ndelivered — never a canonical re-serialization, and never a sub-resource\nselected by coordinate or entry-id. Absence means no integrity claim was made,\nnot that the content is known unchanged, and a digest that could not be\nchecked says no more than an absent one. A verifier that checks a digest\nreports exactly one of verified, integrity-failure (the content does not\nmatch) or unverifiable (retrieval failed, or the algorithm is unregistered\nor unimplemented). Only verified means the content matches."
         download-url:
           allOf:
           - $ref: "#/components/schemas/URL"
@@ -1064,7 +1067,9 @@ components:
           description: |-
             media-type is the IANA media type of the evidence content, e.g.
             application/json, text/yaml. Unlike digest and size it may accompany an
-            inline payload, where it tells a tool how to read the payload.
+            inline payload, where it tells a tool how to read the payload. Because it
+            lives on source, inline evidence that declares a media-type also needs a
+            source, and so a reference-id.
           pattern: "^[a-zA-Z0-9][a-zA-Z0-9!#$&.+^_-]*/[a-zA-Z0-9][a-zA-Z0-9!#$&.+^_-]*$"
           type: string
         reference-id:
@@ -1565,13 +1570,9 @@ components:
           description: title describes the purpose of this mapping reference at a glance
           type: string
         url:
-          description: |-
-            url is an optional location from which a representation of the referenced source
-            may be retrieved; preferably responds with Gemara-compatible YAML/JSON.
-            Any URI scheme is accepted (e.g. https, file, oci, s3, arn) so evidence can be
-            addressed wherever it actually lives.
-          pattern: "^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"
-          type: string
+          allOf:
+          - $ref: "#/components/schemas/URL"
+          description: "url is an optional location from which a representation of the referenced source\nmay be retrieved; preferably responds with Gemara-compatible YAML/JSON.\nAny URI scheme is accepted (e.g. https, file, oci, s3, arn) so evidence can be\naddressed wherever it actually lives. It is the named #URL type, like\nentities' uri, so the pattern cannot drift."
         version:
           description: version is the version identifier of the artifact being mapped to
           type: string

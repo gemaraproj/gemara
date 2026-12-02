@@ -860,6 +860,13 @@ fixtures:
       expect: invalid
       cue-error: '(out of bound !~"^(?:sha256|sha512|blake3):")'
 
+  - files: [test/test-data/fragments/bad-evidence-negative-size.yaml]
+    definition: '#_EvidenceStrict'
+    description: 'source size below zero'
+    schema:
+      expect: invalid
+      cue-error: 'out of bound >=0'
+
   - files: [test/test-data/fragments/bad-evidence-payload-with-download-url.yaml]
     definition: '#_EvidenceStrict'
     description: 'inline payload with a source download-url'

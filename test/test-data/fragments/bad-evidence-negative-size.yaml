@@ -1,0 +1,8 @@
+# An evidence item (#_EvidenceStrict): a source size below zero.
+# size is a length in bytes, so it cannot be negative.
+id: dependency-graph-snapshot
+type: api-response
+collected-at: "2026-02-10T15:05:00Z"
+source:
+  reference-id: github-api
+  size: -1
