@@ -1394,9 +1394,11 @@ components:
           description: citation identifies the source material in prose
           type: string
         url:
-          description: url points to supporting material when available
-          pattern: "^(https?|file)://[^\\s]+$"
-          type: string
+          allOf:
+          - $ref: "#/components/schemas/URL"
+          description: |-
+            url points to supporting material when available. Any URI scheme is
+            accepted, as for every other URL field in the schema.
       required:
       - citation
       type: object

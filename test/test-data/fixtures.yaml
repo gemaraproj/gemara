@@ -874,6 +874,13 @@ fixtures:
       expect: invalid
       cue-error: 'inline payload cannot also have a source size'
 
+  - files: [test/test-data/fragments/bad-lexicon-reference-url-no-scheme.yaml]
+    definition: '#LexiconReference'
+    description: 'lexicon reference url with no scheme'
+    schema:
+      expect: invalid
+      cue-error: 'out of bound =~"^[a-zA-Z][a-zA-Z0-9+.-]*:'
+
   - files: [test/test-data/fragments/good-digest-blake3.yaml]
     definition: '#Digest'
     description: 'blake3 digest'
@@ -895,6 +902,12 @@ fixtures:
   - files: [test/test-data/fragments/good-digest-unknown-algorithm.yaml]
     definition: '#Digest'
     description: 'digest with an unknown algorithm'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/fragments/good-lexicon-reference-url-urn.yaml]
+    definition: '#LexiconReference'
+    description: 'lexicon reference url with a scheme other than http, https or file'
     schema:
       expect: ok
 

@@ -1,0 +1,3 @@
+# A lexicon reference (#LexiconReference) whose url has no scheme.
+citation: "NIST SP 800-218, Secure Software Development Framework"
+url: csrc.nist.gov/publications/detail/sp/800-218/final
