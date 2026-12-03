@@ -29,7 +29,7 @@ components:
         residual risk after partial mitigation.
       properties:
         id:
-          description: id allows this accepted risk entry to be referenced
+          description: id uniquely identifies this accepted risk entry
           type: string
         justification:
           description: |-
@@ -47,7 +47,7 @@ components:
           - $ref: "#/components/schemas/Scope"
           description: scope defines where the risk acceptance applies
         target-id:
-          description: target-id optionally links this acceptance to a mitigated risk entry
+          description: target-id optionally links this acceptance to a mitigated risk entry; when set it must match the id of an entry in risks.mitigated
           type: string
       required:
       - id
@@ -98,7 +98,7 @@ components:
     Actor:
       allOf:
       - $ref: "#/components/schemas/Entity"
-      description: Actor represents an entity (human or tool) that performs actions in evaluations
+      description: Actor represents an entity (human, group, or tool) that performs actions in evaluations or participates as a stakeholder
       properties:
         contact:
           allOf:
@@ -407,12 +407,17 @@ components:
             $ref: "#/components/schemas/AuditResult"
           minItems: 1
           type: array
+        stakeholders:
+          allOf:
+          - $ref: "#/components/schemas/Stakeholders"
+          description: stakeholders defines the parties, roles, and assignments for this audit
         summary:
           description: summary provides the high-level conclusion
           type: string
       type: object
       x-rules:
       - result ids must be unique, and each result's criteria-reference must name one of the declared criteria
+      - when an owner is declared, stakeholders must be defined and every role named in owner must be declared in stakeholders.roles
       x-status: experimental
     AuditResult:
       description: AuditResult records a single result with supporting evidence and recommendations.
@@ -546,8 +551,8 @@ components:
         applicability:
           description: |-
             applicability selects the applicability groups to adopt from this imported catalog. Each ID must match
-            an entry in the catalog's metadata."applicability-groups"; a resolver rejects an ID the catalog does not define.
-            A requirement is in play when any of its applicability IDs is selected. See the Requirements Resolution specification.
+            an entry in the catalog's metadata."applicability-groups". A requirement is in play when any of its
+            applicability IDs is selected.
           items:
             type: string
           minItems: 1
@@ -748,6 +753,18 @@ components:
       format: date-time
       type: string
       x-status: stable
+    Digest:
+      description: "Digest is the format of a cryptographic hash: algorithm:encoded, e.g.\nsha256:<64 lowercase hex>. sha256 is recommended. sha256, sha512 and blake3 are\nchecked for that algorithm's encoding and length; any other algorithm is checked\nfor grammar only, so a misspelt algorithm name passes as an unknown one. It is one\ndigest rather than a set, because a set holding one matching and one mismatching\ndigest has two defensible readings and this schema could not pick one."
+      oneOf:
+      - allOf:
+        - pattern: ^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$
+        - pattern: ^(?:sha256:[a-f0-9]{64}|sha512:[a-f0-9]{128}|blake3:[a-f0-9]{64})$
+      - allOf:
+        - pattern: ^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$
+        - not:
+            pattern: "^(?:sha256|sha512|blake3):"
+      type: string
+      x-status: stable
     Dimensions:
       description: Dimensions specify the applicability criteria for a policy
       properties:
@@ -844,7 +861,7 @@ components:
       type: string
       x-status: experimental
     Entity:
-      description: Entity represents a human or tool
+      description: Entity represents a human, group, or tool
       properties:
         description:
           description: description provides additional context about the entity
@@ -860,12 +877,9 @@ components:
           - $ref: "#/components/schemas/EntityType"
           description: type specifies the type of entity interacting in the workflow
         uri:
-          description: |-
-            uri is a general URI for the entity information.
-            Any URI scheme is accepted (e.g. https, file, oci, s3, arn) so entities
-            hosted outside http(s) can be referenced.
-          pattern: "^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"
-          type: string
+          allOf:
+          - $ref: "#/components/schemas/URL"
+          description: "uri is a general URI for the entity information. Any URI scheme is accepted\n(e.g. https, file, oci, s3, arn) so entities hosted outside http(s) can be\nreferenced. It is the named #URL type rather than a second copy of the same\npattern, so the two cannot drift apart."
         version:
           description: version is the version of the entity (for tools; if applicable)
           type: string
@@ -879,6 +893,7 @@ components:
       description: EntityType specifies what entity is interacting in the workflow
       enum:
       - Human
+      - Group
       - Software
       - Software Assisted
       type: string
@@ -943,6 +958,11 @@ components:
           - $ref: "#/components/schemas/Result"
           description: result is the aggregate outcome across all evaluations in this log
       type: object
+      x-rules:
+      - "Within one evidence list an id appears once: listing an item twice in the same place says nothing. Every rule here skips an item with no id, which the schema already reports where the id is missing."
+      - Across the log an evidence id names exactly one evidence item. The same item may appear under its id in another assessment's evidence, which is how one artifact supports several results; two different items may not share an id.
+      - An evidence source names where the evidence came from, so its reference-id must be a mapping reference declared in this log's metadata.
+      - The mapping-reference ids declared in this log's metadata, which an evidence source's reference-id must name.
       x-status: stable
     EvaluationMethodType:
       enum:
@@ -959,21 +979,44 @@ components:
           - source
       description: |-
         Evidence records what was cited to support an opinion for a specific activity:
-        raw data for the evaluation layer, evaluation and enforcement artifacts for the audit layer.
-        At least one of payload or source MUST be present; an entry with neither is semantically incomplete.
+        raw data at the evaluation layer, and at the audit layer raw data as well as
+        evaluation and enforcement artifacts. Gemara treats the evidence itself as
+        opaque. These fields exist so that a reader can follow the chain to it.
+        
+        A tool attaching evidence gives it an id, says when it was collected and what
+        it is, and either carries small content inline in payload or leaves the content
+        where it lives and describes it in source. Evidence that came from somewhere
+        names that source.
+        
+        A reviewer reading evidence can rely on the following. source.reference-id
+        resolves to a source declared in the log. Within a log, one id names one item.
+        A sha256, sha512 or blake3 digest has the right length and encoding. Inline
+        content carries no digest of its own, because it is as trustworthy as the log
+        around it.
       properties:
         collected-at:
           allOf:
           - $ref: "#/components/schemas/Datetime"
           description: collected-at is the timestamp when the evidence was gathered
         description:
-          description: description explains what this evidence represents
+          description: |-
+            description says what this evidence is. Notes from the author belong in
+            source.remarks.
           type: string
         id:
-          description: id uniquely identifies this evidence
+          description: |-
+            id identifies this evidence item within its log, so that a citation can
+            point at it. Within one log an id names exactly one item. It appears once
+            in any one evidence list. The same item may appear again under its id in
+            another evidence list of the log, which is how one artifact supports
+            several results, but two different items may not share an id. It identifies
+            the record in the log; source.reference-id identifies where the evidence
+            came from.
           type: string
         payload:
-          description: payload is the raw evidence data collected inline
+          description: |-
+            payload is the raw evidence data collected inline. Gemara does not interpret
+            it; source.media-type tells a tool how to read it.
         retention:
           allOf:
           - $ref: "#/components/schemas/Retention"
@@ -981,44 +1024,68 @@ components:
         source:
           allOf:
           - $ref: "#/components/schemas/EvidenceMapping"
-          description: source identifies the artifact or system from which this evidence was collected
+          description: |-
+            source identifies the artifact or system from which this evidence was collected and
+            retrieval information.
         type:
           allOf:
           - $ref: "#/components/schemas/EvidenceType"
-          description: type categorizes the kind of evidence
+          description: "type says what kind of thing this evidence is, where media-type says how to\nread it and description says what this item shows. See #EvidenceType for\nwhat to put here."
       required:
       - id
       - type
       - collected-at
       type: object
-      x-status: experimental
+      x-rules:
+      - Evidence with an inline payload is carried by this log, and is as trustworthy as the log itself. source may still name where it came from, by reference-id, and its media-type, which a tool may need to read the payload. download-url, digest and size are for evidence that lives elsewhere, so they cannot accompany a payload.
+      - entry-id selects what a Gemara artifact recorded for a catalog entry, so it has nothing to select when the evidence is not a Gemara artifact.
+      x-status: stable
     EvidenceMapping:
-      description: |-
-        EvidenceMapping identifies the source from which evidence was collected.
-        reference-id names the MappingReference; coordinate or entry-id gives
-        specificity within it; digest pins the observed content at collection time.
+      description: "EvidenceMapping identifies source identity and describes the representation used\nas evidence. reference-id identifies that source: it names the matching\nMappingReference declared in the artifact's metadata, the reusable back-matter entry\nthat describes the source and may provide a location. coordinate and entry-id are\nreader hints for locating content within the referenced source. A source can yield\nmultiple representations across locations and collection times, so their digest,\nsize, and media type belong here rather than on the reusable MappingReference.\n\ndigest, size and media-type describe the evidence content that was collected.\ndownload-url says where that exact content can be fetched again. Without it, the\ncontent is what the MappingReference's url returns when that url is the evidence\nitself, such as a log or a report. When the reference is a system such as an API,\na reader has only the coordinate and entry-id hints to find the content, and may\nnot be able to check a digest."
       properties:
         coordinate:
           description: |-
             coordinate is the precise location within the stream identified by reference-id
             (e.g. an API path, file path, or JSON path expression). May be combined with
-            entry-id to identify a sub-location within that entry's output.
+            entry-id. It is a reader hint, not an address a verifier resolves, and not an
+            input to digest.
           type: string
         digest:
-          description: "digest is a cryptographic hash of the observed content at collection time; format: algorithm:encoded (e.g. sha256:abc123...)"
-          pattern: ^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$
-          type: string
-        entry-id:
+          allOf:
+          - $ref: "#/components/schemas/Digest"
+          description: "digest is a cryptographic hash of the evidence content, as a\nrepresentation-scoped integrity claim: it says what the content was when\ncited, not what the source holds now. It covers the full octet stream as\ndelivered — never a canonical re-serialization, and never a sub-resource\nselected by coordinate or entry-id. Absence means no integrity claim was made,\nnot that the content is known unchanged, and a digest that could not be\nchecked says no more than an absent one."
+        download-url:
+          allOf:
+          - $ref: "#/components/schemas/URL"
           description: |-
-            entry-id identifies a specific entry within a referenced Gemara artifact.
-            May be combined with coordinate to identify a sub-location within that entry's output.
+            download-url is where this exact evidence content can be fetched. Give it
+            whenever the MappingReference's url is not itself that content, for example
+            when the reference is an API or a store and the evidence is one response or
+            file from it.
+        entry-id:
+          description: "entry-id is the id of a catalog entry: a control or an assessment requirement.\nIt is used only when the evidence is a Gemara artifact, and selects what that\nartifact recorded for the entry. In an audit that is the findings an\nevaluation or enforcement log holds for that control or requirement. It\nnarrows where to look and never what to fetch: the whole artifact is\nretrieved, and entry-id is not an input to digest. May be combined with\ncoordinate."
+          type: string
+        media-type:
+          description: |-
+            media-type is the IANA media type of the evidence content, e.g.
+            application/json, text/yaml. Unlike digest and size it may accompany an
+            inline payload, where it tells a tool how to read the payload.
+          pattern: "^[a-zA-Z0-9][a-zA-Z0-9!#$&.+^_-]*/[a-zA-Z0-9][a-zA-Z0-9!#$&.+^_-]*$"
           type: string
         reference-id:
-          description: reference-id ties this evidence to a mapping-reference in the artifact's metadata
+          description: |-
+            reference-id identifies where this evidence came from. It is the id of a
+            MappingReference declared in the artifact's metadata.
           type: string
         remarks:
-          description: remarks is prose regarding this evidence reference
+          description: |-
+            remarks holds the author's notes about this evidence reference. What the
+            evidence is belongs in the evidence's description.
           type: string
+        size:
+          description: size is the length, in bytes, of that octet stream.
+          minimum: 0.0
+          type: integer
       required:
       - reference-id
       type: object
@@ -1040,12 +1107,9 @@ components:
         - PrincipleCatalog
         - AuditLog
       - {}
-      description: |-
-        EvidenceType categorizes the kind of evidence. It remains an open enum:
-        recommended values include artifact types already known to Gemara (e.g.
-        EvaluationLog, EnforcementLog) plus categories for common evidence forms.
+      description: "EvidenceType says what kind of thing a piece of evidence is. It is open, and\ntakes one of three forms:\n\n  - A Gemara artifact type (e.g. EvaluationLog, EnforcementLog), when the evidence\n    is a Gemara artifact. Tools rely on this to validate the content and follow\n    the chain into it.\n  - A URI naming the published format the content follows, when there is one\n    (e.g. an SBOM or provenance format), so a tool can choose how to interpret it.\n  - Otherwise a short plain label (e.g. api-response). This is a label for a\n    reader only; nothing depends on its value."
       type: string
-      x-status: experimental
+      x-status: stable
     Exemption:
       description: Exemption describes a single scenario where the catalog is not applicable
       properties:
@@ -1121,7 +1185,7 @@ components:
           description: type categorizes this document based on the intent of its contents
       type: object
       x-rules:
-      - when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, and when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups
+      - when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups
       x-status: experimental
     GuidanceImport:
       description: GuidanceImport defines how to import guidance documents with optional exclusions and constraints.
@@ -1489,7 +1553,10 @@ components:
       - mapping ids must be unique
       x-status: experimental
     MappingReference:
-      description: MappingReference represents a reference to an external document with full metadata.
+      description: |-
+        MappingReference is a reusable back-matter entry describing an external source or
+        authority. It provides source identity and may provide a location, but does not
+        itself represent a retrieved representation.
       properties:
         description:
           description: description is prose regarding the artifact's purpose or content
@@ -1504,7 +1571,8 @@ components:
           type: string
         url:
           description: |-
-            url is the path where the artifact may be retrieved; preferably responds with Gemara-compatible YAML/JSON.
+            url is an optional location from which a representation of the referenced source
+            may be retrieved; preferably responds with Gemara-compatible YAML/JSON.
             Any URI scheme is accepted (e.g. https, file, oci, s3, arn) so evidence can be
             addressed wherever it actually lives.
           pattern: "^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"
@@ -1616,7 +1684,7 @@ components:
       description: MitigatedRisk represents a risk addressed by the policy
       properties:
         id:
-          description: id allows this mitigated risk entry to be referenced by accepted risks
+          description: id uniquely identifies this mitigated risk entry so it can be referenced by accepted risks
           type: string
         risk:
           allOf:
@@ -1694,16 +1762,31 @@ components:
           $ref: "#/components/schemas/Risks"
         scope:
           $ref: "#/components/schemas/Scope"
+        stakeholders:
+          allOf:
+          - $ref: "#/components/schemas/Stakeholders"
+          - required:
+            - assignments
+          properties:
+            assignments:
+              items:
+                $ref: "#/components/schemas/RoleAssignment"
+              minItems: 1
+              type: array
+          type: object
         title:
           type: string
       required:
       - title
       - metadata
       - contacts
+      - stakeholders
       - scope
       - imports
       - adherence
       type: object
+      x-rules:
+      - every role named in a RACI slot must be declared in stakeholders.roles, and every accountable role must have an assignment
       x-status: experimental
     Principle:
       description: Principle represents a foundational value or tenet that guides governance, design, and operational decisions
@@ -1761,27 +1844,27 @@ components:
       description: RACI defines the roles responsible for managing an artifact
       properties:
         accountable:
-          description: accountable identifies the entity ultimately accountable for the outcome
+          description: accountable identifies the roles ultimately accountable for the outcome
           items:
-            $ref: "#/components/schemas/Contact"
+            type: string
           minItems: 1
           type: array
         consulted:
-          description: consulted identifies entities whose input is required when assessing or responding to the artifact
+          description: consulted identifies roles whose input is required when assessing or responding to the artifact
           items:
-            $ref: "#/components/schemas/Contact"
+            type: string
           minItems: 1
           type: array
         informed:
-          description: informed identifies entities that should be notified about changes to the artifact status
+          description: informed identifies roles that should be notified about changes to the artifact status
           items:
-            $ref: "#/components/schemas/Contact"
+            type: string
           minItems: 1
           type: array
         responsible:
-          description: responsible identifies the entities responsible for executing work to manage or mitigate the artifact
+          description: responsible identifies the roles executing work to manage or mitigate the artifact
           items:
-            $ref: "#/components/schemas/Contact"
+            type: string
           minItems: 1
           type: array
       required:
@@ -1887,7 +1970,7 @@ components:
       required:
       - obligations
       type: object
-      x-status: experimental
+      x-status: stable
     RetentionAnchor:
       description: |-
         RetentionAnchor declares an event from which a retention duration is measured.
@@ -1991,7 +2074,7 @@ components:
       - obligation
       - effective
       type: object
-      x-status: experimental
+      x-status: stable
     Risk:
       description: A Risk represents the potential for negative impact resulting from one or more threats.
       properties:
@@ -2079,9 +2162,13 @@ components:
             $ref: "#/components/schemas/Risk"
           minItems: 1
           type: array
+        stakeholders:
+          allOf:
+          - $ref: "#/components/schemas/Stakeholders"
+          description: stakeholders defines the parties, roles, and standing role assignments for this catalog
       type: object
       x-rules:
-      - when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, and each risk's group must be a declared group id
+      - when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, each risk's group must be a declared group id, and any risk owner roles must be declared in stakeholders.roles
       x-status: experimental
     RiskCategory:
       allOf:
@@ -2116,7 +2203,44 @@ components:
           minItems: 1
           type: array
       type: object
+      x-rules:
+      - when mitigated risks are listed, each mitigated risk id must be unique
+      - when accepted risks are listed, each accepted risk id must be unique, and when target-id is set, it must match an entry in risks.mitigated
       x-status: experimental
+    Role:
+      description: Role defines a governance, operational, or interest role that can be bound to parties
+      properties:
+        description:
+          description: description describes the responsibilities or nature of this role
+          type: string
+        id:
+          description: id uniquely identifies this role
+          type: string
+        title:
+          description: title is the human-readable name of the role
+          type: string
+      required:
+      - id
+      - title
+      type: object
+      x-status: stable
+    RoleAssignment:
+      description: RoleAssignment binds one or more parties to a specific role
+      properties:
+        party-ids:
+          description: party-ids lists the parties assigned to this role
+          items:
+            type: string
+          minItems: 1
+          type: array
+        role-id:
+          description: role-id identifies the role being assigned
+          type: string
+      required:
+      - role-id
+      - party-ids
+      type: object
+      x-status: stable
     Scope:
       description: Scope defines what is included and excluded from policy applicability.
       properties:
@@ -2137,6 +2261,36 @@ components:
       - Critical
       type: string
       x-status: experimental
+    Stakeholders:
+      description: Stakeholders defines the reusable parties, roles, and optional standing assignments
+      properties:
+        assignments:
+          description: assignments optionally declares standing party-to-role bindings
+          items:
+            $ref: "#/components/schemas/RoleAssignment"
+          minItems: 1
+          type: array
+        parties:
+          description: parties lists the entities taking part by holding a stake
+          items:
+            $ref: "#/components/schemas/Actor"
+          minItems: 1
+          type: array
+        roles:
+          description: roles lists the roles defined for this context
+          items:
+            $ref: "#/components/schemas/Role"
+          minItems: 1
+          type: array
+      required:
+      - parties
+      - roles
+      type: object
+      x-rules:
+      - party ids must be unique
+      - role ids must be unique
+      - every role and party referenced in an assignment must be declared in stakeholders.roles and stakeholders.parties
+      x-status: stable
     Statement:
       description: |-
         Statement represents a structural sub-requirement within a guideline;
@@ -2243,6 +2397,13 @@ components:
           description: entry-type identifies the type of atomic unit entries in this direction
       type: object
       x-status: experimental
+    URL:
+      description: |-
+        URL is a URI with a scheme. Any scheme is accepted (e.g. https, file, oci, s3,
+        arn), so content hosted outside http(s) can be addressed.
+      pattern: "^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"
+      type: string
+      x-status: stable
     Vector:
       description: A Vector represents a method, pathway, or technique through which a threat may be realized or an attack may be carried out.
       properties:
