@@ -45,6 +45,7 @@ package gemara
 	// citation identifies the source material in prose
 	citation: string
 
-	// url points to supporting material when available
-	url?: =~"^(https?|file)://[^\\s]+$"
+	// url points to supporting material when available. Any URI scheme is
+	// accepted, as for every other URL field in the schema.
+	url?: #URL @go(Url,type=string)
 }
