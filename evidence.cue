@@ -40,7 +40,10 @@ package gemara
 	"collected-at": #Datetime @go(CollectedAt)
 
 	// payload is the raw evidence data collected inline. Gemara does not interpret
-	// it; source.media-type tells a tool how to read it.
+	// it; source.media-type tells a tool how to read it. This type on its own does
+	// not stop a payload from carrying a source download-url, digest or size, nor
+	// require a payload or a source. Evaluation and audit logs check both rules for
+	// the evidence they hold.
 	payload?: _ @go(Payload,type=any)
 
 	// source identifies the artifact or system from which this evidence was collected and
@@ -113,7 +116,10 @@ package gemara
 	// delivered — never a canonical re-serialization, and never a sub-resource
 	// selected by coordinate or entry-id. Absence means no integrity claim was made,
 	// not that the content is known unchanged, and a digest that could not be
-	// checked says no more than an absent one.
+	// checked says no more than an absent one. A verifier that checks a digest
+	// reports exactly one of verified, integrity-failure (the content does not
+	// match) or unverifiable (retrieval failed, or the algorithm is unregistered
+	// or unimplemented). Only verified means the content matches.
 	digest?: #Digest @go(Digest,type=string)
 
 	// size is the length, in bytes, of that octet stream.
@@ -121,7 +127,9 @@ package gemara
 
 	// media-type is the IANA media type of the evidence content, e.g.
 	// application/json, text/yaml. Unlike digest and size it may accompany an
-	// inline payload, where it tells a tool how to read the payload.
+	// inline payload, where it tells a tool how to read the payload. Because it
+	// lives on source, inline evidence that declares a media-type also needs a
+	// source, and so a reference-id.
 	"media-type"?: =~"^[a-zA-Z0-9][a-zA-Z0-9!#$&.+^_-]*/[a-zA-Z0-9][a-zA-Z0-9!#$&.+^_-]*$" @go(MediaType)
 
 	// remarks holds the author's notes about this evidence reference. What the
@@ -186,9 +194,10 @@ package gemara
 }
 
 // Digest is the format of a cryptographic hash: algorithm:encoded, e.g.
-// sha256:<64 lowercase hex>. sha256 is recommended. sha256, sha512 and blake3 are
-// checked for that algorithm's encoding and length; any other algorithm is checked
-// for grammar only, so a misspelt algorithm name passes as an unknown one. It is one
+// sha256:<64 lowercase hex>. A verifier MUST support sha256 and MAY support sha512
+// and blake3. sha256, sha512 and blake3 are checked for that algorithm's encoding
+// and length; any other algorithm is checked for grammar only and is carried rather
+// than rejected, so a misspelt algorithm name passes as an unknown one. It is one
 // digest rather than a set, because a set holding one matching and one mismatching
 // digest has two defensible readings and this schema could not pick one.
 #Digest: (=~"^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$" &

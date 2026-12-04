@@ -34,8 +34,9 @@ package gemara
 	// url is an optional location from which a representation of the referenced source
 	// may be retrieved; preferably responds with Gemara-compatible YAML/JSON.
 	// Any URI scheme is accepted (e.g. https, file, oci, s3, arn) so evidence can be
-	// addressed wherever it actually lives.
-	url?: =~"^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"
+	// addressed wherever it actually lives. It is the named #URL type, like
+	// entities' uri, so the pattern cannot drift.
+	url?: #URL @go(Url,type=string)
 }
 
 // ArtifactMapping represents a mapping to an external artifact or artifact entry
