@@ -1617,7 +1617,7 @@ components:
       description: Metadata represents common metadata fields shared across all layers
       properties:
         applicability-groups:
-          description: applicability-groups is a list of groups used to classify within this artifact to specify scope
+          description: "applicability-groups defines named scopes within this artifact.\nEach entry is a #Group with an id, title, and description.\nFor example, define a group with id \"production\" here and reference it with\napplicability: [\"production\"] on a control catalog's assessment requirement\nor a guidance catalog's guideline.\nThe Go SDK field is named ApplicabilityGroups."
           items:
             $ref: "#/components/schemas/Group"
           minItems: 1
