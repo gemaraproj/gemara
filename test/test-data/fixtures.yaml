@@ -210,6 +210,13 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueControlIds."TC-001"'
 
+  - files: [test/test-data/bad-control-duplicate-assessment-requirement-id.yaml]
+    definition: '#ControlCatalog'
+    description: 'control with duplicate assessment requirement id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAssessmentRequirementIds."TC-001.AR01"'
+
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
     description: 'control with invalid applicability'
