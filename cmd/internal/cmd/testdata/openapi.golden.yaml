@@ -863,9 +863,11 @@ components:
           type: string
         id:
           description: id uniquely identifies the entity and allows this entry to be referenced by other elements
+          pattern: "[^ \\t\\n\\r\\f\\v\u00a0]"
           type: string
         name:
           description: name is the name of the entity
+          pattern: "[^ \\t\\n\\r\\f\\v\u00a0]"
           type: string
         type:
           allOf:
