@@ -50,7 +50,12 @@ import "time"
 	// mapping-references is a list of external documents referenced within this artifact
 	MR="mapping-references"?: [#MappingReference, ...#MappingReference] @go(MappingReferences) @yaml("mapping-references,omitempty")
 
-	// applicability-groups is a list of groups used to classify within this artifact to specify scope
+	// applicability-groups defines named scopes within this artifact.
+	// Each entry is a #Group with an id, title, and description.
+	// For example, define a group with id "production" here and reference it with
+	// applicability: ["production"] on a control catalog's assessment requirement
+	// or a guidance catalog's guideline.
+	// The Go SDK field is named ApplicabilityGroups.
 	AG="applicability-groups"?: [#Group, ...#Group] @go(ApplicabilityGroups) @yaml("applicability-groups,omitempty")
 
 	// draft indicates whether this artifact is a pre-release version; open to modification
