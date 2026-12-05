@@ -70,7 +70,14 @@ SECURITY_INSIGHTS_SCHEMA_SHA256 := 201338e9f2903b7d2277f0b174b506562c4b8711284e5
 
 lintinsights:
 	@echo "  >  Linting security-insights.yml ..."
-	@tmp=$$(mktemp -d); \
+	@tmp=$$(mktemp -d) || { \
+		echo "  >  ERROR: failed to create temporary directory for Security Insights schema" >&2; \
+		exit 1; \
+	}; \
+	if [ -z "$$tmp" ]; then \
+		echo "  >  ERROR: mktemp returned an empty temporary directory path" >&2; \
+		exit 1; \
+	fi; \
 	trap 'rm -rf "$$tmp"' EXIT; \
 	curl -fsSL "$(SECURITY_INSIGHTS_SCHEMA_URL)" -o "$$tmp/schema.cue" || { \
 		echo "  >  ERROR: failed to download Security Insights schema from $(SECURITY_INSIGHTS_SCHEMA_URL)" >&2; \
