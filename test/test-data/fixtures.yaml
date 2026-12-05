@@ -82,6 +82,13 @@ fixtures:
       # a mapping reference with no id does not make audit evidence undeclared
       cue-excludes: ['not declared in metadata.mapping-references']
 
+  - files: [test/test-data/bad-audit-log-no-result-type.yaml]
+    definition: '#AuditLog'
+    description: 'audit log results without result type'
+    schema:
+      expect: invalid
+      cue-error: 'results.0.type: incomplete value "Gap" | "Finding" | "Observation" | "Strength"'
+
   - files: [test/test-data/bad-audit-log-owner-without-stakeholders.yaml]
     definition: '#AuditLog'
     description: 'audit log with owner without stakeholders'
