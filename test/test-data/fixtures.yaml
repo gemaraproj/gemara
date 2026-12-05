@@ -342,6 +342,13 @@ fixtures:
       expect: invalid
       cue-error: '"assessment-logs".0.requirement."reference-id": conflicting values "control-catalog-ref" and "other-catalog-ref"'
 
+  - files: [test/test-data/bad-evaluation-log-duplicate-control.yaml]
+    definition: '#EvaluationLog'
+    description: 'duplicate control mapping in evaluation log'
+    schema:
+      expect: invalid
+      cue-error: 'duplicate control mapping'
+
   - files: [test/test-data/bad-evaluation-log-missing-start.yaml]
     definition: '#EvaluationLog'
     description: 'executed assessment missing start'
