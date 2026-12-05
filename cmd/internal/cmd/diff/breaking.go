@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -169,5 +170,91 @@ func breakingChanges(base, rev *openapi3.T) ([]Change, error) {
 			out = append(out, Change{ID: c.GetId(), Schema: schema, Text: c.GetUncolorizedText(loc)})
 		}
 	}
-	return out, nil
+	return append(out, ruleChanges(base, rev)...), nil
+}
+
+// rulesExtension is the extension cue2openapi lists unprojectable rules under
+// (projection.rulesExtension).
+const rulesExtension = "x-rules"
+
+// ruleAddedID is the check ID for a cross-field rule added to a stable schema.
+// It is keyed like an oasdiff ID, so an intended tightening is allowlisted as
+// "x-rule-added <Schema>".
+const ruleAddedID = "x-rule-added"
+
+// ruleChanges reports each x-rules entry that rev lists on a schema and base
+// does not. A rule CUE enforces but OpenAPI cannot express, such as a unique id
+// or a reference that must resolve, reaches the document only as x-rules text,
+// which oasdiff does not read. A new rule can reject documents the baseline
+// accepted, so it is breaking the way a new pattern is. Rewording a rule shows
+// as an added rule too: its text is the only description of what it checks.
+//
+// Removed rules are not reported: dropping a rule only accepts more documents.
+// A schema missing from base is new, and one experimental on either side is
+// exempt, as in loadWrapped. A baseline with no x-rules on any schema predates
+// the x-rules projection, so there is nothing to compare and none are reported.
+func ruleChanges(base, rev *openapi3.T) []Change {
+	if base.Components == nil || rev.Components == nil || !hasAnyRules(base) {
+		return nil
+	}
+	names := make([]string, 0, len(rev.Components.Schemas))
+	for name := range rev.Components.Schemas {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	var out []Change
+	for _, name := range names {
+		revRef := rev.Components.Schemas[name]
+		baseRef, ok := base.Components.Schemas[name]
+		if !ok || schemaStatus(baseRef) == "experimental" || schemaStatus(revRef) == "experimental" {
+			continue
+		}
+		known := map[string]bool{}
+		for _, r := range schemaRules(baseRef) {
+			known[r] = true
+		}
+		for _, r := range schemaRules(revRef) {
+			if !known[r] {
+				out = append(out, Change{ID: ruleAddedID, Schema: name, Text: fmt.Sprintf("added the rule %q", r)})
+			}
+		}
+	}
+	return out
+}
+
+// hasAnyRules reports whether any schema in doc carries x-rules.
+func hasAnyRules(doc *openapi3.T) bool {
+	for _, ref := range doc.Components.Schemas {
+		if len(schemaRules(ref)) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// schemaRules returns the x-rules entries of a schema. As with x-status, the
+// value arrives decoded or as raw JSON depending on the loader path.
+func schemaRules(ref *openapi3.SchemaRef) []string {
+	if ref == nil || ref.Value == nil || ref.Value.Extensions == nil {
+		return nil
+	}
+	var raw []any
+	switch v := ref.Value.Extensions[rulesExtension].(type) {
+	case []string:
+		return v
+	case []any:
+		raw = v
+	case json.RawMessage:
+		if err := json.Unmarshal(v, &raw); err != nil {
+			return nil
+		}
+	}
+	var out []string
+	for _, r := range raw {
+		if s, ok := r.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
 }
