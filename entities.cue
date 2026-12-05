@@ -10,11 +10,13 @@ import "list"
 
 // Entity represents a human, group, or tool
 #Entity: {
+	let _nonBlank = =~"[^ \\t\\n\\r\\f\\v\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
+
 	// id uniquely identifies the entity and allows this entry to be referenced by other elements
-	id: string
+	id: string & _nonBlank
 
 	// name is the name of the entity
-	name: string
+	name: string & _nonBlank
 
 	// type specifies the type of entity interacting in the workflow
 	type: #EntityType

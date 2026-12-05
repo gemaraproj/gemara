@@ -161,12 +161,26 @@ fixtures:
       expect: invalid
       cue-error: 'metadata.type: conflicting values "CapabilityCatalog" and "Policy"'
 
+  - files: [test/test-data/bad-capability-blank-author-name.yaml]
+    definition: '#CapabilityCatalog'
+    description: 'capability catalog with no-break space author name'
+    schema:
+      expect: invalid
+      cue-error: 'metadata.author.name: invalid value "\u00a0"'
+
   - files: [test/test-data/bad-capability-duplicate-id.yaml]
     definition: '#CapabilityCatalog'
     description: 'capability catalog with duplicate capability id'
     schema:
       expect: invalid
       cue-error: '_uniqueCapabilityIds."CAP-001"'
+
+  - files: [test/test-data/bad-capability-empty-author-id.yaml]
+    definition: '#CapabilityCatalog'
+    description: 'capability catalog with empty author id'
+    schema:
+      expect: invalid
+      cue-error: 'metadata.author.id: invalid value ""'
 
   - files: [test/test-data/bad-capability-empty-capabilities.yaml]
     definition: '#CapabilityCatalog'
