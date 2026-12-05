@@ -15,13 +15,9 @@ package gemara
 	evaluations: [#ControlEvaluation, ...#ControlEvaluation] @go(Evaluations,type=[]*ControlEvaluation)
 
 	// A control mapping can identify at most one evaluation within this log.
-	for i, e in evaluations {
-		for j, other in evaluations if i < j {
-			if e.control."reference-id" == other.control."reference-id" &&
-				e.control."entry-id" == other.control."entry-id" {
-				evaluations: error("duplicate control mapping in evaluations")
-			}
-		}
+	for i, e in evaluations
+	for j, other in evaluations if i < j {
+		_uniqueControlMapping: "duplicate control mapping in evaluations: \(j) repeats \(i)": true & (e.control."reference-id" != other.control."reference-id" || e.control."entry-id" != other.control."entry-id")
 	}
 
 	// Within one evidence list an id appears once: listing an item twice in the
