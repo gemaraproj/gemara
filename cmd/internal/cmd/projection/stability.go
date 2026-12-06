@@ -3,12 +3,14 @@
 package projection
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
 
 	"cuelang.org/go/cue/ast"
 	"cuelang.org/go/cue/ast/astutil"
+	"cuelang.org/go/cue/format"
 	"cuelang.org/go/cue/token"
 )
 
@@ -37,14 +39,19 @@ func basePos(p token.Pos) string {
 // part of it, so neither its label nor a reference the parser bound to it is
 // listed. It fails when a file embeds anything but a struct literal at the
 // top level, since which package-level definitions that adds to can't be read
-// from the syntax.
+// from the syntax. It also fails when a file declares a top-level field that
+// isn't a definition, such as _t or t: any file of the package can refer to
+// it, so a stable schema could use one an experimental file declares, and the
+// check only follows definitions.
 func definitionUses(files []*ast.File) ([]definitionUse, error) {
 	var out []definitionUse
-	var opaque []string
+	var opaque, fields []string
 	for _, f := range files {
 		labels := map[*ast.Ident]bool{}
 		allLabels := fieldLabels(f)
-		opaque = append(opaque, packageLabels(f.Decls, labels)...)
+		o, fs := packageLabels(f.Decls, labels)
+		opaque = append(opaque, o...)
+		fields = append(fields, fs...)
 		astutil.Apply(f, func(c astutil.Cursor) bool {
 			id, ok := c.Node().(*ast.Ident)
 			if !ok || !isDefinitionName(id.Name) {
@@ -69,8 +76,15 @@ func definitionUses(files []*ast.File) ([]definitionUse, error) {
 			return true
 		}, nil)
 	}
+	var errs []string
 	if len(opaque) > 0 {
-		return nil, fmt.Errorf("only a struct literal can be embedded at the top level of a schema file, so the stable-reference check can see which definitions it adds to:\n  %s", strings.Join(opaque, "\n  "))
+		errs = append(errs, "only a struct literal can be embedded at the top level of a schema file, so the stable-reference check can see which definitions it adds to:\n  "+strings.Join(opaque, "\n  "))
+	}
+	if len(fields) > 0 {
+		errs = append(errs, "a schema file may not declare a top-level field that isn't a definition (#X, #_X or _#X), since any file of the package can refer to it and the stable-reference check only follows definitions:\n  "+strings.Join(fields, "\n  "))
+	}
+	if len(errs) > 0 {
+		return nil, errors.New(strings.Join(errs, "\n"))
 	}
 	return out, nil
 }
@@ -99,19 +113,23 @@ func unaliased(label ast.Label) ast.Label {
 	return label
 }
 
-// packageLabels records the labels that declare package-level fields: those of
-// top-level fields, aliased or not, and of fields in a top-level embedded
-// struct or comprehension, which CUE merges into the package the same way. It
-// returns the position of each top-level embedding that is anything other than
-// a struct literal, such as a reference, a call or a unification, since the
-// fields that adds to the package can't be read from the syntax.
-func packageLabels(decls []ast.Decl, out map[*ast.Ident]bool) []string {
-	var opaque []string
+// packageLabels records the labels that declare package-level definitions:
+// those of top-level fields, aliased or not, and of fields in a top-level
+// embedded struct or comprehension, which CUE merges into the package the same
+// way. It returns the position of each top-level embedding that is anything
+// other than a struct literal, such as a reference, a call or a unification,
+// since the fields that adds to the package can't be read from the syntax. It
+// also returns the position and label of each package-level field that isn't a
+// definition.
+func packageLabels(decls []ast.Decl, out map[*ast.Ident]bool) (opaque, fields []string) {
 	for _, d := range decls {
 		switch d := d.(type) {
 		case *ast.Field:
-			if id, ok := unaliased(d.Label).(*ast.Ident); ok {
+			label := unaliased(d.Label)
+			if id, ok := label.(*ast.Ident); ok && isDefinitionName(id.Name) {
 				out[id] = true
+			} else {
+				fields = append(fields, basePos(d.Pos())+": "+labelText(label))
 			}
 		case *ast.EmbedDecl:
 			expr := d.Expr
@@ -119,17 +137,34 @@ func packageLabels(decls []ast.Decl, out map[*ast.Ident]bool) []string {
 				expr = p.X
 			}
 			if s, ok := expr.(*ast.StructLit); ok {
-				opaque = append(opaque, packageLabels(s.Elts, out)...)
+				o, fs := packageLabels(s.Elts, out)
+				opaque, fields = append(opaque, o...), append(fields, fs...)
 			} else {
 				opaque = append(opaque, basePos(d.Pos()))
 			}
 		case *ast.Comprehension:
 			if s, ok := d.Value.(*ast.StructLit); ok {
-				opaque = append(opaque, packageLabels(s.Elts, out)...)
+				o, fs := packageLabels(s.Elts, out)
+				opaque, fields = append(opaque, o...), append(fields, fs...)
 			}
 		}
 	}
-	return opaque
+	return opaque, fields
+}
+
+// labelText prints a label as it is written, such as _t, "a-b" or [string].
+// Only the first line of a label written over several lines is kept, so each
+// problem stays on one line of the report.
+func labelText(label ast.Label) string {
+	b, err := format.Node(label)
+	if err != nil {
+		return fmt.Sprintf("%T", label)
+	}
+	s := string(b)
+	if first, _, multi := strings.Cut(s, "\n"); multi {
+		return first + " ..."
+	}
+	return s
 }
 
 func isDefinitionName(name string) bool {

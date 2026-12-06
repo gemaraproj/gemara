@@ -145,6 +145,60 @@ func TestCheckStableReferences(t *testing.T) {
 			want: []string{"a.cue:3:9: stable a.cue names #B"},
 		},
 		{
+			// _t is visible in every file of the package, so a.cue's #A would
+			// take the experimental pattern without naming a definition.
+			name: "a top-level hidden field is refused",
+			files: map[string]string{
+				"a.cue": stable + "#A: b: _t\n",
+				"b.cue": experimental + "_t: =~\"^exp\"\n",
+			},
+			want: []string{"a schema file may not declare a top-level field that isn't a definition (#X, #_X or _#X), since any file of the package can refer to it and the stable-reference check only follows definitions:\n  b.cue:3:1: _t"},
+		},
+		{
+			name: "a definition selected from a top-level hidden field is refused",
+			files: map[string]string{
+				"a.cue": stable + "#A: b: _types.#B\n",
+				"b.cue": experimental + "_types: #B: string\n",
+			},
+			want: []string{"b.cue:3:1: _types"},
+		},
+		{
+			name: "a top-level regular field is refused",
+			files: map[string]string{
+				"a.cue": stable + "#A: b: t\n",
+				"b.cue": experimental + "t: string\n",
+			},
+			want: []string{"b.cue:3:1: t"},
+		},
+		{
+			// The position is the field's, not the label's after the alias,
+			// and a label written over two lines is cut to its first.
+			name: "an aliased field and a multi-line label are refused",
+			files: map[string]string{
+				"a.cue": stable + "#A: string\n",
+				"b.cue": experimental + "X=_t: 1\n[=~\"^a\" |\n\t=~\"^b\"]: int\n",
+			},
+			want: []string{"b.cue:3:1: _t", "b.cue:4:1: [=~\"^a\" | ..."},
+		},
+		{
+			name: "a hidden field in a top-level embedded struct is refused",
+			files: map[string]string{
+				"a.cue": stable + "#A: b: _t\n",
+				"b.cue": experimental + "{\n\t_t: string\n}\n",
+			},
+			want: []string{"b.cue:4:2: _t"},
+		},
+		{
+			// The rules in the schemas keep their helpers in hidden fields
+			// inside a definition. Another file can only reach one through
+			// the definition, which the check already follows.
+			name: "a hidden field inside a definition is allowed",
+			files: map[string]string{
+				"a.cue": stable + "#A: {\n\t_t: string\n\tb:  _t\n}\n",
+				"b.cue": experimental + "#B: _t: int\n",
+			},
+		},
+		{
 			name: "each non-stable declaring file is reported",
 			files: map[string]string{
 				"a.cue": stable + "#A: b: #B\n",

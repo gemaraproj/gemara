@@ -81,10 +81,12 @@ stable, only on its way to being replaced. A stable or deprecated file may only 
 (`#X`, `#_X` or `_#X`) that are declared in stable or deprecated files only, whether it refers to
 them or declares part of them: CUE merges every declaration of a definition across the package, so
 a field another file adds is part of the stable schema too. Generation fails otherwise, naming the
-file, the definition and the experimental file that declares it. A default directive must match
-the CUE default so the validation and wire contracts cannot diverge. Keep CUE doc comments as the
-source for descriptions and CUE constraints such as `time.Format` as the source for validation; these
-are projected only where the upstream encoder cannot represent them.
+file, the definition and the experimental file that declares it. Any file of the package can refer
+to a top-level field such as `_t`, so generation also fails on a top-level field that isn't a
+definition. A default directive must match the CUE default so the validation and wire contracts
+cannot diverge. Keep CUE doc comments as the source for descriptions and CUE constraints such as
+`time.Format` as the source for validation; these are projected only where the upstream encoder
+cannot represent them.
 
 A cross-field `if` or `for` that the encoder can't translate is listed under `x-rules` on its
 definition's schema, using the `//` comment directly above it (or above the hidden `_` field it is
