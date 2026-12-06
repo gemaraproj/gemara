@@ -137,12 +137,21 @@ func TestCheckStableReferences(t *testing.T) {
 			want: []string{"names #_B, which experimental b.cue", "names _#C, which experimental b.cue"},
 		},
 		{
-			name: "each use is reported once per declaring file",
+			// Every use is listed, so one run shows all of them.
+			name: "each use is reported",
 			files: map[string]string{
 				"a.cue": stable + "#A: {b: #B, c: #B}\n",
 				"b.cue": experimental + "#B: string\n",
 			},
-			want: []string{"a.cue:3:9: stable a.cue names #B"},
+			want: []string{"a.cue:3:9: stable a.cue names #B", "a.cue:3:16: stable a.cue names #B"},
+		},
+		{
+			name: "a use is reported once per declaring file",
+			files: map[string]string{
+				"a.cue": stable + "#A: b: #B\n",
+				"b.cue": experimental + "#B: c?: string\n#B: d?: string\n",
+			},
+			want: []string{"a.cue:3:8: stable a.cue names #B, which experimental b.cue declares"},
 		},
 		{
 			// _t is visible in every file of the package, so a.cue's #A would
@@ -270,7 +279,7 @@ func TestCheckStableReferences(t *testing.T) {
 				"a.cue": stable + "#C: #A\n#A: b: string\n",
 				"b.cue": experimental + "#A: c?: string\n",
 			},
-			want: []string{"a.cue:3:5: stable a.cue names #A, which experimental b.cue declares"},
+			want: []string{"a.cue:3:5: stable a.cue names #A, which experimental b.cue declares", "a.cue:4:1: stable a.cue names #A, which experimental b.cue declares"},
 		},
 		{
 			// Embedding L merges its #X into the package-level #X, which the

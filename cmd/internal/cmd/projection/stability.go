@@ -195,7 +195,7 @@ func checkStableReferences(uses []definitionUse, statuses map[string]string) err
 			declaredIn[u.name] = append(declaredIn[u.name], u.file)
 		}
 	}
-	reported := map[[3]string]bool{}
+	reported := map[[4]string]bool{}
 	var problems []string
 	for _, u := range uses {
 		if !isStable(statuses[u.file]) {
@@ -203,7 +203,7 @@ func checkStableReferences(uses []definitionUse, statuses map[string]string) err
 		}
 		for _, file := range declaredIn[u.name] {
 			status := statuses[file]
-			key := [3]string{u.file, u.name, file}
+			key := [4]string{u.file, u.pos, u.name, file}
 			if isStable(status) || reported[key] {
 				continue
 			}
