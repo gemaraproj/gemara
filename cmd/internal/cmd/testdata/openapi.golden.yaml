@@ -676,6 +676,8 @@ components:
       - group
       - assessment-requirements
       type: object
+      x-rules:
+      - assessment requirement ids must be unique within a control
       x-status: stable
     ControlCatalog:
       allOf:
