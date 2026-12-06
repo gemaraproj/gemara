@@ -355,3 +355,72 @@ func TestRestoreRefDescriptionsAppliesDeprecations(t *testing.T) {
 		t.Errorf("notDeprecated.Description = %q, want %q", notDep.Value.Description, "Active field")
 	}
 }
+
+func TestAdditionalPropertiesHelperRefRewritten(t *testing.T) {
+	const src = `@gemara(status="stable")
+package p
+
+#T: {id: string}
+#B: {k: string, f?: #T}
+#_BStrict: {@go(-)} & #B & {
+	k: string
+	if k != "x" {f: #T}
+}
+#Doc: {
+	x: #_BStrict
+	items: {[string]: #_BStrict}
+}
+`
+	doc, err := convertSource(t, src)
+	if err != nil {
+		t.Fatalf("convertSource failed: %v", err)
+	}
+	data, err := doc.MarshalJSON()
+	if err != nil {
+		t.Fatalf("MarshalJSON failed: %v", err)
+	}
+	if strings.Contains(string(data), "schemas/_") {
+		t.Errorf("generated document still references a deleted helper schema:\n%s", data)
+	}
+	loaded, err := openapi3.NewLoader().LoadFromData(data)
+	if err != nil {
+		t.Fatalf("reloading generated document failed: %v", err)
+	}
+	docProps := loaded.Components.Schemas["Doc"].Value.Properties
+	wantRef := docProps["x"].Ref
+	gotRef := docProps["items"].Value.AdditionalProperties.Schema.Ref
+	if gotRef != wantRef {
+		t.Errorf("Doc.items.additionalProperties.$ref = %q, want %q (same as Doc.x)", gotRef, wantRef)
+	}
+}
+
+func TestAdditionalPropertiesOpenDisjunctionNormalized(t *testing.T) {
+	const src = `@gemara(status="stable")
+package p
+
+#A: {
+	v?: "x" | string
+	values: {[string]: "x" | string}
+}
+`
+	doc, err := convertSource(t, src)
+	if err != nil {
+		t.Fatalf("convertSource failed: %v", err)
+	}
+	loaded := reloaded(t, doc)
+	schemaA := loaded.Components.Schemas["A"].Value
+	for _, validVal := range []string{"x", "y"} {
+		payload := map[string]any{"values": map[string]any{"one": validVal}}
+		if err := schemaA.VisitJSON(payload); err != nil {
+			t.Errorf("VisitJSON(%v) failed: %v", payload, err)
+		}
+	}
+	vSchema := doc.Components.Schemas["A"].Value.Properties["v"].Value
+	mapValSchema := doc.Components.Schemas["A"].Value.Properties["values"].Value.AdditionalProperties.Schema.Value
+	if len(mapValSchema.OneOf) != 0 {
+		t.Errorf("map value schema retained OneOf: %#v", mapValSchema.OneOf)
+	}
+	if len(mapValSchema.AnyOf) != len(vSchema.AnyOf) {
+		t.Errorf("map value AnyOf has %d branches, want %d (same as property v)", len(mapValSchema.AnyOf), len(vSchema.AnyOf))
+	}
+}
