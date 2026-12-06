@@ -277,7 +277,7 @@ func basesUsedDirectly(doc *openapi3.T, bases map[string]string) (map[string]boo
 				used[base] = true
 			}
 		}
-		others := append(append(openapi3.SchemaRefs{s.Items}, s.AnyOf...), s.OneOf...)
+		others := append(append(openapi3.SchemaRefs{s.Items, s.AdditionalProperties.Schema}, s.AnyOf...), s.OneOf...)
 		for _, p := range s.Properties {
 			others = append(others, p)
 		}

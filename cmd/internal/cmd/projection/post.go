@@ -150,6 +150,9 @@ func walkOpenAPISchemas(doc *openapi3.T, fn func(*openapi3.Schema) error) error 
 		if err := walkRef(s.Items); err != nil {
 			return err
 		}
+		if err := walkRef(s.AdditionalProperties.Schema); err != nil {
+			return err
+		}
 		return fn(s)
 	}
 	for _, schema := range doc.Components.Schemas {
@@ -268,6 +271,7 @@ func collapseHelperSchemasTyped(doc *openapi3.T) error {
 			rewriteHelperRef(ref, base)
 		}
 		rewriteHelperRef(s.Items, base)
+		rewriteHelperRef(s.AdditionalProperties.Schema, base)
 		deduplicateRefs(&s.AllOf)
 		return nil
 	})
