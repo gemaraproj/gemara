@@ -78,6 +78,87 @@ func TestBreakingCheckIntegration(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("expected exit code 1 for a narrowed enum, got %d", code)
 	}
+
+	// Add a cross-field rule to a stable schema. OpenAPI cannot express it, so it
+	// reaches the document only under x-rules, which oasdiff does not read. The
+	// gate must still report it: a new rule rejects documents the baseline
+	// accepted.
+	ruledYaml := filepath.Join(tmp, "ruled.yaml")
+	ruledSchema, err := addOneRule(baseYaml, ruledYaml)
+	if err != nil {
+		t.Fatalf("addOneRule: %v", err)
+	}
+	t.Logf("added a rule to schema %q", ruledSchema)
+
+	code, err = runBreakingCheck(breakingCheckOpts{basePath: baseYaml, candidatePath: ruledYaml})
+	if err != nil {
+		t.Fatalf("runBreakingCheck (ruled): %v", err)
+	}
+	if code != 1 {
+		t.Fatalf("expected exit code 1 for a rule added to a stable schema, got %d", code)
+	}
+
+	// The reverse direction, dropping that rule again, only accepts more
+	// documents and must pass.
+	code, err = runBreakingCheck(breakingCheckOpts{basePath: ruledYaml, candidatePath: baseYaml})
+	if err != nil {
+		t.Fatalf("runBreakingCheck (rule removed): %v", err)
+	}
+	if code != 0 {
+		t.Fatalf("expected exit code 0 for a removed rule, got %d", code)
+	}
+}
+
+// addOneRule reads the OpenAPI document at src, appends a rule to the x-rules of
+// the first stable component schema that already lists some, writes the result
+// to dst, and returns the name of the mutated schema. It fails if no stable
+// schema lists x-rules, so the test cannot pass on a projection that stopped
+// emitting them.
+func addOneRule(src, dst string) (string, error) {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return "", fmt.Errorf("reading %q: %w", src, err)
+	}
+	var doc map[string]interface{}
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		return "", fmt.Errorf("unmarshaling %q: %w", src, err)
+	}
+	components, ok := doc["components"].(map[string]interface{})
+	if !ok {
+		return "", fmt.Errorf("no components map in %q", src)
+	}
+	schemas, ok := components["schemas"].(map[string]interface{})
+	if !ok {
+		return "", fmt.Errorf("no components.schemas map in %q", src)
+	}
+	names := make([]string, 0, len(schemas))
+	for name := range schemas {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		schema, ok := schemas[name].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if status, _ := schema["x-status"].(string); status != "stable" {
+			continue
+		}
+		rules, ok := schema["x-rules"].([]interface{})
+		if !ok || len(rules) == 0 {
+			continue
+		}
+		schema["x-rules"] = append(rules, "a rule added by the integration test")
+		out, err := yaml.Marshal(doc)
+		if err != nil {
+			return "", fmt.Errorf("marshaling mutated doc: %w", err)
+		}
+		if err := os.WriteFile(dst, out, 0644); err != nil {
+			return "", fmt.Errorf("writing %q: %w", dst, err)
+		}
+		return name, nil
+	}
+	return "", fmt.Errorf("no stable schema with x-rules found in %q", src)
 }
 
 // dropOneRequired reads the OpenAPI document at src, removes the first entry from
