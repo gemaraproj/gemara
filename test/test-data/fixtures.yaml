@@ -538,6 +538,20 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01"'
 
+  - files: [test/test-data/bad-policy-duplicate-enforcement-method-id.yaml]
+    definition: '#Policy'
+    description: 'duplicate enforcement method id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueEnforcementMethodIds."EM-GATE-01"'
+
+  - files: [test/test-data/bad-policy-duplicate-evaluation-method-id.yaml]
+    definition: '#Policy'
+    description: 'duplicate evaluation method id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueEvaluationMethodIds."EV-AUTO-01"'
+
   - files: [test/test-data/bad-policy-duplicate-mitigated-risk-id.yaml]
     definition: '#Policy'
     description: 'duplicate mitigated risk id'
