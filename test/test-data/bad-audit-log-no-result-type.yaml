@@ -89,6 +89,7 @@ results:
 
   - id: AR-DO-01
     title: "User documentation missing"
+    type: Gap
     description: "No user guide is published or referenced in the Security Insights data."
     criteria-reference:
       reference-id: OSPS
@@ -102,7 +103,6 @@ results:
         source:
           reference-id: eval-log
           entry-id: OSPS-DO-01
-          coordinate: "$.results[0].checks[2]"
           digest: "sha256:c4d5e6f7a8b9012cdef34567890abcdef1234567890abcdef1234567890abc12"
     recommendations:
       - id: REC-01
@@ -111,6 +111,7 @@ results:
 
   - id: AR-DO-02
     title: "Vulnerability reporting channel not formalized"
+    type: Finding
     description: "Private vulnerability reporting was not enabled prior to enforcement remediation."
     criteria-reference:
       reference-id: OSPS
@@ -129,6 +130,7 @@ results:
 
   - id: AR-QA-01
     title: "Dependency manifests present"
+    type: Observation
     description: "Repository includes dependency manifests and the dependency graph is accessible via GitHub API."
     criteria-reference:
       reference-id: OSPS
