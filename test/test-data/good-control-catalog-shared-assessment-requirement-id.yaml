@@ -1,0 +1,45 @@
+metadata:
+  id: TEST-SHARED-ASSESSMENT-REQUIREMENT-IDS
+  type: ControlCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Control catalog where two controls reuse the same assessment requirement id
+  author:
+    id: test-author
+    name: Test Author
+    type: Human
+  applicability-groups:
+    - id: production
+      title: Production
+      description: Production environments
+
+title: Shared Assessment Requirement ID Test
+
+groups:
+  - id: access-control
+    title: Access Control
+    description: Access control group
+
+controls:
+  - id: TC-001
+    group: access-control
+    title: First Control
+    objective: Objective 1
+    state: Active
+    assessment-requirements:
+      - id: AR01
+        text: Requirement 1
+        state: Active
+        applicability:
+          - production
+  - id: TC-002
+    group: access-control
+    title: Second Control
+    objective: Objective 2
+    state: Active
+    assessment-requirements:
+      - id: AR01
+        text: Requirement 1
+        state: Active
+        applicability:
+          - production

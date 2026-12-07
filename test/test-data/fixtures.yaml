@@ -985,6 +985,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-control-catalog-shared-assessment-requirement-id.yaml]
+    definition: '#ControlCatalog'
+    description: 'two controls reusing the same assessment requirement id'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-enforcement-log.yaml]
     definition: '#EnforcementLog'
     description: 'valid enforcement log'
