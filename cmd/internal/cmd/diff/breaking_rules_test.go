@@ -3,6 +3,7 @@
 package diff
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -65,6 +66,12 @@ func TestBreakingChangesReportsAddedRule(t *testing.T) {
 			base: rulesDoc("stable", []string{"control ids must be unique"}, false),
 			rev:  rulesDoc("stable", []string{"control ids and titles must be unique"}, false),
 			want: []string{`added the rule "control ids and titles must be unique"`},
+		},
+		{
+			name: "first rule on a stable schema",
+			base: rulesDoc("stable", nil, false),
+			rev:  rulesDoc("stable", []string{"control ids must be unique"}, false),
+			want: []string{`added the rule "control ids must be unique"`},
 		},
 		{
 			name: "identical rules",
@@ -153,5 +160,37 @@ func TestAddedRuleIsAllowlistedPerSchema(t *testing.T) {
 	got := filterAllowed(changes, map[string]bool{"x-rule-added Control": true})
 	if len(got) != 1 || got[0].Schema != "Catalog" {
 		t.Fatalf("expected only the Catalog change to remain, got %+v", got)
+	}
+}
+
+func TestBreakingCheckNotesSkippedRuleComparison(t *testing.T) {
+	cases := []struct {
+		name string
+		base string
+		want bool
+	}{
+		{name: "baseline without x-rules", base: rulesDoc("stable", nil, true), want: true},
+		{name: "baseline with x-rules", base: rulesDoc("stable", []string{"control ids must be unique"}, false), want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			old := notices
+			notices = &buf
+			t.Cleanup(func() { notices = old })
+
+			rev := rulesDoc("stable", []string{"control ids must be unique"}, false)
+			_, err := runBreakingCheck(breakingCheckOpts{
+				basePath:      loadRulesDoc(t, "base.yaml", tc.base),
+				candidatePath: loadRulesDoc(t, "rev.yaml", rev),
+			})
+			if err != nil {
+				t.Fatalf("runBreakingCheck: %v", err)
+			}
+			got := strings.Contains(buf.String(), "lists no x-rules")
+			if got != tc.want {
+				t.Fatalf("note printed = %v, want %v (output %q)", got, tc.want, buf.String())
+			}
+		})
 	}
 }

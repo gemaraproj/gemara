@@ -4,6 +4,7 @@ package diff
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -18,6 +19,9 @@ type breakingCheckOpts struct {
 	candidatePath string // Local candidate OpenAPI file; empty means generate from schemaDir
 	allowPath     string // Allowlist file of oasdiff check IDs; empty means no allowlist
 }
+
+// notices receives informational messages that do not fail the check.
+var notices io.Writer = os.Stderr
 
 // NewBreakingCheckCmd builds the breaking-check cobra subcommand.
 func NewBreakingCheckCmd() *cobra.Command {
@@ -84,6 +88,10 @@ func runBreakingCheck(opts breakingCheckOpts) (exitCode int, err error) {
 	rev, err := loadWrapped(candidatePath)
 	if err != nil {
 		return 0, fmt.Errorf("loading candidate %q: %w", candidatePath, err)
+	}
+
+	if !hasAnyRules(base) && hasAnyRules(rev) {
+		_, _ = fmt.Fprintln(notices, "NOTE: the baseline lists no x-rules, so added cross-field rules are not compared against it")
 	}
 
 	changes, err := breakingChanges(base, rev)
