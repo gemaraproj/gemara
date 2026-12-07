@@ -832,6 +832,13 @@ fixtures:
       expect: invalid
       cue-error: 'conflicting values "shouldn''t be a string"'
 
+  - files: [test/test-data/fragments/bad-contact-invalid-email.yaml]
+    definition: '#Contact'
+    description: 'contact with an invalid email address'
+    schema:
+      expect: invalid
+      cue-error: 'email: invalid value "not-an-email" (out of bound =~'
+
   - files: [test/test-data/fragments/bad-digest-blake3-length.yaml]
     definition: '#Digest'
     description: 'blake3 digest one character short'
