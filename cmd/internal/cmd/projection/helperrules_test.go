@@ -411,7 +411,12 @@ package p
 // A rule on the base would also bind a field that uses the base without its
 // helper, and reject documents the CUE accepts there, so it is not projected.
 func TestHelperRulesSkipABaseAlsoUsedDirectly(t *testing.T) {
-	src := `@gemara(status="stable")
+	for name, looseField := range map[string]string{
+		"property":  "loose?: #B",
+		"map value": "loose?: {[string]: #B}",
+	} {
+		t.Run(name, func(t *testing.T) {
+			src := `@gemara(status="stable")
 
 package p
 
@@ -426,14 +431,16 @@ package p
 }
 #Doc: {
 	strict?: [#_BStrict, ...#_BStrict]
-	loose?: #B
+	` + looseField + `
 }
 `
-	skipped := skippedRules(t, src)
-	if len(skipped) != 1 || !strings.Contains(skipped[0], "#B is also used without #_BStrict") {
-		t.Fatalf("skipped = %q, want the rule skipped because #B is used directly", skipped)
+			skipped := skippedRules(t, src)
+			if len(skipped) != 1 || !strings.Contains(skipped[0], "#B is also used without #_BStrict") {
+				t.Fatalf("skipped = %q, want the rule skipped because #B is used directly", skipped)
+			}
+			requireNoRules(t, src, "B")
+		})
 	}
-	requireNoRules(t, src, "B")
 }
 
 // The repository's bad fixtures for the three strict helpers must now be
