@@ -181,3 +181,65 @@ func TestCue2OpenAPICmdCollidingOutputAndManifestPaths(t *testing.T) {
 		})
 	}
 }
+
+func TestCue2OpenAPICmdRejectsInputFileDestinations(t *testing.T) {
+	const moduleCue = "module: \"example.com/verify@v1\"\nlanguage: version: \"v0.15.1\"\n"
+	const schemaCue = "@gemara(status=\"stable\")\npackage verify\n\n#Widget: {id: string}\n"
+
+	tests := []struct {
+		name string
+		flag string
+		file string
+	}{
+		{"output is a CUE source", "--output", "schema.cue"},
+		{"output is the module file", "--output", filepath.Join("cue.mod", "module.cue")},
+		{"output is VERSION", "--output", "VERSION"},
+		{"manifest is a CUE source", "--manifest", "schema.cue"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			files := map[string]string{
+				"schema.cue":                           schemaCue,
+				filepath.Join("cue.mod", "module.cue"): moduleCue,
+				"VERSION":                              "v1.2.3\n",
+			}
+			for name, content := range files {
+				path := filepath.Join(dir, name)
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			args := []string{"--schema", dir}
+			target := filepath.Join(dir, tc.file)
+			if tc.flag == "--manifest" {
+				args = append(args, "--output", filepath.Join(dir, "openapi.yaml"))
+			}
+			args = append(args, tc.flag, target)
+
+			cmd := NewCue2OpenAPICmd()
+			cmd.SetArgs(args)
+			cmd.SilenceUsage = true
+			t.Cleanup(func() { cmd.SetArgs(nil) })
+
+			err := cmd.Execute()
+			if err == nil || !strings.Contains(err.Error(), "is an input file") {
+				t.Fatalf("expected an input-file error, got %v", err)
+			}
+			got, readErr := os.ReadFile(target)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if string(got) != files[tc.file] {
+				t.Errorf("input file %s was modified:\n%s", tc.file, got)
+			}
+			if _, statErr := os.Stat(filepath.Join(dir, "openapi.yaml")); statErr == nil {
+				t.Errorf("openapi.yaml was written even though the command failed")
+			}
+		})
+	}
+}

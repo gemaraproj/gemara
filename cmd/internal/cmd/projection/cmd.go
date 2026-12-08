@@ -68,6 +68,44 @@ func samePath(p1, p2 string) (bool, error) {
 	return false, nil
 }
 
+// inputFiles lists the files cue2openapi reads from the schema package:
+// the CUE sources, the module file and the VERSION file.
+func inputFiles(schemaDir string) ([]string, error) {
+	sources, err := filepath.Glob(filepath.Join(schemaDir, "*.cue"))
+	if err != nil {
+		return nil, err
+	}
+	return append(sources,
+		filepath.Join(schemaDir, "cue.mod", "module.cue"),
+		filepath.Join(schemaDir, "VERSION"),
+	), nil
+}
+
+// rejectInputDestinations fails before anything is written if --output or
+// --manifest points at one of the files cue2openapi reads.
+func rejectInputDestinations(opts cue2OpenAPIOpts) error {
+	inputs, err := inputFiles(opts.schemaDir)
+	if err != nil {
+		return fmt.Errorf("listing input files: %w", err)
+	}
+	dests := map[string]string{"output": opts.outputPath}
+	if opts.manifestPath != "" {
+		dests["manifest"] = opts.manifestPath
+	}
+	for name, dest := range dests {
+		for _, in := range inputs {
+			same, err := samePath(dest, in)
+			if err != nil {
+				return fmt.Errorf("comparing %s path and input file: %w", name, err)
+			}
+			if same {
+				return fmt.Errorf("%s path %s is an input file; refusing to overwrite it", name, dest)
+			}
+		}
+	}
+	return nil
+}
+
 func runCue2OpenAPI(opts cue2OpenAPIOpts) error {
 	if opts.manifestPath != "" {
 		same, err := samePath(opts.outputPath, opts.manifestPath)
@@ -77,6 +115,10 @@ func runCue2OpenAPI(opts cue2OpenAPIOpts) error {
 		if same {
 			return errors.New("output and manifest paths must not refer to the same file")
 		}
+	}
+
+	if err := rejectInputDestinations(opts); err != nil {
+		return err
 	}
 
 	c := NewConverter(opts.manifestPath, opts.root)
