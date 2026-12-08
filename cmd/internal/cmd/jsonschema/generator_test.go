@@ -63,7 +63,7 @@ func TestGenerateAndDeterminism(t *testing.T) {
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	gen := NewGenerator(schemaDir)
 
-	schema1, err := gen.Generate()
+	schema1, err := generateMap(gen)
 	if err != nil {
 		t.Fatalf("Generate run 1 failed: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestGenerateAndDeterminism(t *testing.T) {
 	}
 
 	// Second run for determinism
-	schema2, err := gen.Generate()
+	schema2, err := generateMap(gen)
 	if err != nil {
 		t.Fatalf("Generate run 2 failed: %v", err)
 	}
@@ -157,7 +157,7 @@ func TestInvalidSchemaDir(t *testing.T) {
 		t.Errorf("expected error for nonexistent schema dir, got nil")
 	}
 
-	if _, err := gen.Generate(); err == nil {
+	if _, err := generateMap(gen); err == nil {
 		t.Errorf("expected error generating from nonexistent schema dir, got nil")
 	}
 }
@@ -166,7 +166,7 @@ func TestMissingCueBin(t *testing.T) {
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	gen := NewGenerator(schemaDir).WithCueBin("nonexistent-cue-bin-12345")
 
-	if _, err := gen.Generate(); err == nil {
+	if _, err := generateMap(gen); err == nil {
 		t.Errorf("expected error with missing cue binary, got nil")
 	}
 }
@@ -179,7 +179,7 @@ func TestHelperRulesPreservedInJSONSchema(t *testing.T) {
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	gen := NewGenerator(schemaDir)
 
-	schema, err := gen.Generate()
+	schema, err := generateMap(gen)
 	if err != nil {
 		t.Fatalf("Generate failed: %v", err)
 	}
@@ -245,12 +245,18 @@ func containsSubstr(s, sub string) bool {
 	return false
 }
 
-func TestStripRefEncoding(t *testing.T) {
-	input := `{"$ref": "#/$defs/#Control", "other": "#/$defs/%23Actor%22", "ev": "#/$defs/_EvidenceStrict"}`
-	got := stripRefEncoding(input)
-	want := `{"$ref": "#/$defs/Control", "other": "#/$defs/Actor", "ev": "#/$defs/Evidence"}`
-	if got != want {
-		t.Errorf("stripRefEncoding got %q, want %q", got, want)
+func TestNormalizeRef(t *testing.T) {
+	tests := map[string]string{
+		"#/$defs/#Control":        "#/$defs/Control",
+		"#/$defs/%23Actor%22":     "#/$defs/Actor",
+		"#/$defs/_EvidenceStrict": "#/$defs/Evidence",
+		"#/$defs/#_MappingStrict": "#/$defs/Mapping",
+		"https://example.com/x#y": "https://example.com/x#y",
+	}
+	for in, want := range tests {
+		if got := normalizeRef(in); got != want {
+			t.Errorf("normalizeRef(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 
@@ -299,7 +305,7 @@ func TestHelperRulesCoverage(t *testing.T) {
 	}
 
 	gen := NewGenerator(schemaDir)
-	schema, err := gen.Generate()
+	schema, err := generateMap(gen)
 	if err != nil {
 		t.Fatalf("Generate failed: %v", err)
 	}
@@ -344,7 +350,7 @@ func TestHelperRulesCoverage(t *testing.T) {
 func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	gen := NewGenerator(schemaDir)
-	schema, err := gen.Generate()
+	schema, err := generateMap(gen)
 	if err != nil {
 		t.Fatalf("Generate failed: %v", err)
 	}
