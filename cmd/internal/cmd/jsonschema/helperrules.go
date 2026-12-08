@@ -4,7 +4,6 @@ package jsonschema
 
 import (
 	"fmt"
-	"strings"
 
 	"cuelang.org/go/cue/ast"
 	"cuelang.org/go/cue/literal"
@@ -12,63 +11,47 @@ import (
 	"cuelang.org/go/cue/token"
 )
 
-// relaxControlEvaluationAssessmentLogs scopes the relaxed requirement.reference-id rule to
-// assessment-logs items under ControlEvaluation, matching CUE's behavior where
-// requirement."reference-id" is derived from the parent control within ControlEvaluation
-// (evaluationlog.cue:27-29). Standalone AssessmentLog definitions retain strict EntryMapping requirements.
-func relaxControlEvaluationAssessmentLogs(defs map[string]*Schema) {
-	ce, al := defs["ControlEvaluation"], defs["AssessmentLog"]
-	logs := ce.prop("assessment-logs")
-	if logs == nil || al == nil {
-		return
+// relaxControlEvaluationAssessmentLogs makes requirement.reference-id optional
+// for assessment logs inside a ControlEvaluation, where CUE fills it in from
+// the parent control (evaluationlog.cue:27-29). Standalone AssessmentLog keeps
+// it required.
+func relaxControlEvaluationAssessmentLogs(defs map[string]*Schema) error {
+	logs := defs["ControlEvaluation"].prop("assessment-logs")
+	al := defs["AssessmentLog"]
+	req := al.prop("requirement")
+	mapping := defs[req.RefName()]
+	if logs == nil || logs.AllOf == nil || mapping == nil {
+		return fmt.Errorf("expected ControlEvaluation.assessment-logs to be an allOf and AssessmentLog.requirement to reference a definition")
 	}
+
+	relaxed := mapping.clone()
+	relaxed.Description = req.Description
+	relaxed.Required = without(relaxed.Required, "reference-id")
 
 	scoped := al.clone()
-	if scoped.Properties != nil {
-		scoped.Properties["requirement"] = &Schema{
-			Type:                 "object",
-			Description:          "Requirement should map to the assessment requirement for this assessment.",
-			AdditionalProperties: boolPtr(false),
-			Properties: map[string]*Schema{
-				"entry-id": {
-					Type:        "string",
-					Description: "entry-id is the identifier being mapped to in the referenced artifact",
-				},
-				"reference-id": {
-					Type:        "string",
-					Description: "reference-id is the id for a MappingReference entry in the artifact's metadata",
-				},
-				"remarks": {
-					Type:        "string",
-					Description: "remarks is prose describing the mapping relationship",
-				},
-			},
-			Required: []string{"entry-id"},
-		}
-	}
+	scoped.Properties["requirement"] = relaxed
 
-	if logs.AllOf == nil {
-		ce.Properties["assessment-logs"] = withRefReplaced(logs, "AssessmentLog", scoped)
-		return
-	}
+	// CUE's equality rule between each log and the control cannot be expressed
+	// in JSON Schema, so it is dropped rather than left to demand reference-id.
 	var kept []*Schema
 	for _, item := range logs.AllOf {
-		if isReferenceIDRule(item) {
+		if item.Items.prop("requirement").prop("reference-id") != nil {
 			continue
 		}
 		kept = append(kept, withRefReplaced(item, "AssessmentLog", scoped))
 	}
 	logs.AllOf = kept
+	return nil
 }
 
-// isReferenceIDRule reports whether item is the cross-field rule tying each
-// log's requirement.reference-id to the control, which JSON Schema cannot express.
-func isReferenceIDRule(item *Schema) bool {
-	if item.Items.prop("requirement").prop("reference-id") != nil {
-		return true
+func without(list []string, v string) []string {
+	var out []string
+	for _, x := range list {
+		if x != v {
+			out = append(out, x)
+		}
 	}
-	return strings.Contains(item.Description, "control reference") ||
-		strings.Contains(item.Description, "reference-id")
+	return out
 }
 
 // withRefReplaced returns a copy of s in which every schema that is a $ref

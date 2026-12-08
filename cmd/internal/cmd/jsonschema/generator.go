@@ -133,9 +133,13 @@ func (g *Generator) Generate() (*Schema, error) {
 	}
 
 	newDefIndex(defs).inlineBases()
-	relaxControlEvaluationAssessmentLogs(defs)
+	// Helper rules go on AssessmentLog before relaxControlEvaluationAssessmentLogs
+	// copies it, so the copy under ControlEvaluation keeps them.
 	if err := g.applyHelperRules(defs, absDir); err != nil {
 		return nil, fmt.Errorf("applying helper rules: %w", err)
+	}
+	if err := relaxControlEvaluationAssessmentLogs(defs); err != nil {
+		return nil, fmt.Errorf("scoping assessment logs: %w", err)
 	}
 
 	return &Schema{Dialect: schemaDialect, Defs: defs}, nil
@@ -159,6 +163,7 @@ func (g *Generator) exportDefinition(absDir, name string) (*Schema, error) {
 		if s.Ref != "" {
 			s.Ref = normalizeRef(s.Ref)
 		}
+		normalizeArrayLength(s)
 	})
 	return export, nil
 }
@@ -207,4 +212,12 @@ func (g *Generator) Write(outputPath string) error {
 	}
 
 	return os.WriteFile(outputPath, b, 0o644)
+}
+
+// normalizeArrayLength moves minLength to minItems on arrays. cue v0.15
+// emits minLength for [X, ...X], which Draft 2020-12 ignores on arrays.
+func normalizeArrayLength(s *Schema) {
+	if s.Type == "array" && s.MinLength != nil {
+		s.MinItems, s.MinLength = s.MinLength, nil
+	}
 }
