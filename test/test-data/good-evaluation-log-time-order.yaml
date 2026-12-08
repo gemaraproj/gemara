@@ -1,0 +1,79 @@
+metadata:
+  id: EVAL-TIME-ORDER
+  type: EvaluationLog
+  gemara-version: "1.1.0"
+  version: 1.0.0
+  description: Assessments whose end is not earlier than their start, compared as instants
+  author:
+    id: pvtr
+    name: PVTR
+    type: Software
+result: Passed
+target:
+  id: github-repo
+  name: GitHub Repository
+  type: Software
+evaluations:
+- name: access control
+  control:
+    reference-id: OSPS-B
+    entry-id: OSPS-AC-01
+  result: Passed
+  message: Every assessment passed
+  assessment-logs:
+  # Fractional end: sorts before the start as text (".5Z" < "Z") but is half a second later.
+  - requirement:
+      reference-id: OSPS-B
+      entry-id: OSPS-AC-01.01
+    description: Verify that multi-factor authentication is required.
+    result: Passed
+    message: Multi-factor authentication is required
+    applicability:
+    - Maturity Level 1
+    steps:
+    - github.com/revanite-io/pvtr-github-repo/evaluation_plans/osps/access_control.orgRequiresMFA
+    steps-executed: 1
+    start: 2025-08-22T16:02:00Z
+    end: 2025-08-22T16:02:00.5Z
+  # Offset start: 18:02 at +02:00 is 16:02Z, so a 16:30Z end is 28 minutes later.
+  - requirement:
+      reference-id: OSPS-B
+      entry-id: OSPS-AC-01.02
+    description: Verify that multi-factor authentication is required.
+    result: Passed
+    message: Multi-factor authentication is required
+    applicability:
+    - Maturity Level 1
+    steps:
+    - github.com/revanite-io/pvtr-github-repo/evaluation_plans/osps/access_control.orgRequiresMFA
+    steps-executed: 1
+    start: 2025-08-22T18:02:00+02:00
+    end: 2025-08-22T16:30:00Z
+  # Zero duration: both name 2025-08-22T16:02:00Z, one in UTC and one at -05:00.
+  - requirement:
+      reference-id: OSPS-B
+      entry-id: OSPS-AC-01.03
+    description: Verify that multi-factor authentication is required.
+    result: Passed
+    message: Multi-factor authentication is required
+    applicability:
+    - Maturity Level 1
+    steps:
+    - github.com/revanite-io/pvtr-github-repo/evaluation_plans/osps/access_control.orgRequiresMFA
+    steps-executed: 1
+    start: 2025-08-22T16:02:00Z
+    end: 2025-08-22T11:02:00-05:00
+  # Day boundary: the end is one nanosecond after the start.
+  - requirement:
+      reference-id: OSPS-B
+      entry-id: OSPS-AC-01.04
+    description: Verify that multi-factor authentication is required.
+    result: Passed
+    message: Multi-factor authentication is required
+    applicability:
+    - Maturity Level 1
+    steps:
+    - github.com/revanite-io/pvtr-github-repo/evaluation_plans/osps/access_control.orgRequiresMFA
+    steps-executed: 1
+    start: 2025-08-22T23:59:59.999999999Z
+    end: 2025-08-23T00:00:00Z

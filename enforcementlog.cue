@@ -4,6 +4,8 @@
 @gemara(status="experimental")
 package gemara
 
+import "time"
+
 @go(gemara)
 
 // EnforcementLog records actions taken in response to noncompliance findings from Layer 5 evaluations.
@@ -37,7 +39,7 @@ package gemara
 	// start is the timestamp when the enforcement action began
 	start: #Datetime
 
-	// end is the timestamp when the enforcement action concluded
+	// end is the timestamp when the enforcement action concluded; it must not be earlier than start
 	end?: #Datetime
 
 	// steps references the code paths or addresses that carried out this enforcement action
@@ -45,6 +47,15 @@ package gemara
 
 	// justification links the action to its assessment findings and any applicable exceptions
 	justification: #Justification @go(Justification)
+
+	// when an enforcement action records both start and end, end must not be earlier than start. Both are compared as instants in UTC, so a different offset or fractional-second precision on either side does not change the order
+	if start != _|_ if end != _|_ {
+		let startUTC = time.FormatString("2006-01-02T15:04:05.000000000Z", time.Parse(time.RFC3339Nano, start))
+		let endUTC = time.FormatString("2006-01-02T15:04:05.000000000Z", time.Parse(time.RFC3339Nano, end))
+		if endUTC < startUTC {
+			_endNotBeforeStart: error("end \(end) is earlier than start \(start)")
+		}
+	}
 }
 
 // EnforcementStep is a reference to the code that performed an enforcement action
