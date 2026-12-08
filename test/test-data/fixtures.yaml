@@ -231,6 +231,13 @@ fixtures:
       expect: invalid
       cue-error: 'conflicting values "Passed" and "Failed"'
 
+  - files: [test/test-data/bad-enforcement-log-end-before-start.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement action whose end is earlier than its start once offsets are applied'
+    schema:
+      expect: invalid
+      cue-error: 'end 2025-08-22T18:05:00+02:30 is earlier than start 2025-08-22T16:05:00Z'
+
   - files: [test/test-data/bad-enforcement-log.yaml]
     definition: '#EnforcementLog'
     description: 'enforcement action with invalid disposition'
@@ -258,6 +265,27 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'source."download-url": invalid value "api.github.com/orgs/gemaraproj/settings"'
+
+  - files: [test/test-data/bad-evaluation-log-end-before-start-fraction.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment end that sorts after its start as text but is half a second earlier'
+    schema:
+      expect: invalid
+      cue-error: 'end 2025-08-22T16:02:00Z is earlier than start 2025-08-22T16:02:00.5Z'
+
+  - files: [test/test-data/bad-evaluation-log-end-before-start-offset.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment end that sorts after its start as text but is an hour earlier once offsets are applied'
+    schema:
+      expect: invalid
+      cue-error: 'end 2025-08-22T17:00:00+02:00 is earlier than start 2025-08-22T16:02:00Z'
+
+  - files: [test/test-data/bad-evaluation-log-end-before-start.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment whose end is a year before its start'
+    schema:
+      expect: invalid
+      cue-error: 'end 2024-08-22T16:02:00Z is earlier than start 2025-08-22T16:02:00Z'
 
   - files: [test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml]
     definition: '#EvaluationLog'
@@ -551,6 +579,20 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'imports.catalogs.0.applicability: incompatible list lengths'
+
+  - files: [test/test-data/bad-policy-enforcement-timeline-end-before-start.yaml]
+    definition: '#Policy'
+    description: 'enforcement timeline whose end is earlier than its start once offsets are applied'
+    schema:
+      expect: invalid
+      cue-error: 'end 2026-09-01T13:00:00+03:00 is earlier than start 2026-09-01T12:00:00Z'
+
+  - files: [test/test-data/bad-policy-evaluation-timeline-end-before-start.yaml]
+    definition: '#Policy'
+    description: 'evaluation timeline that ends a year before it starts'
+    schema:
+      expect: invalid
+      cue-error: 'end 2025-06-01T00:00:00Z is earlier than start 2026-06-01T00:00:00Z'
 
   - files: [test/test-data/bad-policy-invalid-scope.yaml]
     definition: '#Policy'
@@ -990,6 +1032,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-evaluation-log-time-order.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment ends compared with starts as instants across offsets, fractional seconds and a day boundary'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-evaluation-log-unstarted.yaml]
     definition: '#EvaluationLog'
     description: 'assessments that never ran omit start'
@@ -1041,6 +1089,12 @@ fixtures:
   - files: [test/test-data/good-policy-applicability-groups.yaml]
     definition: '#Policy'
     description: 'policy adopting an applicability group from an imported catalog'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-policy-implementation-timeline.yaml]
+    definition: '#Policy'
+    description: 'implementation timelines compared as instants, including an end at the same instant as its start'
     schema:
       expect: ok
 

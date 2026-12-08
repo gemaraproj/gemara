@@ -4,7 +4,10 @@
 @gemara(status="experimental")
 package gemara
 
-import "list"
+import (
+	"list"
+	"time"
+)
 
 @go(gemara)
 
@@ -87,6 +90,15 @@ import "list"
 	start: #Datetime
 	end?:  #Datetime
 	notes: string
+
+	// when a timeline records both start and end, end must not be earlier than start. Both are compared as instants in UTC, so a different offset or fractional-second precision on either side does not change the order
+	if start != _|_ if end != _|_ {
+		let startUTC = time.FormatString("2006-01-02T15:04:05.000000000Z", time.Parse(time.RFC3339Nano, start))
+		let endUTC = time.FormatString("2006-01-02T15:04:05.000000000Z", time.Parse(time.RFC3339Nano, end))
+		if endUTC < startUTC {
+			_endNotBeforeStart: error("end \(end) is earlier than start \(start)")
+		}
+	}
 }
 
 // Risks defines mitigated and accepted risks addressed by this policy.

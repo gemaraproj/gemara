@@ -60,7 +60,7 @@ components:
         end:
           allOf:
           - $ref: "#/components/schemas/Datetime"
-          description: end is the timestamp when the enforcement action concluded
+          description: end is the timestamp when the enforcement action concluded; it must not be earlier than start
         justification:
           allOf:
           - $ref: "#/components/schemas/Justification"
@@ -89,6 +89,8 @@ components:
       - steps
       - justification
       type: object
+      x-rules:
+      - when an enforcement action records both start and end, end must not be earlier than start. Both are compared as instants in UTC, so a different offset or fractional-second precision on either side does not change the order
       x-status: experimental
     Actor:
       allOf:
@@ -239,7 +241,7 @@ components:
         end:
           allOf:
           - $ref: "#/components/schemas/Datetime"
-          description: End is the timestamp when the assessment concluded.
+          description: End is the timestamp when the assessment concluded. It must not be earlier than start.
         evidence:
           description: Evidence records the raw data cited to support this assessment's opinion.
           items:
@@ -289,6 +291,8 @@ components:
       - applicability
       - steps
       type: object
+      x-rules:
+      - when an assessment log records both start and end, end must not be earlier than start. Both are compared as instants in UTC, so a different offset or fractional-second precision on either side does not change the order
       x-status: stable
     AssessmentPlan:
       description: AssessmentPlan defines how a specific assessment requirement is evaluated.
@@ -1306,6 +1310,8 @@ components:
       - start
       - notes
       type: object
+      x-rules:
+      - when a timeline records both start and end, end must not be earlier than start. Both are compared as instants in UTC, so a different offset or fractional-second precision on either side does not change the order
       x-status: experimental
     ImplementationPlan:
       description: ImplementationPlan defines when and how the policy becomes active.
