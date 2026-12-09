@@ -53,9 +53,10 @@ _instant: {
 	fraction: strings.TrimRight(p.fraction, "0")
 }
 
-// _instantPattern reads every form #Datetime accepts: an upper-case T and Z, a fractional
-// second of any length after a full stop or a comma, and an offset written as ±hh:mm.
-_instantPattern: #"^(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})T(?P<hour>\d{2}):(?P<minute>\d{2}):(?P<second>\d{2})(?:[.,](?P<fraction>\d+))?(?:Z|(?P<sign>[+-])(?P<offsetHour>\d{2}):(?P<offsetMinute>\d{2}))$"#
+// _instantPattern reads every form #Datetime accepts: an upper-case T and Z, an hour of one
+// or two digits (Go's parser reads the hour, unlike the other fields, at either width), a
+// fractional second of any length after a full stop or a comma, and an offset written as ±hh:mm.
+_instantPattern: #"^(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})T(?P<hour>\d{1,2}):(?P<minute>\d{2}):(?P<second>\d{2})(?:[.,](?P<fraction>\d+))?(?:Z|(?P<sign>[+-])(?P<offsetHour>\d{2}):(?P<offsetMinute>\d{2}))$"#
 
 // Group represents a classification or grouping that can be used in different contexts with semantic meaning derived from its usage
 #Group: {

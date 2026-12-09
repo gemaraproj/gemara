@@ -69,6 +69,12 @@ var timeOrderCases = []struct {
 	{"offset carries start before year 0000, later", "0000-01-01T00:30:00+01:00", "0000-01-01T00:30:00Z", true},
 	{"leap day in year 0000", "0000-02-29T12:00:00Z", "0000-03-01T00:00:00Z", true},
 	{"twenty-four hour offset", "2025-08-22T00:00:00+24:00", "2025-08-20T23:59:59Z", false},
+
+	// #Datetime accepts a one-digit hour, which sorts after "10" as text.
+	{"one-digit hours, earlier", "2025-08-22T9:00:00Z", "2025-08-22T8:00:00Z", false},
+	{"two-digit hours, earlier", "2025-08-22T09:00:00Z", "2025-08-22T08:00:00Z", false},
+	{"one-digit start hour, later", "2025-08-22T9:00:00Z", "2025-08-22T10:00:00Z", true},
+	{"one-digit end hour, earlier", "2025-08-22T10:00:00Z", "2025-08-22T9:30:00+00:00", false},
 }
 
 // timeOrderDocuments builds, for one start/end pair, a minimal valid value of
@@ -152,7 +158,7 @@ func TestEndNotBeforeStartNeedsBoth(t *testing.T) {
 
 // datetimeParts splits a #Datetime into the text before any fractional second
 // and the fractional digits; it accepts the same forms the schema does.
-var datetimeParts = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:[.,](\d+))?(Z|[+-]\d{2}:\d{2})$`)
+var datetimeParts = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2}T\d{1,2}:\d{2}:\d{2})(?:[.,](\d+))?(Z|[+-]\d{2}:\d{2})$`)
 
 // goOrder reports whether end is not earlier than start, worked out with
 // Go's time package for the whole seconds, which handles an instant an offset
@@ -192,7 +198,11 @@ func randomDatetime(r *rand.Rand, instant time.Time, extraDigits string) string 
 	if local.Year() < 0 || local.Year() > 9999 {
 		return ""
 	}
-	text := fmt.Sprintf("%04d-%02d-%02dT%02d:%02d:%02d", local.Year(), local.Month(), local.Day(), local.Hour(), local.Minute(), local.Second())
+	hour := fmt.Sprintf("%02d", local.Hour())
+	if r.Intn(4) == 0 {
+		hour = fmt.Sprint(local.Hour())
+	}
+	text := fmt.Sprintf("%04d-%02d-%02dT%s:%02d:%02d", local.Year(), local.Month(), local.Day(), hour, local.Minute(), local.Second())
 	if fraction := strings.TrimRight(fmt.Sprintf("%09d", local.Nanosecond())+extraDigits, "0"); fraction != "" || r.Intn(4) == 0 {
 		separator := "."
 		if r.Intn(8) == 0 {
@@ -269,4 +279,70 @@ func TestEndNotBeforeStartMatchesGo(t *testing.T) {
 		t.Fatalf("of %d pairs, %d have an earlier end; want at least 50 of each outcome", checked, earlier)
 	}
 	t.Logf("%d random pairs, %d with an earlier end", checked, earlier)
+}
+
+// datetimeLayout is the layout #Datetime gives time.Format, which checks a
+// value by parsing it with Go's time package.
+const datetimeLayout = "2006-01-02T15:04:05Z07:00"
+
+// TestEveryDatetimeFormIsCompared writes each field of a timestamp at widths
+// from one to three digits, and each separator and offset form, and checks
+// that every variant #Datetime accepts is read by the ordering rule: paired as
+// a start with an end in year 0000, it must be rejected as earlier. A form the
+// rule's pattern did not read would be skipped, and the pair accepted.
+func TestEveryDatetimeFormIsCompared(t *testing.T) {
+	fields := []struct{ name, value string }{
+		{"year", "2025"}, {"month", "08"}, {"day", "22"},
+		{"hour", "06"}, {"minute", "07"}, {"second", "09"},
+	}
+	widths := func(two string) []string {
+		n := strings.TrimLeft(two, "0")
+		return []string{n, "0" + n, "00" + n, two}
+	}
+	write := func(parts map[string]string, fraction, zone string) string {
+		return parts["year"] + "-" + parts["month"] + "-" + parts["day"] + "T" +
+			parts["hour"] + ":" + parts["minute"] + ":" + parts["second"] + fraction + zone
+	}
+	var variants []string
+	for _, f := range fields {
+		for _, w := range widths(f.value) {
+			parts := map[string]string{}
+			for _, g := range fields {
+				parts[g.name] = g.value
+			}
+			parts[f.name] = w
+			variants = append(variants, write(parts, "", "Z"))
+		}
+	}
+	base := map[string]string{"year": "2025", "month": "08", "day": "22", "hour": "06", "minute": "07", "second": "09"}
+	for _, fraction := range []string{"", ".5", ",5", ".", ".0000000000005", ".50"} {
+		for _, zone := range []string{"Z", "z", "+01:30", "-01:30", "+1:30", "+01:3", "+0130", "+24:00", "-00:00"} {
+			variants = append(variants, write(base, fraction, zone))
+		}
+	}
+	base["hour"] = "6"
+	variants = append(variants, write(base, ".5", "+01:30"), write(base, ",25", "-11:00"))
+
+	schema := schemaValue.LookupPath(cue.ParsePath("#ImplementationDetails"))
+	accepted, seen := 0, map[string]bool{}
+	for _, v := range variants {
+		if seen[v] {
+			continue
+		}
+		seen[v] = true
+		if _, err := time.ParseInLocation(datetimeLayout, v, time.UTC); err != nil {
+			continue
+		}
+		accepted++
+		t.Run(v, func(t *testing.T) {
+			doc := map[string]any{"start": v, "end": "0000-01-01T00:00:00Z", "notes": "every form"}
+			err := schema.Unify(schemaCtx.Encode(doc)).Validate(cue.Concrete(true))
+			if err == nil || !strings.Contains(cueerrors.Details(err, nil), endBeforeStartMessage) {
+				t.Fatalf("#Datetime accepts %q, but the rule did not compare it: %v", v, err)
+			}
+		})
+	}
+	if accepted < 20 {
+		t.Fatalf("only %d of %d variants are #Datetime values; the generator no longer exercises the pattern", accepted, len(variants))
+	}
 }
