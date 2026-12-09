@@ -43,8 +43,11 @@ Each file under `test/test-data/` or `examples/` needs a row in `test/test-data/
 To require unique ids in a list, map each id to a string that names the entry's position, using the list's YAML field name:
 
 ```cue
+// control ids must be unique
 _uniqueControlIds: {for i, c in controls {(c.id): "controls[\(i)]"}}
 ```
+
+Keep the `//` comment. The OpenAPI projection lists it under `x-rules`, and `make genopenapi` fails on a check that has no comment directly above it, or above its enclosing `if` block.
 
 A duplicate then fails with `_uniqueControlIds."CTL01": conflicting values "controls[3]" and "controls[0]"`, which tells the user which two entries clash. Storing the bare index `i` gives `conflicting values 3 and 0`, which reads like a type error.
 
