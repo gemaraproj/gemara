@@ -2,10 +2,12 @@
 name: "Release"
 on:
   workflow_dispatch:
-  pull_request_target:
-    types: [closed]
+  push:
     branches:
       - main
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
   release:
     permissions:

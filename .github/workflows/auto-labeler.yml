@@ -1,13 +1,14 @@
 ---
 name: "Auto Labeler"
 on:
-  # pull_request_target event is required for autolabeler to support all PRs including forks
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, synchronize]
 permissions:
   contents: read
 jobs:
   auto_labeler:
+    # Fork pull requests get a read-only token and cannot be labeled.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       pull-requests: write
