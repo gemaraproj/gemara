@@ -25,7 +25,7 @@ fixtures:
     description: 'audit log with duplicate result id'
     schema:
       expect: invalid
-      cue-error: '_uniqueResultIds."RES-001"'
+      cue-error: '_uniqueResultIds."RES-001": conflicting values "results[1]" and "results[0]"'
 
   - files: [test/test-data/bad-audit-log-evidence-id-repeated-in-list.yaml]
     definition: '#AuditLog'
@@ -166,7 +166,7 @@ fixtures:
     description: 'capability catalog with duplicate capability id'
     schema:
       expect: invalid
-      cue-error: '_uniqueCapabilityIds."CAP-001"'
+      cue-error: '_uniqueCapabilityIds."CAP-001": conflicting values "capabilities[1]" and "capabilities[0]"'
 
   - files: [test/test-data/bad-capability-empty-capabilities.yaml]
     definition: '#CapabilityCatalog'
@@ -201,14 +201,14 @@ fixtures:
     description: 'control catalog with duplicate group id'
     schema:
       expect: invalid
-      cue-error: '_uniqueGroupIds."GRP-ACCESS"'
+      cue-error: '_uniqueGroupIds."GRP-ACCESS": conflicting values "groups[1]" and "groups[0]"'
 
   - files: [test/test-data/bad-control-catalog-duplicate-control-id.yaml]
     definition: '#ControlCatalog'
     description: 'control catalog with duplicate control id'
     schema:
       expect: invalid
-      cue-error: '_uniqueControlIds."TC-001"'
+      cue-error: '_uniqueControlIds."TC-001": conflicting values "controls[1]" and "controls[0]"'
 
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
@@ -361,7 +361,7 @@ fixtures:
     description: 'guidance catalog with duplicate guideline id'
     schema:
       expect: invalid
-      cue-error: '_uniqueGuidelineIds."AIR-PREV-001"'
+      cue-error: '_uniqueGuidelineIds."AIR-PREV-001": conflicting values "guidelines[1]" and "guidelines[0]"'
 
   - files: [test/test-data/bad-guidance-empty-list.yaml]
     definition: '#GuidanceCatalog'
@@ -403,7 +403,7 @@ fixtures:
     description: 'lexicon with duplicate term ids'
     schema:
       expect: invalid
-      cue-error: '_uniqueTermIds."same-id"'
+      cue-error: '_uniqueTermIds."same-id": conflicting values "terms[1]" and "terms[0]"'
 
   - files: [test/test-data/bad-lifecycle.yaml]
     definition: '#GuidanceCatalog'
@@ -424,7 +424,7 @@ fixtures:
     description: 'mapping document with duplicate mapping id'
     schema:
       expect: invalid
-      cue-error: '_uniqueMappingIds."DUP-01"'
+      cue-error: '_uniqueMappingIds."DUP-01": conflicting values "mappings[1]" and "mappings[0]"'
 
   - files: [test/test-data/bad-mapping-no-target.yaml]
     definition: '#MappingDocument'
@@ -459,14 +459,14 @@ fixtures:
     description: 'control catalog with duplicate applicability group id'
     schema:
       expect: invalid
-      cue-error: '_uniqueGroupsIds."cloud-production"'
+      cue-error: '_uniqueGroupsIds."cloud-production": conflicting values "applicability-groups[1]" and "applicability-groups[0]"'
 
   - files: [test/test-data/bad-metadata-duplicate-mapping-reference.yaml]
     definition: '#MappingDocument'
     description: 'mapping document with duplicate mapping reference id'
     schema:
       expect: invalid
-      cue-error: '_uniqueRefIds."NIST-800-53"'
+      cue-error: '_uniqueRefIds."NIST-800-53": conflicting values "mapping-references[1]" and "mapping-references[0]"'
 
   - files: [test/test-data/bad-metadata-unknown-artifact-type.yaml]
     definition: '#Metadata'
@@ -536,14 +536,14 @@ fixtures:
     description: 'duplicate accepted risk id'
     schema:
       expect: invalid
-      cue-error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01"'
+      cue-error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01": conflicting values "accepted[1]" and "accepted[0]"'
 
   - files: [test/test-data/bad-policy-duplicate-mitigated-risk-id.yaml]
     definition: '#Policy'
     description: 'duplicate mitigated risk id'
     schema:
       expect: invalid
-      cue-error: '_uniqueMitigatedRiskIds."MIT-ACCESS-01"'
+      cue-error: '_uniqueMitigatedRiskIds."MIT-ACCESS-01": conflicting values "mitigated[1]" and "mitigated[0]"'
 
   - files: [test/test-data/bad-policy-empty-catalog-applicability.yaml]
     definition: '#Policy'
@@ -585,14 +585,14 @@ fixtures:
     description: 'duplicate retention anchor id'
     schema:
       expect: invalid
-      cue-error: '_uniqueRetentionAnchorIds."matter-closed"'
+      cue-error: '_uniqueRetentionAnchorIds."matter-closed": conflicting values "retention-anchors[1]" and "retention-anchors[0]"'
 
   - files: [test/test-data/bad-policy-retention-duplicate-obligation-id.yaml]
     definition: '#Policy'
     description: 'duplicate retention obligation id'
     schema:
       expect: invalid
-      cue-error: '_uniqueRetentionObligationIds."RET-AUDIT-7Y"'
+      cue-error: '_uniqueRetentionObligationIds."RET-AUDIT-7Y": conflicting values "retention-obligations[2]" and "retention-obligations[0]"'
 
   - files: [test/test-data/bad-policy-retention-empty-duration.yaml]
     definition: '#Policy'
@@ -606,7 +606,7 @@ fixtures:
     description: 'retention anchor redeclaring collected-at'
     schema:
       expect: invalid
-      cue-error: '_uniqueRetentionAnchorIds."collected-at"'
+      cue-error: '_uniqueRetentionAnchorIds."collected-at": conflicting values "retention-anchors[1]" and "collected-at"'
 
   - files: [test/test-data/bad-policy-retention-subday-duration.yaml]
     definition: '#Policy'
@@ -634,7 +634,7 @@ fixtures:
     description: 'principle catalog with duplicate principle id'
     schema:
       expect: invalid
-      cue-error: '_uniquePrinciplesIds."PRIN-001"'
+      cue-error: '_uniquePrinciplesIds."PRIN-001": conflicting values "principles[1]" and "principles[0]"'
 
   - files: [test/test-data/bad-principle-empty-list.yaml]
     definition: '#PrincipleCatalog'
@@ -662,7 +662,7 @@ fixtures:
     description: 'risk catalog with duplicate rank'
     schema:
       expect: invalid
-      cue-error: '_uniqueRiskRanks."1"'
+      cue-error: '_uniqueRiskRanks."1": conflicting values "risks[1]" and "risks[0]"'
 
   - files: [test/test-data/bad-risk-catalog-invalid-group.yaml]
     definition: '#RiskCatalog'
@@ -690,14 +690,14 @@ fixtures:
     description: 'risk catalog with duplicate party id'
     schema:
       expect: invalid
-      cue-error: '_uniquePartyIds."party-1"'
+      cue-error: '_uniquePartyIds."party-1": conflicting values "parties[1]" and "parties[0]"'
 
   - files: [test/test-data/bad-risk-catalog-stakeholders-duplicate-role.yaml]
     definition: '#RiskCatalog'
     description: 'risk catalog with duplicate role id'
     schema:
       expect: invalid
-      cue-error: '_uniqueRoleIds.accountable'
+      cue-error: '_uniqueRoleIds.accountable: conflicting values "roles[1]" and "roles[0]"'
 
   - files: [test/test-data/bad-risk-catalog-stakeholders-unknown-party.yaml]
     definition: '#RiskCatalog'
@@ -725,7 +725,7 @@ fixtures:
     description: 'risk catalog with duplicate risk id'
     schema:
       expect: invalid
-      cue-error: '_uniqueRiskIds."RISK-001"'
+      cue-error: '_uniqueRiskIds."RISK-001": conflicting values "risks[1]" and "risks[0]"'
 
   - files: [test/test-data/bad-risk-empty-risks.yaml]
     definition: '#RiskCatalog'
@@ -760,7 +760,7 @@ fixtures:
     description: 'threat catalog with duplicate threat id'
     schema:
       expect: invalid
-      cue-error: '_uniqueThreatIds."THR-001"'
+      cue-error: '_uniqueThreatIds."THR-001": conflicting values "threats[1]" and "threats[0]"'
 
   - files: [test/test-data/bad-threat-empty-capabilities.yaml]
     definition: '#ThreatCatalog'
@@ -788,7 +788,7 @@ fixtures:
     description: 'vector catalog with duplicate vector id'
     schema:
       expect: invalid
-      cue-error: '_uniqueVectorIds."VEC-001"'
+      cue-error: '_uniqueVectorIds."VEC-001": conflicting values "vectors[1]" and "vectors[0]"'
 
   - files: [test/test-data/bad-vector-empty-list.yaml]
     definition: '#VectorCatalog'

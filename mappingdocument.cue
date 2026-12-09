@@ -26,7 +26,7 @@ package gemara
 	mappings: [#_MappingStrict, ...#_MappingStrict] @go(Mappings,type=[]Mapping)
 
 	// mapping ids must be unique
-	_uniqueMappingIds: {for i, m in mappings {(m.id): i}}
+	_uniqueMappingIds: {for i, m in mappings {(m.id): "mappings[\(i)]"}}
 
 	// remarks is prose regarding this mapping document
 	remarks?: string

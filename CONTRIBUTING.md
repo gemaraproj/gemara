@@ -38,6 +38,20 @@ Use `cue fmt .` and `make cuefmtcheck` to ensure proper formatting and `make lin
 
 Each file under `test/test-data/` or `examples/` needs a row in `test/test-data/fixtures.yaml`, kept sorted by file path. The row is the test case: `make test` validates the file against the row's `definition` and checks `schema.expect` (`ok` or `invalid`) and, on an invalid row, that some error contains `schema.cue-error`. An invalid row may also list `schema.cue-excludes`: substrings that no error for the file may contain, checked against every error the file has. Base a new `bad-` file on a valid one and break exactly one rule. If a file has no row, `make test` fails and prints a draft row to fill in.
 
+### Adding a uniqueness check
+
+To require unique ids in a list, map each id to a string that names the entry's position, using the list's YAML field name:
+
+```cue
+_uniqueControlIds: {for i, c in controls {(c.id): "controls[\(i)]"}}
+```
+
+A duplicate then fails with `_uniqueControlIds."CTL01": conflicting values "controls[3]" and "controls[0]"`, which tells the user which two entries clash. Storing the bare index `i` gives `conflicting values 3 and 0`, which reads like a type error.
+
+- For a field declared with an alias, use the YAML name, not the alias: `"retention-obligations[\(i)]"`, not `"RO[\(i)]"`.
+- To reserve a value, pre-seed the struct with a string that names it, e.g. `{(#CollectedAtAnchor): #CollectedAtAnchor, for i, a in RA {...}}`.
+- Avoid checks that compare every entry with every other (`list.UniqueItems()` per id, `error()` with a custom message). They slow down quadratically: a catalog with a few thousand entries takes many seconds to validate.
+
 ### Adding a new artifact type
 
 Adding a new artifact type requires schema changes, test data, and documentation updates. Follow the checklist below.
