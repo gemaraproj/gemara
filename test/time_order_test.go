@@ -3,8 +3,12 @@
 package schema_test
 
 import (
+	"fmt"
+	"math/rand"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"cuelang.org/go/cue"
 	cueerrors "cuelang.org/go/cue/errors"
@@ -50,6 +54,21 @@ var timeOrderCases = []struct {
 	{"across the date line, later", "2026-01-01T00:30:00+14:00", "2025-12-31T11:00:00-12:00", true},
 	{"across the date line, earlier", "2025-12-31T11:00:00-12:00", "2026-01-01T00:30:00+14:00", false},
 	{"leap day, earlier once offset applied", "2028-02-29T12:00:00Z", "2028-03-01T00:00:00+13:00", false},
+
+	// More fractional digits than a nanosecond holds: a parsed time would
+	// truncate both of these to the same instant.
+	{"ten fractional digits, earlier", "2025-08-22T16:02:00.0000000002Z", "2025-08-22T16:02:00.0000000001Z", false},
+	{"ten fractional digits, later", "2025-08-22T16:02:00.0000000001Z", "2025-08-22T16:02:00.0000000002Z", true},
+	{"thirteen fractional digits after a whole second", "2025-08-22T16:02:00.0000000000001Z", "2025-08-22T16:02:00Z", false},
+	{"comma before the fraction", "2025-08-22T16:02:00,5Z", "2025-08-22T16:02:00.4Z", false},
+
+	// Offsets that carry an instant past the years #Datetime can write.
+	{"offset carries end past year 9999, later", "9999-12-31T23:00:00Z", "9999-12-31T23:59:59-01:00", true},
+	{"offset carries start past year 9999, earlier", "9999-12-31T23:59:59-01:00", "9999-12-31T23:30:00Z", false},
+	{"offset carries end before year 0000, earlier", "0000-01-01T00:30:00Z", "0000-01-01T00:30:00+01:00", false},
+	{"offset carries start before year 0000, later", "0000-01-01T00:30:00+01:00", "0000-01-01T00:30:00Z", true},
+	{"leap day in year 0000", "0000-02-29T12:00:00Z", "0000-03-01T00:00:00Z", true},
+	{"twenty-four hour offset", "2025-08-22T00:00:00+24:00", "2025-08-20T23:59:59Z", false},
 }
 
 // timeOrderDocuments builds, for one start/end pair, a minimal valid value of
@@ -129,4 +148,125 @@ func TestEndNotBeforeStartNeedsBoth(t *testing.T) {
 			}
 		})
 	}
+}
+
+// datetimeParts splits a #Datetime into the text before any fractional second
+// and the fractional digits; it accepts the same forms the schema does.
+var datetimeParts = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:[.,](\d+))?(Z|[+-]\d{2}:\d{2})$`)
+
+// goOrder reports whether end is not earlier than start, worked out with
+// Go's time package for the whole seconds, which handles an instant an offset
+// carries past year 9999 or before year 0000, and by comparing the fractional
+// digits as decimals, which have no nanosecond limit.
+func goOrder(t *testing.T, start, end string) bool {
+	t.Helper()
+	parse := func(v string) (int64, string) {
+		m := datetimeParts.FindStringSubmatch(v)
+		if m == nil {
+			t.Fatalf("generated %q, which is not a #Datetime", v)
+		}
+		whole, err := time.Parse(time.RFC3339, m[1]+m[3])
+		if err != nil {
+			t.Fatalf("parse %q: %v", v, err)
+		}
+		return whole.Unix(), strings.TrimRight(m[2], "0")
+	}
+	ss, sf := parse(start)
+	es, ef := parse(end)
+	if es != ss {
+		return es > ss
+	}
+	return ef >= sf
+}
+
+// randomDatetime writes instant in a random offset, with a random number of
+// fractional digits beyond the nanoseconds it holds and either separator.
+// It returns "" when the offset moves the text outside years 0000 to 9999,
+// which #Datetime cannot write.
+func randomDatetime(r *rand.Rand, instant time.Time, extraDigits string) string {
+	offsetMinutes := 0
+	if r.Intn(4) > 0 {
+		offsetMinutes = r.Intn(2*24*60+1) - 24*60
+	}
+	local := instant.In(time.FixedZone("", offsetMinutes*60))
+	if local.Year() < 0 || local.Year() > 9999 {
+		return ""
+	}
+	text := fmt.Sprintf("%04d-%02d-%02dT%02d:%02d:%02d", local.Year(), local.Month(), local.Day(), local.Hour(), local.Minute(), local.Second())
+	if fraction := strings.TrimRight(fmt.Sprintf("%09d", local.Nanosecond())+extraDigits, "0"); fraction != "" || r.Intn(4) == 0 {
+		separator := "."
+		if r.Intn(8) == 0 {
+			separator = ","
+		}
+		text += separator + fraction + strings.Repeat("0", r.Intn(3))
+		if fraction == "" {
+			text = strings.TrimSuffix(text, separator) + separator + "0"
+		}
+	}
+	if offsetMinutes == 0 && r.Intn(2) == 0 {
+		return text + "Z"
+	}
+	sign, abs := "+", offsetMinutes
+	if abs < 0 {
+		sign, abs = "-", -abs
+	}
+	return fmt.Sprintf("%s%s%02d:%02d", text, sign, abs/60, abs%60)
+}
+
+// TestEndNotBeforeStartMatchesGo compares the schema's verdict with goOrder for
+// random pairs of nearby instants, written in random offsets and precisions,
+// across the whole range of years, including the first and last.
+func TestEndNotBeforeStartMatchesGo(t *testing.T) {
+	schema := schemaValue.LookupPath(cue.ParsePath("#ImplementationDetails"))
+	first := time.Date(0, 1, 1, 0, 0, 0, 0, time.UTC)
+	last := time.Date(9999, 12, 31, 23, 59, 59, 999999999, time.UTC)
+	deltas := []time.Duration{0, time.Nanosecond, time.Second, time.Minute, time.Hour, 24 * time.Hour}
+	digits := func(r *rand.Rand) string {
+		if r.Intn(3) > 0 {
+			return ""
+		}
+		return fmt.Sprint(r.Intn(10000))
+	}
+	checked, earlier := 0, 0
+	for seed := int64(1); seed <= 400; seed++ {
+		r := rand.New(rand.NewSource(seed))
+		var base time.Time
+		switch r.Intn(4) {
+		case 0:
+			base = first.Add(time.Duration(r.Int63n(int64(48 * time.Hour))))
+		case 1:
+			base = last.Add(-time.Duration(r.Int63n(int64(48 * time.Hour))))
+		default:
+			base = time.Unix(r.Int63n(253402300800+62167219200)-62167219200, r.Int63n(1e9)).UTC()
+		}
+		other := base.Add(deltas[r.Intn(len(deltas))] * time.Duration(r.Intn(3)-1))
+		start := randomDatetime(r, base, digits(r))
+		end := randomDatetime(r, other, digits(r))
+		if start == "" || end == "" {
+			continue
+		}
+		want := goOrder(t, start, end)
+		if !want {
+			earlier++
+		}
+		t.Run(fmt.Sprintf("seed %d", seed), func(t *testing.T) {
+			doc := map[string]any{"start": start, "end": end, "notes": "random pair"}
+			err := schema.Unify(schemaCtx.Encode(doc)).Validate(cue.Concrete(true))
+			if want && err != nil {
+				t.Fatalf("start %s, end %s: end is not earlier, but the schema rejects it: %v", start, end, cueerrors.Details(err, nil))
+			}
+			if !want && (err == nil || !strings.Contains(cueerrors.Details(err, nil), endBeforeStartMessage)) {
+				t.Fatalf("start %s, end %s: end is earlier, but the schema gives %v", start, end, err)
+			}
+		})
+		checked++
+	}
+	if checked < 300 {
+		t.Fatalf("only %d of 400 random pairs could be written as a #Datetime", checked)
+	}
+	// Both outcomes must be well represented, or the comparison is barely tested.
+	if earlier < 50 || checked-earlier < 50 {
+		t.Fatalf("of %d pairs, %d have an earlier end; want at least 50 of each outcome", checked, earlier)
+	}
+	t.Logf("%d random pairs, %d with an earlier end", checked, earlier)
 }

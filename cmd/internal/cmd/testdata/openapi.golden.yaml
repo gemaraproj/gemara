@@ -90,7 +90,7 @@ components:
       - justification
       type: object
       x-rules:
-      - when an enforcement action records both start and end, end must not be earlier than start. Both are compared as instants in UTC, so a different offset or fractional-second precision on either side does not change the order
+      - when an enforcement action records both start and end, end must not be earlier than start. Both are compared exactly as the instants they name, so the offset or the number of fractional-second digits written on either side does not change the order
       x-status: experimental
     Actor:
       allOf:
@@ -292,7 +292,7 @@ components:
       - steps
       type: object
       x-rules:
-      - when an assessment log records both start and end, end must not be earlier than start. Both are compared as instants in UTC, so a different offset or fractional-second precision on either side does not change the order
+      - when an assessment log records both start and end, end must not be earlier than start. Both are compared exactly as the instants they name, so the offset or the number of fractional-second digits written on either side does not change the order
       x-status: stable
     AssessmentPlan:
       description: AssessmentPlan defines how a specific assessment requirement is evaluated.
@@ -1311,7 +1311,7 @@ components:
       - notes
       type: object
       x-rules:
-      - when a timeline records both start and end, end must not be earlier than start. Both are compared as instants in UTC, so a different offset or fractional-second precision on either side does not change the order
+      - when a timeline records both start and end, end must not be earlier than start. Both are compared exactly as the instants they name, so the offset or the number of fractional-second digits written on either side does not change the order
       x-status: experimental
     ImplementationPlan:
       description: ImplementationPlan defines when and how the policy becomes active.
