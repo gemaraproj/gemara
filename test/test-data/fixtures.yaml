@@ -412,13 +412,6 @@ fixtures:
       expect: invalid
       cue-error: '#GuidanceCatalog: explicit error'
 
-  - files: [test/test-data/bad-mapping-document.yaml]
-    definition: '#MappingDocument'
-    description: 'invalid mapping document without mapping-references'
-    schema:
-      expect: invalid
-      cue-error: 'metadata."mapping-references".0.id: incomplete value string'
-
   - files: [test/test-data/bad-mapping-duplicate-id.yaml]
     definition: '#MappingDocument'
     description: 'mapping document with duplicate mapping id'
@@ -426,12 +419,26 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueMappingIds."DUP-01"'
 
+  - files: [test/test-data/bad-mapping-invalid-applicability.yaml]
+    definition: '#MappingDocument'
+    description: 'mapping target with undeclared applicability group'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("nonexistent-applicability")'
+
   - files: [test/test-data/bad-mapping-no-target.yaml]
     definition: '#MappingDocument'
     description: 'mapping missing targets for non-no-match relationship'
     schema:
       expect: invalid
       cue-error: 'targets.0."entry-id": incomplete value string'
+
+  - files: [test/test-data/bad-mapping-reference-missing-id.yaml]
+    definition: '#MappingDocument'
+    description: 'mapping document with mapping-reference missing id'
+    schema:
+      expect: invalid
+      cue-error: 'metadata."mapping-references".0.id: incomplete value string'
 
   - files: [test/test-data/bad-mapping-strength-above-max.yaml]
     definition: '#MappingDocument'
@@ -453,6 +460,20 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'mappings.0.targets.0.strength: conflicting values 5.5 and int'
+
+  - files: [test/test-data/bad-mapping-undeclared-source-reference.yaml]
+    definition: '#MappingDocument'
+    description: 'mapping document with undeclared source mapping-reference'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("UNDECLARED-SOURCE")'
+
+  - files: [test/test-data/bad-mapping-undeclared-target-reference.yaml]
+    definition: '#MappingDocument'
+    description: 'mapping document with undeclared target mapping-reference'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("UNDECLARED-TARGET")'
 
   - files: [test/test-data/bad-metadata-duplicate-applicability-group.yaml]
     definition: '#ControlCatalog'
