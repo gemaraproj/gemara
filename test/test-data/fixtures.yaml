@@ -636,6 +636,13 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("employee-separation")'
 
+  - files: [test/test-data/bad-policy-shared-adherence-method-id.yaml]
+    definition: '#Policy'
+    description: 'evaluation and enforcement methods share an id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAdherenceMethodIds."EV-AUTO-01"'
+
   - files: [test/test-data/bad-policy-unknown-role.yaml]
     definition: '#Policy'
     description: 'policy with unknown role id'

@@ -159,6 +159,14 @@ import "list"
 		_uniqueEnforcementMethodIds: {for i, m in ENM {(m.id): i}}
 	}
 
+	// an evaluation method and an enforcement method must not share an id, because ActionResult.method names a method by its id alone
+	if EVM != _|_ && ENM != _|_ {
+		_uniqueAdherenceMethodIds: {
+			for m in EVM {(m.id): "evaluation-methods"}
+			for m in ENM {(m.id): "enforcement-methods"}
+		}
+	}
+
 	// retention-anchors declares the events, other than collected-at, from which retention obligations measure their duration
 	RA="retention-anchors"?: [#RetentionAnchor, ...#RetentionAnchor] @go(RetentionAnchors)
 
