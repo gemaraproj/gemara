@@ -25,7 +25,7 @@ import "list"
 	// exemptions provides information about situations where this guidance is not applicable
 	exemptions?: [#Exemption, ...#Exemption] @go(Exemptions)
 
-	// when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups
+	// when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and each guideline's applicability must name declared applicability groups
 	if guidelines != _|_ {
 		_uniqueGuidelineIds: {for i, g in guidelines {(g.id): i}}
 		groups: [#Group, ...#Group]
@@ -41,12 +41,10 @@ import "list"
 				_seeAlsoValidation: "\(i)-\(j)": _validGuidelineIds & list.Contains(sa)
 			}
 		}
-		if metadata."applicability-groups" != _|_ {
-			let _validApplicabilityIds = [for ag in metadata."applicability-groups" {ag.id}]
-			for i, g in guidelines if g.applicability != _|_ {
-				for j, a in g.applicability {
-					_applicabilityValidation: "\(i)-\(j)": _validApplicabilityIds & list.Contains(a)
-				}
+		let _validApplicabilityIds = [if metadata."applicability-groups" != _|_ for ag in metadata."applicability-groups" {ag.id}]
+		for i, g in guidelines if g.applicability != _|_ {
+			for j, a in g.applicability {
+				_applicabilityValidation: "\(i)-\(j)": _validApplicabilityIds & list.Contains(a)
 			}
 		}
 	}
