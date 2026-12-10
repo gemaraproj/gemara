@@ -1638,6 +1638,7 @@ components:
           type: boolean
         gemara-version:
           description: gemara-version declares which version of the Gemara specification this artifact conforms to
+          pattern: "^v?\\d+\\.\\d+\\.\\d+$"
           type: string
         id:
           description: id allows this entry to be referenced by other elements
