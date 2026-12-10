@@ -19,13 +19,13 @@ PRs MUST meet the following criteria:
 
 ## Prerequisites
 
-To run the local validation, test, and compatibility checks defined in the `Makefile`, install:
+To run the local validation, test, and compatibility checks defined in the `Makefile` from a working Git checkout, install and configure:
 
-* **CUE (`cue`)** — required for `make tidy`, `make cuefmtcheck`, `make lintcue`, and `make lintinsights`
+* **Git (`git`)** — required (along with a `.git` working tree) for `make tidycheck` to detect uncommitted changes in `cue.mod`
+* **CUE (`cue`)** — required for `make tidy`, `make tidycheck`, `make cuefmtcheck`, `make lintcue`, and `make lintinsights`
 * **Go (`go`)** — required for `make test`, `make genopenapi`, and `make breaking-check`
-* **GitHub CLI (`gh`)** — required for `make breaking-check` to query releases and download the baseline `openapi.yaml` asset
-* **GNU Make (`make`)** and **`curl`** — required to execute `Makefile` targets (on Windows, Git Bash or MSYS2 is used automatically when `sh.exe` is not on `PATH`)
-
+* **GitHub CLI (`gh`)** — required for `make breaking-check` to query releases and download the baseline `openapi.yaml` asset (authenticate via `gh auth login` or set `GH_TOKEN` / `GITHUB_TOKEN`)
+* **GNU Make (`make`)** and **`curl`** — required to execute `Makefile` targets (on Windows, Git for Windows is detected automatically when `sh.exe` is not on `PATH`; MSYS2 requires `sh.exe` on `PATH`)
 
 ### Useful make tasks when making schema changes
 
