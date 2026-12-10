@@ -317,6 +317,7 @@ components:
           minItems: 1
           type: array
         requirement-id:
+          description: requirement-id is the id of the assessment requirement this plan evaluates, from a control catalog this policy imports
           type: string
       required:
       - id
@@ -329,7 +330,7 @@ components:
       description: AssessmentRequirement describes a tightly scoped, verifiable condition that must be satisfied and confirmed by an evaluator
       properties:
         applicability:
-          description: applicability is a list of strings describing the situations where this text functions as a requirement for its parent control
+          description: applicability lists ids from this artifact's metadata.applicability-groups naming where this text is a requirement for its parent control
           items:
             type: string
           minItems: 1
@@ -564,6 +565,7 @@ components:
           minItems: 1
           type: array
         reference-id:
+          description: reference-id is the id of an entry in this policy's metadata.mapping-references naming the control catalog to import
           type: string
       required:
       - reference-id
@@ -761,7 +763,7 @@ components:
       type: string
       x-status: stable
     Dimensions:
-      description: Dimensions specify the applicability criteria for a policy
+      description: Dimensions are the categories a policy uses to say what it includes or excludes.
       properties:
         geopolitical:
           description: geopolitical is an optional list of geopolitical regions
@@ -770,6 +772,7 @@ components:
           minItems: 1
           type: array
         groups:
+          description: groups lists labels the author chooses for what is included or excluded. They are not ids from metadata.applicability-groups or from a catalog's groups.
           items:
             type: string
           minItems: 1
@@ -1197,11 +1200,13 @@ components:
           minItems: 1
           type: array
         exclusions:
+          description: exclusions lists the guideline ids from the imported guidance document that this policy leaves out
           items:
             type: string
           minItems: 1
           type: array
         reference-id:
+          description: reference-id is the id of an entry in this policy's metadata.mapping-references naming the guidance document to import
           type: string
       required:
       - reference-id
@@ -1220,7 +1225,7 @@ components:
       description: Guideline provides explanatory context and recommendations for designing optimal outcomes
       properties:
         applicability:
-          description: applicability specifies the contexts in which this guideline applies
+          description: applicability lists ids from this artifact's metadata.applicability-groups naming the contexts in which this guideline applies
           items:
             type: string
           minItems: 1
@@ -1617,7 +1622,7 @@ components:
       description: Metadata represents common metadata fields shared across all layers
       properties:
         applicability-groups:
-          description: applicability-groups is a list of groups used to classify within this artifact to specify scope
+          description: "applicability-groups declares the ids that applicability fields in this artifact may name.\nEach entry is a #Group. These ids are separate from a catalog's groups and from #Dimensions.groups."
           items:
             $ref: "#/components/schemas/Group"
           minItems: 1
@@ -2240,7 +2245,7 @@ components:
       type: object
       x-status: stable
     Scope:
-      description: Scope defines what is included and excluded from policy applicability.
+      description: Scope lists what a policy includes and, optionally, excludes.
       properties:
         in:
           $ref: "#/components/schemas/Dimensions"
@@ -2406,7 +2411,7 @@ components:
       description: A Vector represents a method, pathway, or technique through which a threat may be realized or an attack may be carried out.
       properties:
         applicability:
-          description: applicability specifies the contexts in which this vector can manifest
+          description: applicability lists ids from this artifact's metadata.applicability-groups naming the contexts in which this vector can manifest
           items:
             type: string
           minItems: 1

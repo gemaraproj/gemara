@@ -50,7 +50,8 @@ import "time"
 	// mapping-references is a list of external documents referenced within this artifact
 	MR="mapping-references"?: [#MappingReference, ...#MappingReference] @go(MappingReferences) @yaml("mapping-references,omitempty")
 
-	// applicability-groups is a list of groups used to classify within this artifact to specify scope
+	// applicability-groups declares the ids that applicability fields in this artifact may name.
+	// Each entry is a #Group. These ids are separate from a catalog's groups and from #Dimensions.groups.
 	AG="applicability-groups"?: [#Group, ...#Group] @go(ApplicabilityGroups) @yaml("applicability-groups,omitempty")
 
 	// draft indicates whether this artifact is a pre-release version; open to modification

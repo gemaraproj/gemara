@@ -53,6 +53,6 @@ import "list"
 	// group references by id a catalog group that this vector belongs to
 	group: string @go(Group)
 
-	// applicability specifies the contexts in which this vector can manifest
+	// applicability lists ids from this artifact's metadata.applicability-groups naming the contexts in which this vector can manifest
 	applicability?: [string, ...string] @go(Applicability)
 }

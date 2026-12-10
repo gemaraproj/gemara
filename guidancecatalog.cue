@@ -87,7 +87,7 @@ import "list"
 	// extends is an id for a guideline which this guideline adds to, in this document or elsewhere
 	extends?: #EntryMapping @go(Extends,optional=nillable)
 
-	// applicability specifies the contexts in which this guideline applies
+	// applicability lists ids from this artifact's metadata.applicability-groups naming the contexts in which this guideline applies
 	applicability?: [string, ...string] @go(Applicability)
 
 	// rationale provides the context for this guideline
