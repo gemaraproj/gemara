@@ -280,6 +280,7 @@ components:
           type: array
         steps-executed:
           description: Steps-executed is the number of steps that were executed as part of the assessment.
+          minimum: 0.0
           type: integer
       required:
       - requirement
@@ -957,6 +958,7 @@ components:
       - "Within one evidence list an id appears once: listing an item twice in the same place says nothing. Every rule here skips an item with no id, which the schema already reports where the id is missing."
       - Across the log an evidence id names exactly one evidence item. The same item may appear under its id in another assessment's evidence, which is how one artifact supports several results; two different items may not share an id.
       - An evidence source names where the evidence came from, so its reference-id must be a mapping reference declared in this log's metadata.
+      - Steps-executed must not exceed the number of listed steps.
       - The mapping-reference ids declared in this log's metadata, which an evidence source's reference-id must name.
       x-status: stable
     EvaluationMethodType:
