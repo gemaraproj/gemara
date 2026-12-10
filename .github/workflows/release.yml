@@ -42,9 +42,13 @@ jobs:
         with:
           version: "v0.15.1"
       - name: Login to Central Registry
-        run: cue login --token=${{ secrets.CUE_REG_TOKEN }}
+        env:
+          CUE_REG_TOKEN: ${{ secrets.CUE_REG_TOKEN }}
+        run: cue login --token="$CUE_REG_TOKEN"
       - name: Publish the module
-        run: cue mod publish ${{ needs.release.outputs.full-tag }}
+        env:
+          TAG: ${{ needs.release.outputs.full-tag }}
+        run: cue mod publish "$TAG"
   publish-openapi:
     # The website (and other downstream type generators) consume the spec's
     # OpenAPI projection, so attach it to the release as an asset.
