@@ -181,3 +181,99 @@ func TestCue2OpenAPICmdCollidingOutputAndManifestPaths(t *testing.T) {
 		})
 	}
 }
+
+func TestCue2OpenAPICmdRejectsPositionalArgs(t *testing.T) {
+	schemaDir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(schemaDir, "cue.mod"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(schemaDir, "cue.mod", "module.cue"), []byte("module: \"example.com/p@v0\"\nlanguage: version: \"v0.15.1\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(schemaDir, "schema.cue"), []byte("@gemara(status=\"stable\")\npackage p\n#A: {id: string}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("single positional arg creates no files", func(t *testing.T) {
+		outDir := t.TempDir()
+		outYaml := filepath.Join(outDir, "openapi.yaml")
+		manifestJSON := filepath.Join(outDir, "manifest.json")
+
+		cmd := NewCue2OpenAPICmd()
+		cmd.SetArgs([]string{"--schema", schemaDir, "--output", outYaml, "--manifest", manifestJSON, "unexpected.cue"})
+		t.Cleanup(func() { cmd.SetArgs(nil) })
+
+		err := cmd.Execute()
+		if err == nil {
+			t.Fatal("expected cue2openapi to reject unexpected positional arg, got nil")
+		}
+		if _, statErr := os.Stat(outYaml); !os.IsNotExist(statErr) {
+			t.Errorf("expected %s not to be created, stat err = %v", outYaml, statErr)
+		}
+		if _, statErr := os.Stat(manifestJSON); !os.IsNotExist(statErr) {
+			t.Errorf("expected %s not to be created, stat err = %v", manifestJSON, statErr)
+		}
+	})
+
+	t.Run("multiple positional args preserve sentinel files", func(t *testing.T) {
+		outDir := t.TempDir()
+		outYaml := filepath.Join(outDir, "openapi.yaml")
+		manifestJSON := filepath.Join(outDir, "manifest.json")
+		const outSentinel = "sentinel-openapi"
+		const manifestSentinel = "sentinel-manifest"
+		if err := os.WriteFile(outYaml, []byte(outSentinel), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(manifestJSON, []byte(manifestSentinel), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		cmd := NewCue2OpenAPICmd()
+		cmd.SetArgs([]string{"--schema", schemaDir, "--output", outYaml, "--manifest", manifestJSON, "extra1.cue", "extra2.cue"})
+		t.Cleanup(func() { cmd.SetArgs(nil) })
+
+		err := cmd.Execute()
+		if err == nil {
+			t.Fatal("expected cue2openapi to reject multiple positional args, got nil")
+		}
+		if got, err := os.ReadFile(outYaml); err != nil || string(got) != outSentinel {
+			t.Errorf("output file was modified: %q (err=%v)", got, err)
+		}
+		if got, err := os.ReadFile(manifestJSON); err != nil || string(got) != manifestSentinel {
+			t.Errorf("manifest file was modified: %q (err=%v)", got, err)
+		}
+	})
+
+	t.Run("args after double dash", func(t *testing.T) {
+		outDir := t.TempDir()
+		outYaml := filepath.Join(outDir, "openapi.yaml")
+
+		cmd := NewCue2OpenAPICmd()
+		cmd.SetArgs([]string{"--schema", schemaDir, "--output", outYaml, "--", "unexpected.cue"})
+		t.Cleanup(func() { cmd.SetArgs(nil) })
+
+		if err := cmd.Execute(); err == nil {
+			t.Fatal("expected cue2openapi to reject positional arg after --, got nil")
+		}
+		if _, statErr := os.Stat(outYaml); !os.IsNotExist(statErr) {
+			t.Errorf("expected %s not to be created, stat err = %v", outYaml, statErr)
+		}
+	})
+
+	t.Run("rejects before RunE schema loading", func(t *testing.T) {
+		outDir := t.TempDir()
+		nonExistent := filepath.Join(outDir, "missing-schema")
+
+		cmd := NewCue2OpenAPICmd()
+		cmd.SetArgs([]string{"--schema", nonExistent, "--output", filepath.Join(outDir, "out.yaml"), "unexpected.cue"})
+		t.Cleanup(func() { cmd.SetArgs(nil) })
+
+		err := cmd.Execute()
+		if err == nil {
+			t.Fatal("expected error for unexpected positional arg, got nil")
+		}
+		if strings.Contains(err.Error(), "missing-schema") || strings.Contains(err.Error(), "no CUE package") {
+			t.Fatalf("expected arg validation before RunE, got schema loading error: %v", err)
+		}
+	})
+}

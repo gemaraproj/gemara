@@ -31,6 +31,7 @@ a baseline OpenAPI file using oasdiff. The baseline is supplied via --base
 (ERR-level) changes fail the check unless their oasdiff check ID is listed in the
 allowlist.`,
 		SilenceUsage: true,
+		Args:         cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			code, err := runBreakingCheck(opts)
 			if err != nil {

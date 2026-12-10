@@ -197,3 +197,57 @@ func TestBreakingCheckCmdInvalidSchema(t *testing.T) {
 		t.Fatalf("expected error when running breaking-check on nonexistent schema dir, got nil")
 	}
 }
+
+func TestBreakingCheckCmdRejectsPositionalArgs(t *testing.T) {
+	schemaDir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(schemaDir, "cue.mod"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(schemaDir, "cue.mod", "module.cue"), []byte("module: \"example.com/p@v0\"\nlanguage: version: \"v0.15.1\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(schemaDir, "schema.cue"), []byte("@gemara(status=\"stable\")\npackage p\n#A: {id: string}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	baseYaml := filepath.Join(t.TempDir(), "base.yaml")
+	if err := convertCUEToOpenAPI(schemaDir, baseYaml); err != nil {
+		t.Fatalf("convertCUEToOpenAPI failed: %v", err)
+	}
+
+	for _, tc := range []struct {
+		name string
+		args []string
+	}{
+		{"single positional arg", []string{"--schema", schemaDir, "--base", baseYaml, "unexpected.yaml"}},
+		{"multiple positional args", []string{"--schema", schemaDir, "--base", baseYaml, "extra1.yaml", "extra2.yaml"}},
+		{"args after double dash", []string{"--schema", schemaDir, "--base", baseYaml, "--", "unexpected.yaml"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := NewBreakingCheckCmd()
+			cmd.SetArgs(tc.args)
+			t.Cleanup(func() { cmd.SetArgs(nil) })
+
+			if err := cmd.Execute(); err == nil {
+				t.Fatalf("expected breaking-check to reject %s, got nil", tc.name)
+			}
+		})
+	}
+
+	t.Run("rejects before RunE baseline loading", func(t *testing.T) {
+		tmpDir := t.TempDir()
+		missingBase := filepath.Join(tmpDir, "missing-base.yaml")
+		missingSchema := filepath.Join(tmpDir, "missing-schema")
+
+		cmd := NewBreakingCheckCmd()
+		cmd.SetArgs([]string{"--schema", missingSchema, "--base", missingBase, "unexpected.yaml"})
+		t.Cleanup(func() { cmd.SetArgs(nil) })
+
+		err := cmd.Execute()
+		if err == nil {
+			t.Fatal("expected error for unexpected positional arg, got nil")
+		}
+		if strings.Contains(err.Error(), "missing-base") || strings.Contains(err.Error(), "missing-schema") || strings.Contains(err.Error(), "generating candidate") {
+			t.Fatalf("expected arg validation before RunE, got processing error: %v", err)
+		}
+	})
+}

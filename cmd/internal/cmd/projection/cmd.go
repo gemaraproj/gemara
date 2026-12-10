@@ -28,6 +28,7 @@ func NewCue2OpenAPICmd() *cobra.Command {
 		Long: `Convert CUE schema definitions to OpenAPI 3.0.3 YAML format.
 This command processes CUE files and generates an OpenAPI specification
 that can be used for API documentation and validation.`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runCue2OpenAPI(opts)
 		},
