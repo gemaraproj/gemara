@@ -34,6 +34,10 @@ func strictSchemaSeverityLevels() map[string]checker.Level {
 		checker.RequestPropertyRemovedId:          checker.ERR,
 		checker.ResponseOptionalPropertyRemovedId: checker.ERR,
 		checker.ResponseRequiredPropertyRemovedId: checker.ERR,
+		// A changed default alters the value a stable consumer or producer sees
+		// when the field is omitted, which is a contract change (#701).
+		checker.RequestPropertyDefaultValueChangedId:  checker.ERR,
+		checker.ResponsePropertyDefaultValueChangedId: checker.ERR,
 	}
 }
 
