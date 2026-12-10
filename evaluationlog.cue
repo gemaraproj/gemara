@@ -127,7 +127,11 @@ package gemara
 	// Steps are sequential actions taken as part of the assessment, which may halt the assessment if a failure occurs.
 	steps: [#AssessmentStep, ...#AssessmentStep]
 	// Steps-executed is the number of steps that were executed as part of the assessment.
-	"steps-executed"?: int @go(StepsExecuted)
+	SE="steps-executed"?: int & >=0 @go(StepsExecuted)
+	// When provided, steps-executed cannot exceed the number of listed steps.
+	if SE != _|_ {
+		"steps-executed": <=len(steps)
+	}
 	// Start is the timestamp when the assessment began.
 	// Assessments that never executed have no start time to record.
 	start?: #Datetime

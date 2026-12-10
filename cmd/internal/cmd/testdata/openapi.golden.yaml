@@ -280,6 +280,7 @@ components:
           type: array
         steps-executed:
           description: Steps-executed is the number of steps that were executed as part of the assessment.
+          minimum: 0.0
           type: integer
       required:
       - requirement
@@ -289,6 +290,8 @@ components:
       - applicability
       - steps
       type: object
+      x-rules:
+      - When provided, steps-executed cannot exceed the number of listed steps.
       x-status: stable
     AssessmentPlan:
       description: AssessmentPlan defines how a specific assessment requirement is evaluated.

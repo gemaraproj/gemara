@@ -349,6 +349,20 @@ fixtures:
       expect: invalid
       cue-error: '"assessment-logs".0.start: incomplete value'
 
+  - files: [test/test-data/bad-evaluation-log-negative-steps-executed.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment with negative steps-executed'
+    schema:
+      expect: invalid
+      cue-error: '"steps-executed": invalid value -1 (out of bound >=0)'
+
+  - files: [test/test-data/bad-evaluation-log-steps-executed-exceeds-steps.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment with steps-executed exceeding listed steps'
+    schema:
+      expect: invalid
+      cue-error: '"steps-executed": invalid value 2 (out of bound <=1)'
+
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline with dangling see-also reference'
