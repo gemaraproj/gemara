@@ -21,13 +21,20 @@ target:
   uri: "https://github.com/gemaraproj/gemara"
   environment: production
 
+stakeholders:
+  parties:
+    - id: lead-auditor
+      name: "Auditor"
+      type: Human
+  roles:
+    - id: auditor
+      title: "Auditor"
+
 owner:
   responsible:
-    - name: "Auditor"
-      affiliation: "External Audit Firm"
+    - auditor
   accountable:
-    - name: "Project Lead"
-      affiliation: "OpenSSF"
+    - auditor
 
 summary: "Collector actor validation test."
 
