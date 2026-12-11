@@ -259,6 +259,13 @@ fixtures:
       expect: invalid
       cue-error: 'source."download-url": invalid value "api.github.com/orgs/gemaraproj/settings"'
 
+  - files: [test/test-data/bad-evaluation-log-duplicate-control.yaml]
+    definition: '#EvaluationLog'
+    description: 'duplicate control mapping in evaluation log'
+    schema:
+      expect: invalid
+      cue-error: 'duplicate control mapping'
+
   - files: [test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml]
     definition: '#EvaluationLog'
     description: 'entry-id on evidence that is not a Gemara artifact'
