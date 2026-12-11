@@ -83,13 +83,6 @@ package gemara
 	if item.source != _|_ {
 		_evidenceSourceDeclared: "evidence \(item.id) names a source that is not declared in metadata.mapping-references": true & _declaredReferenceIDs[item.source."reference-id"]
 	}
-
-	// Steps-executed must not exceed the number of listed steps.
-	for i, evaluation in evaluations
-	for j, assessment in evaluation."assessment-logs"
-	if assessment."steps-executed" != _|_ {
-		_stepsExecutedWithinSteps: "\(i).\(j)": "steps-executed (\(assessment."steps-executed")) must not exceed the number of listed steps (\(len(assessment.steps)))": true & (assessment."steps-executed" <= len(assessment.steps))
-	}
 }
 
 // ControlEvaluation contains the results of evaluating a single Layer 5 control.
@@ -134,7 +127,7 @@ package gemara
 	// Steps are sequential actions taken as part of the assessment, which may halt the assessment if a failure occurs.
 	steps: [#AssessmentStep, ...#AssessmentStep]
 	// Steps-executed is the number of steps that were executed as part of the assessment.
-	"steps-executed"?: int & >=0 @go(StepsExecuted)
+	SE="steps-executed"?: int & >=0 @go(StepsExecuted)
 	// Start is the timestamp when the assessment began.
 	// Assessments that never executed have no start time to record.
 	start?: #Datetime
@@ -148,6 +141,11 @@ package gemara
 	// Evidence records the raw data cited to support this assessment's opinion.
 	evidence?: [#Evidence, ...#Evidence] @go(Evidence,type=[]Evidence)
 	evidence?: [#_EvidenceStrict, ...#_EvidenceStrict]
+
+	// when steps-executed is set, it must not exceed the number of listed steps
+	if SE != _|_ {
+		_stepsExecutedWithinSteps: "steps-executed (\(SE)) must not exceed the number of listed steps (\(len(steps)))": true & (SE <= len(steps))
+	}
 }
 
 #AssessmentStep: string @go(-)
