@@ -147,3 +147,8 @@ request-property-type-changed RACI
 response-optional-property-removed RACI
 response-property-type-changed RACI
 response-required-property-removed RACI
+
+# #686: gemara-version now has a semver pattern (leading v optional), so values
+# that are not a version get rejected. Remove with the rest of this file after
+# the next v1 re-baseline.
+request-property-pattern-added Metadata
