@@ -455,6 +455,8 @@ components:
       - description
       - criteria-reference
       type: object
+      x-rules:
+      - recommendation ids, when set, must be unique within a result
       x-status: experimental
     Capability:
       description: Capability describes a system capability such as a feature, component or object.
