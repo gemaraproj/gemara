@@ -5,6 +5,7 @@ package cmd
 import (
 	"os"
 
+	"github.com/gemaraproj/gemara/internal/cmd/devcheck"
 	"github.com/gemaraproj/gemara/internal/cmd/diff"
 	"github.com/gemaraproj/gemara/internal/cmd/projection"
 	"github.com/spf13/cobra"
@@ -12,7 +13,7 @@ import (
 
 var rootCmd = &cobra.Command{
 	Use:   "gemara-tools",
-	Short: "Gemara CLI tool for schema conversion and diff",
+	Short: "Gemara CLI tool for schema conversion, validation, and diff",
 }
 
 // Execute runs the root command and exits with status 1 on error.
@@ -25,4 +26,5 @@ func Execute() {
 func init() {
 	rootCmd.AddCommand(projection.NewCue2OpenAPICmd())
 	rootCmd.AddCommand(diff.NewBreakingCheckCmd())
+	rootCmd.AddCommand(devcheck.NewDevCheckCmd())
 }
