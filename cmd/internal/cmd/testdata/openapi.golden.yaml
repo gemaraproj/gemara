@@ -1638,6 +1638,7 @@ components:
           type: boolean
         gemara-version:
           description: gemara-version declares which version of the Gemara specification this artifact conforms to
+          pattern: "^v?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
           type: string
         id:
           description: id allows this entry to be referenced by other elements

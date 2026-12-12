@@ -147,3 +147,9 @@ request-property-type-changed RACI
 response-optional-property-removed RACI
 response-property-type-changed RACI
 response-required-property-removed RACI
+
+# #686: gemara-version must now be a SemVer 2.0 version, with an optional
+# leading v. Entries here only name the schema, not the field, so this also
+# hides any other new pattern on Metadata until the next v1 re-baseline.
+# Remove it with the rest of this file then.
+request-property-pattern-added Metadata

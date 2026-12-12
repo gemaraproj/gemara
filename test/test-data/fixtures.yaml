@@ -468,6 +468,13 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueRefIds."NIST-800-53": conflicting values "mapping-references[1]" and "mapping-references[0]"'
 
+  - files: [test/test-data/bad-metadata-gemara-version-leading-zero.yaml]
+    definition: '#Metadata'
+    description: 'metadata with a gemara-version that has a leading zero'
+    schema:
+      expect: invalid
+      cue-error: '"gemara-version": invalid value "01.2.3"'
+
   - files: [test/test-data/bad-metadata-unknown-artifact-type.yaml]
     definition: '#Metadata'
     description: 'metadata with an unknown artifact type'
@@ -1023,6 +1030,12 @@ fixtures:
   - files: [test/test-data/good-mapping-strength-boundaries.yaml]
     definition: '#MappingDocument'
     description: 'valid mapping document with strength boundaries'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-metadata-gemara-version-prerelease.yaml]
+    definition: '#Metadata'
+    description: 'metadata with a SemVer pre-release gemara-version'
     schema:
       expect: ok
 

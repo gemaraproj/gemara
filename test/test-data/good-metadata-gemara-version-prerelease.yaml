@@ -1,0 +1,9 @@
+id: GOOD-METADATA-GEMARA-VERSION-PRERELEASE
+type: ControlCatalog
+gemara-version: "v1.0.0-rc.1"
+version: "1.0.0"
+description: Valid, gemara-version is a SemVer pre-release
+author:
+  id: test
+  name: Test
+  type: Human
