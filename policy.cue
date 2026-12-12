@@ -151,19 +151,19 @@ import "list"
 
 	// evaluation method ids must be unique
 	if EVM != _|_ {
-		_uniqueEvaluationMethodIds: {for i, m in EVM {(m.id): i}}
+		_uniqueEvaluationMethodIds: {for i, m in EVM {(m.id): "evaluation-methods[\(i)]"}}
 	}
 
 	// enforcement method ids must be unique
 	if ENM != _|_ {
-		_uniqueEnforcementMethodIds: {for i, m in ENM {(m.id): i}}
+		_uniqueEnforcementMethodIds: {for i, m in ENM {(m.id): "enforcement-methods[\(i)]"}}
 	}
 
 	// an evaluation method and an enforcement method must not share an id, because ActionResult.method names a method by its id alone
 	if EVM != _|_ && ENM != _|_ {
 		_uniqueAdherenceMethodIds: {
-			for m in EVM {(m.id): "evaluation-methods"}
-			for m in ENM {(m.id): "enforcement-methods"}
+			for i, m in EVM {(m.id): "evaluation-methods[\(i)]"}
+			for i, m in ENM {(m.id): "enforcement-methods[\(i)]"}
 		}
 	}
 
