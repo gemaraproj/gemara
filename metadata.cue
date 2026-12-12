@@ -61,12 +61,12 @@ import "time"
 
 	// mapping-reference ids must be unique
 	if MR != _|_ {
-		_uniqueRefIds: {for i, r in MR {(r.id): i}}
+		_uniqueRefIds: {for i, r in MR {(r.id): "mapping-references[\(i)]"}}
 	}
 
 	// applicability group ids must be unique
 	if AG != _|_ {
-		_uniqueGroupsIds: {for i, c in AG {(c.id): i}}
+		_uniqueGroupsIds: {for i, c in AG {(c.id): "applicability-groups[\(i)]"}}
 	}
 }
 

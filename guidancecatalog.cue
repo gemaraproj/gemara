@@ -27,7 +27,7 @@ import "list"
 
 	// when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups
 	if guidelines != _|_ {
-		_uniqueGuidelineIds: {for i, g in guidelines {(g.id): i}}
+		_uniqueGuidelineIds: {for i, g in guidelines {(g.id): "guidelines[\(i)]"}}
 		groups: [#Group, ...#Group]
 		let _validGroupIds = [for g in groups {g.id}]
 		let _validGuidelineIds = [for g in guidelines {g.id}]

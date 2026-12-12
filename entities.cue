@@ -25,10 +25,11 @@ import "list"
 	// description provides additional context about the entity
 	description?: string
 
-	// uri is a general URI for the entity information.
-	// Any URI scheme is accepted (e.g. https, file, oci, s3, arn) so entities
-	// hosted outside http(s) can be referenced.
-	uri?: =~"^[a-zA-Z][a-zA-Z0-9+.-]*:[^\\s]+$"
+	// uri is a general URI for the entity information. Any URI scheme is accepted
+	// (e.g. https, file, oci, s3, arn) so entities hosted outside http(s) can be
+	// referenced. It is the named #URL type rather than a second copy of the same
+	// pattern, so the two cannot drift apart.
+	uri?: #URL @go(Uri,type=string)
 }
 
 // Actor represents an entity (human, group, or tool) that performs actions in evaluations or participates as a stakeholder
@@ -120,12 +121,12 @@ import "list"
 
 	// party ids must be unique
 	if parties != _|_ {
-		_uniquePartyIds: {for i, p in parties {(p.id): i}}
+		_uniquePartyIds: {for i, p in parties {(p.id): "parties[\(i)]"}}
 	}
 
 	// role ids must be unique
 	if roles != _|_ {
-		_uniqueRoleIds: {for i, r in roles {(r.id): i}}
+		_uniqueRoleIds: {for i, r in roles {(r.id): "roles[\(i)]"}}
 	}
 
 	// every role and party referenced in an assignment must be declared in stakeholders.roles and stakeholders.parties

@@ -2,12 +2,17 @@
 version: 2
 updates:
   - package-ecosystem: "gomod"
-    directory: "/"
+    directories:
+      - "/cmd"
+      - "/test"
     schedule:
       interval: "weekly"
     commit-message:
       prefix: "chore(deps)"
     labels: ["go", "dependencies"]
+    ignore:
+      # CUE is bumped deliberately, together with the CI version.
+      - dependency-name: "cuelang.org/go"
     groups:
       dependencies:
         applies-to: version-updates
@@ -21,19 +26,6 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     labels: ["github_actions", "dependencies"]
-    groups:
-      dependencies:
-        applies-to: version-updates
-        update-types:
-          - "minor"
-          - "patch"
-  - package-ecosystem: "bundler"
-    directory: "/docs"
-    schedule:
-      interval: "weekly"
-    commit-message:
-      prefix: "chore(deps)"
-    labels: ["ruby", "dependencies"]
     groups:
       dependencies:
         applies-to: version-updates

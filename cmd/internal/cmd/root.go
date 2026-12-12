@@ -3,7 +3,6 @@
 package cmd
 
 import (
-	"fmt"
 	"os"
 
 	"github.com/gemaraproj/gemara/internal/cmd/diff"
@@ -16,10 +15,9 @@ var rootCmd = &cobra.Command{
 	Short: "Gemara CLI tool for schema conversion and diff",
 }
 
-// Execute adds all child commands to the root command and sets flags appropriately.
+// Execute runs the root command and exits with status 1 on error.
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }

@@ -18,7 +18,7 @@ import "list"
 
 	// when threats are listed, groups is required, threat ids must be unique, and each threat's group must be a declared group id
 	if threats != _|_ {
-		_uniqueThreatIds: {for i, t in threats {(t.id): i}}
+		_uniqueThreatIds: {for i, t in threats {(t.id): "threats[\(i)]"}}
 		groups: [#Group, ...#Group]
 		let _validGroupIds = [for g in groups {g.id}]
 
