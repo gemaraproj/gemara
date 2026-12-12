@@ -140,7 +140,9 @@ Sometimes a breaking change is deliberate. There are exactly two sanctioned ways
 
    This MUST be done in a reviewed PR, and the file MUST include a justification comment (lines
    beginning with `#`) explaining why the change is acceptable. Use this for narrowly scoped,
-   well-understood exceptions.
+   well-understood exceptions. Each entry must match at least one breaking change against the
+   current baseline. Remove any unused entries reported by `make breaking-check`, especially
+   after a baseline update.
 
 Do not work around the gate by any other means.
 
