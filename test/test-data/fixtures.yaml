@@ -20,6 +20,13 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/bad-audit-log-duplicate-recommendation-id.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with duplicate recommendation id in one result'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueRecommendationIds."REC-01"'
+
   - files: [test/test-data/bad-audit-log-duplicate-result-id.yaml]
     definition: '#AuditLog'
     description: 'audit log with duplicate result id'

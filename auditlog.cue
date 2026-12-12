@@ -150,6 +150,11 @@ import "list"
 
 	// recommendations records corrective actions for this result
 	recommendations?: [#Recommendation, ...#Recommendation] @go(Recommendations)
+
+	// recommendation ids, when set, must be unique within a result
+	if recommendations != _|_ {
+		_uniqueRecommendationIds: {for i, r in recommendations if r.id != _|_ {(r.id): i}}
+	}
 }
 
 // Recommendation provides a corrective action for an audit result
