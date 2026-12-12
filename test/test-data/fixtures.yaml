@@ -978,7 +978,7 @@ fixtures:
     definition: '#GuidanceCatalog'
     description: 'guidance catalog with exemptions'
     schema:
-      expect: valid
+      expect: ok
   - files: [test/test-data/good-guidance-see-also.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline see-also references across ordering'
