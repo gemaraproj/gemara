@@ -259,6 +259,13 @@ fixtures:
       expect: invalid
       cue-error: 'source."download-url": invalid value "api.github.com/orgs/gemaraproj/settings"'
 
+  - files: [test/test-data/bad-evaluation-log-duplicate-assessment-author.yaml]
+    definition: '#EvaluationLog'
+    description: 'an omitted executor and one naming the log author are the same executor'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAssessments'
+
   - files: [test/test-data/bad-evaluation-log-duplicate-assessment.yaml]
     definition: '#EvaluationLog'
     description: 'two assessments nothing tells apart'

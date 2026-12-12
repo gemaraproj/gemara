@@ -93,7 +93,8 @@ import "strings"
 	// Under a cited plan, an AssessmentLog is keyed by (this control evaluation,
 	// requirement, plan, method, executor). The plan and the method are each their
 	// reference-id and entry-id together, because two policies may each have a
-	// plan or a method with the same entry-id; the executor is its id. The key lets
+	// plan or a method with the same entry-id; the executor is its id, or
+	// metadata.author's id when it is left out, since the author ran it. The key lets
 	// a log hold several results for one requirement: a plan with an automated
 	// probe and a manual review produces two. A method does not fix who runs it, so
 	// one method run on two instances is also two results, even when the plan's
@@ -105,7 +106,7 @@ import "strings"
 		_uniqueAssessments: "\(i)": {
 			for j, a in e."assessment-logs"
 			if a.plan != _|_ {
-				let _executor = [if a.executor != _|_ {"present:\(a.executor.id)"}, "absent"][0]
+				let _executor = [if a.executor != _|_ {a.executor.id}, metadata.author.id][0]
 				"\(a.requirement."entry-id")": "\(a.plan."reference-id")": "\(a.plan."entry-id")": "\(a.method."reference-id")": "\(a.method."entry-id")": "\(_executor)": j
 			}
 		}
