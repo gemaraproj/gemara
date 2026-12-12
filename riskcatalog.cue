@@ -15,6 +15,9 @@ import "list"
 	#Catalog
 	metadata: type: "RiskCatalog"
 
+	// the artifact aliases declared in metadata.mapping-references, computed by #Catalog
+	_declaredReferenceIDs: _
+
 	// groups narrows the base groups to risk categories with appetite and severity boundaries
 	groups?: [#RiskCategory, ...#RiskCategory]
 
@@ -24,7 +27,7 @@ import "list"
 	// stakeholders defines the parties, roles, and standing role assignments for this catalog
 	stakeholders?: #Stakeholders @go(Stakeholders,optional=nillable)
 
-	// when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, each risk's group must be a declared group id, and any risk owner roles must be declared in stakeholders.roles
+	// when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, each risk's group must be a declared group id, any risk owner roles must be declared in stakeholders.roles, and each risk's threat mappings must name artifact aliases declared in metadata.mapping-references
 	if risks != _|_ {
 		_uniqueRiskIds: {for i, r in risks {(r.id): "risks[\(i)]"}}
 		// Each distinct rank value may appear at most once among risks that set rank (partial ranking allowed).
@@ -36,6 +39,13 @@ import "list"
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, r in risks {
 			_groupValidation: "\(i)": _validGroupIds & list.Contains(r.group)
+		}
+
+		// each threat mapping must name an artifact alias declared in metadata.mapping-references
+		for i, r in risks if r.threats != _|_ {
+			for j, m in r.threats {
+				_mappingAliasDeclared: "risks[\(i)].threats[\(j)].reference-id \(m."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[m."reference-id"]
+			}
 		}
 
 		for i, r in risks if r.owner != _|_ {

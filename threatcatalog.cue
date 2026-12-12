@@ -13,10 +13,13 @@ import "list"
 	#Catalog
 	metadata: type: "ThreatCatalog"
 
+	// the artifact aliases declared in metadata.mapping-references, computed by #Catalog
+	_declaredReferenceIDs: _
+
 	// threats is a list of threats defined by this catalog
 	threats?: [#Threat, ...#Threat] @go(Threats)
 
-	// when threats are listed, groups is required, threat ids must be unique, and each threat's group must be a declared group id
+	// when threats are listed, groups is required, threat ids must be unique, each threat's group must be a declared group id, and each threat's capability and vector mappings must name artifact aliases declared in metadata.mapping-references
 	if threats != _|_ {
 		_uniqueThreatIds: {for i, t in threats {(t.id): "threats[\(i)]"}}
 		groups: [#Group, ...#Group]
@@ -25,6 +28,18 @@ import "list"
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, t in threats {
 			_groupValidation: "\(i)": _validGroupIds & list.Contains(t.group)
+		}
+
+		// each capability and vector mapping must name an artifact alias declared in metadata.mapping-references
+		for i, t in threats {
+			for j, m in t.capabilities {
+				_mappingAliasDeclared: "threats[\(i)].capabilities[\(j)].reference-id \(m."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[m."reference-id"]
+			}
+			if t.vectors != _|_ {
+				for j, m in t.vectors {
+					_mappingAliasDeclared: "threats[\(i)].vectors[\(j)].reference-id \(m."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[m."reference-id"]
+				}
+			}
 		}
 	}
 }

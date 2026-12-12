@@ -349,6 +349,27 @@ fixtures:
       expect: invalid
       cue-error: '"assessment-logs".0.start: incomplete value'
 
+  - files: [test/test-data/bad-guidance-catalog-undeclared-exemption-redirect-alias.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance catalog exemption redirect names an undeclared artifact alias'
+    schema:
+      expect: invalid
+      cue-error: 'exemptions[0].redirect.reference-id UNDECLARED-CATALOG is not declared in metadata.mapping-references'
+
+  - files: [test/test-data/bad-guidance-catalog-undeclared-principle-alias.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance catalog principle mapping names an undeclared artifact alias'
+    schema:
+      expect: invalid
+      cue-error: 'guidelines[0].principles[0].reference-id UNDECLARED-CATALOG is not declared in metadata.mapping-references'
+
+  - files: [test/test-data/bad-guidance-catalog-undeclared-vector-alias.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance catalog vector mapping names an undeclared artifact alias'
+    schema:
+      expect: invalid
+      cue-error: 'vectors[0].reference-id UNDECLARED-CATALOG is not declared in metadata.mapping-references'
+
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline with dangling see-also reference'
@@ -713,6 +734,13 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("non-existent-role")'
 
+  - files: [test/test-data/bad-risk-catalog-undeclared-threat-alias.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog threat mapping names an undeclared artifact alias'
+    schema:
+      expect: invalid
+      cue-error: 'risks[0].threats[0].reference-id UNDECLARED-CATALOG is not declared in metadata.mapping-references'
+
   - files: [test/test-data/bad-risk-category-invalid-appetite.yaml]
     definition: '#RiskCatalog'
     description: 'risk category with invalid appetite'
@@ -754,6 +782,34 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'risks.0.title: incomplete value string'
+
+  - files: [test/test-data/bad-threat-catalog-undeclared-capability-alias.yaml]
+    definition: '#ThreatCatalog'
+    description: 'threat capability mapping names an undeclared artifact alias'
+    schema:
+      expect: invalid
+      cue-error: 'threats[0].capabilities[0].reference-id UNDECLARED-CATALOG is not declared in metadata.mapping-references'
+
+  - files: [test/test-data/bad-threat-catalog-undeclared-extends-alias.yaml]
+    definition: '#ThreatCatalog'
+    description: 'catalog extends names an undeclared artifact alias'
+    schema:
+      expect: invalid
+      cue-error: 'extends[0].reference-id UNDECLARED-CATALOG is not declared in metadata.mapping-references'
+
+  - files: [test/test-data/bad-threat-catalog-undeclared-imports-alias.yaml]
+    definition: '#ThreatCatalog'
+    description: 'catalog import names an undeclared artifact alias'
+    schema:
+      expect: invalid
+      cue-error: 'imports[0].reference-id UNDECLARED-CATALOG is not declared in metadata.mapping-references'
+
+  - files: [test/test-data/bad-threat-catalog-undeclared-vector-alias.yaml]
+    definition: '#ThreatCatalog'
+    description: 'threat vector mapping names an undeclared artifact alias'
+    schema:
+      expect: invalid
+      cue-error: 'threats[0].vectors[0].reference-id UNDECLARED-CATALOG is not declared in metadata.mapping-references'
 
   - files: [test/test-data/bad-threat-duplicate-id.yaml]
     definition: '#ThreatCatalog'
@@ -996,6 +1052,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-guidance-catalog-exemption-redirect.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'exemption redirect names a declared artifact alias; its entry ids are not checked as aliases'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-guidance-see-also.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline see-also references across ordering'
@@ -1083,6 +1145,12 @@ fixtures:
   - files: [test/test-data/good-security-policy.yml]
     definition: '#Policy'
     description: 'valid security policy'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-threat-catalog-extends-and-imports.yaml]
+    definition: '#ThreatCatalog'
+    description: 'catalog extends and imports name declared artifact aliases; import entry ids are not checked as aliases'
     schema:
       expect: ok
 
