@@ -538,6 +538,20 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01"'
 
+  - files: [test/test-data/bad-policy-duplicate-enforcement-method-id.yaml]
+    definition: '#Policy'
+    description: 'duplicate enforcement method id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueEnforcementMethodIds."EM-GATE-01"'
+
+  - files: [test/test-data/bad-policy-duplicate-evaluation-method-id.yaml]
+    definition: '#Policy'
+    description: 'duplicate evaluation method id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueEvaluationMethodIds."EV-AUTO-01"'
+
   - files: [test/test-data/bad-policy-duplicate-mitigated-risk-id.yaml]
     definition: '#Policy'
     description: 'duplicate mitigated risk id'
@@ -621,6 +635,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("employee-separation")'
+
+  - files: [test/test-data/bad-policy-shared-adherence-method-id.yaml]
+    definition: '#Policy'
+    description: 'evaluation and enforcement methods share an id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAdherenceMethodIds."EV-AUTO-01"'
 
   - files: [test/test-data/bad-policy-unknown-role.yaml]
     definition: '#Policy'
