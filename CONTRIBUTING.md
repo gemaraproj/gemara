@@ -17,6 +17,16 @@ PRs MUST meet the following criteria:
 * DCO signoff (via `git commit -s` -- [OSPS-LE-01](https://baseline.openssf.org/#osps-le-01))
 * All checks must pass ([OSPS-QA-04](https://baseline.openssf.org/#osps-qa-04))
 
+## Prerequisites
+
+To run the local validation, test, and compatibility checks defined in the `Makefile` from a working Git checkout, install and configure:
+
+* **Git (`git`)** — required (along with a `.git` working tree) for `make tidycheck` to detect uncommitted changes in `cue.mod`
+* **CUE (`cue`)** — required for `make tidy`, `make tidycheck`, `make cuefmtcheck`, `make lintcue`, and `make lintinsights`
+* **Go (`go`)** — required for `make test`, `make genopenapi`, and `make breaking-check`
+* **GitHub CLI (`gh`)** — required for `make breaking-check` to query releases and download the baseline `openapi.yaml` asset (authenticate via `gh auth login` or set `GH_TOKEN` / `GITHUB_TOKEN`)
+* **GNU Make (`make`)** and **`curl`** — required to execute `Makefile` targets (on Windows, Git for Windows is detected automatically when `sh.exe` is not on `PATH`; MSYS2 requires `sh.exe` on `PATH`)
+
 ### Useful make tasks when making schema changes
 
 Make sure to update `schema-nav.yml` in the [website repository](https://github.com/gemaraproj/website) after adding, renaming, or removing a schema definition in a `.cue` file.
