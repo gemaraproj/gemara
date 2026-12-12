@@ -955,6 +955,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-audit-log-recommendations.yaml]
+    definition: '#AuditLog'
+    description: 'audit log result with multiple recommendations without ids and distinct ids'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-audit-log-retention.yaml]
     definition: '#AuditLog'
     description: 'audit log evidence with resolved conflicting retention obligations'
