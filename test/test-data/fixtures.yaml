@@ -349,6 +349,13 @@ fixtures:
       expect: invalid
       cue-error: '"assessment-logs".0.start: incomplete value'
 
+  - files: [test/test-data/bad-guidance-applicability-without-applicability-groups.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guideline with applicability when metadata.applicability-groups is omitted'
+    schema:
+      expect: invalid
+      cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
+
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline with dangling see-also reference'
@@ -782,6 +789,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'threats.0.description: incomplete value string'
+
+  - files: [test/test-data/bad-vector-applicability-without-applicability-groups.yaml]
+    definition: '#VectorCatalog'
+    description: 'vector with applicability when metadata.applicability-groups is omitted'
+    schema:
+      expect: invalid
+      cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
 
   - files: [test/test-data/bad-vector-duplicate-id.yaml]
     definition: '#VectorCatalog'
