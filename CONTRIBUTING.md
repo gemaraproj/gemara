@@ -91,6 +91,14 @@ the value of). Generation fails if an outermost `if` or `for` has no such commen
 inside one is covered by that comment and isn't listed on its own, so when you add a nested rule,
 extend the outer comment to describe it.
 
+`make breaking-check` compares these lists. A rule added to a stable schema, or a rule whose text
+changed, is reported as `x-rule-added`, because it can reject documents the baseline accepted. An
+intended one is allowlisted like any other check, for example `x-rule-added ControlCatalog`.
+Rewording a rule, or editing the comment above a field reference (which is also that field's
+description), is reported the same way even when no document newly fails. Allowlist those too. A
+baseline with no `x-rules` at all, such as v1.6.0, predates the projection: the comparison is
+skipped and `breaking-check` prints a note saying so.
+
 A field whose value refers to another regular field of the same definition, such as
 `requirement: "reference-id": (control."reference-id")`, ties the two values together, which
 OpenAPI can't express: the reference is projected as the other field's type only. It is listed
