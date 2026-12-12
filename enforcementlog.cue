@@ -37,7 +37,7 @@ package gemara
 	// start is the timestamp when the enforcement action began
 	start: #Datetime
 
-	// end is the timestamp when the enforcement action concluded
+	// end is the timestamp when the enforcement action concluded; it must not be earlier than start
 	end?: #Datetime
 
 	// steps references the code paths or addresses that carried out this enforcement action
@@ -45,6 +45,15 @@ package gemara
 
 	// justification links the action to its assessment findings and any applicable exceptions
 	justification: #Justification @go(Justification)
+
+	// when an enforcement action records both start and end, end must not be earlier than start. Both are compared exactly as the instants they name, so the offset or the number of fractional-second digits written on either side does not change the order
+	if start != _|_ if end != _|_ {
+		let s = _instant & {in: start}
+		let e = _instant & {in: end}
+		if s.valid if e.valid if e.seconds < s.seconds || (e.seconds == s.seconds && e.fraction < s.fraction) {
+			_endNotBeforeStart: error("end \(end) is earlier than start \(start)")
+		}
+	}
 }
 
 // EnforcementStep is a reference to the code that performed an enforcement action
