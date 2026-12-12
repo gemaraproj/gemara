@@ -539,6 +539,9 @@ components:
       - group ids must be unique
       - when extends is set, metadata.mapping-references is required
       - when imports are listed, metadata.mapping-references is required
+      - each extends entry must name an artifact alias declared in metadata.mapping-references
+      - each import must name an artifact alias declared in metadata.mapping-references; its entries are entry ids, not aliases
+      - the artifact aliases declared in metadata.mapping-references
       x-status: stable
     CatalogImport:
       description: CatalogImport defines how to import control catalogs with optional exclusions and constraints.

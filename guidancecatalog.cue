@@ -13,6 +13,9 @@ import "list"
 	#Catalog
 	metadata: type: "GuidanceCatalog"
 
+	// the artifact aliases declared in metadata.mapping-references, computed by #Catalog
+	_declaredReferenceIDs: _
+
 	// type categorizes this document based on the intent of its contents
 	type: #GuidanceType @go(GuidanceType)
 
@@ -47,6 +50,23 @@ import "list"
 				for j, a in g.applicability {
 					_applicabilityValidation: "\(i)-\(j)": _validApplicabilityIds & list.Contains(a)
 				}
+			}
+		}
+
+		// each principle and vector mapping, and each redirect, must name an artifact alias declared in metadata.mapping-references
+		for i, g in guidelines {
+			if g.principles != _|_ {
+				for j, m in g.principles {
+					_mappingAliasDeclared: "guidelines[\(i)].principles[\(j)].reference-id \(m."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[m."reference-id"]
+				}
+			}
+			if g.vectors != _|_ {
+				for j, m in g.vectors {
+					_mappingAliasDeclared: "guidelines[\(i)].vectors[\(j)].reference-id \(m."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[m."reference-id"]
+				}
+			}
+			if g.redirect != _|_ {
+				_mappingAliasDeclared: "guidelines[\(i)].redirect.reference-id \(g.redirect."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[g.redirect."reference-id"]
 			}
 		}
 	}

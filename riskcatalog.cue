@@ -15,6 +15,9 @@ import "list"
 	#Catalog
 	metadata: type: "RiskCatalog"
 
+	// the artifact aliases declared in metadata.mapping-references, computed by #Catalog
+	_declaredReferenceIDs: _
+
 	// groups narrows the base groups to risk categories with appetite and severity boundaries
 	groups?: [#RiskCategory, ...#RiskCategory]
 
@@ -36,6 +39,13 @@ import "list"
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, r in risks {
 			_groupValidation: "\(i)": _validGroupIds & list.Contains(r.group)
+		}
+
+		// each threat mapping must name an artifact alias declared in metadata.mapping-references
+		for i, r in risks if r.threats != _|_ {
+			for j, m in r.threats {
+				_mappingAliasDeclared: "risks[\(i)].threats[\(j)].reference-id \(m."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[m."reference-id"]
+			}
 		}
 
 		for i, r in risks if r.owner != _|_ {
