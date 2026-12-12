@@ -6,6 +6,22 @@ The project welcomes your contributions whether they be:
 * making a code contribution ([create a fork](https://github.com/gemaraproj/gemara/fork))
 * updating our [docs](https://github.com/gemaraproj/gemara/blob/main/README.md)
 
+## Prerequisites
+
+Before running local validation checks (`make test`, `make cuefmtcheck`, `make lintcue`, `make breaking-check`), install the required CLI tools:
+
+- **Go**: Required to run unit and projection tests (`make test`). See [go.dev/doc/install](https://go.dev/doc/install).
+- **CUE CLI**: Required for schema formatting and validation (`cue fmt`, `make cuefmtcheck`, `make lintcue`). See [cuelang.org/docs/introduction/installation](https://cuelang.org/docs/introduction/installation/).
+- **GNU Make**: Required to execute repository automation targets.
+- **oasdiff** *(optional)*: Required only when running `make breaking-check` locally. See [github.com/oasdiff/oasdiff](https://github.com/oasdiff/oasdiff).
+
+### Windows Setup Note
+
+Repository validation checks expect Unix (`LF`) line endings. On Windows, configure Git to preserve `LF` line endings before cloning or running `make` targets (see [#721](https://github.com/gemaraproj/gemara/issues/721)):
+
+```bash
+git config --global core.autocrlf false
+
 ## PR guidelines
 
 All changes to the repository should be made via PR ([OSPS-AC-03](https://baseline.openssf.org/#osps-ac-03)).
