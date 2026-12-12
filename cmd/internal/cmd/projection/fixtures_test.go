@@ -27,6 +27,7 @@ var repoFixtures = []struct {
 	{"test/test-data/good-ccc.json", "ControlCatalog"},
 	{"test/test-data/good-osps.yml", "ControlCatalog"},
 	{"test/test-data/good-lifecycle.yaml", "ControlCatalog"},
+	{"test/test-data/good-control-catalog-shared-assessment-requirement-id.yaml", "ControlCatalog"},
 	{"test/test-data/nested-good-ccc.yaml", "ControlCatalog"},
 	{"test/test-data/nested-empty.yaml", "ControlCatalog"},
 	{"test/test-data/good-aigf.yaml", "GuidanceCatalog"},

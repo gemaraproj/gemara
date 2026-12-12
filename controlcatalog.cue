@@ -51,7 +51,7 @@ import "list"
 	group: string @go(Group)
 
 	// assessment-requirements is a list of requirements that must be verified to confirm the control objective has been met
-	"assessment-requirements": [#AssessmentRequirement, ...#AssessmentRequirement] @go(AssessmentRequirements)
+	AR="assessment-requirements": [#AssessmentRequirement, ...#AssessmentRequirement] @go(AssessmentRequirements)
 
 	// guidelines documents relationships between this control and Layer 1 guideline artifacts
 	guidelines?: [#MultiEntryMapping, ...#MultiEntryMapping] @go(Guidelines)
@@ -67,6 +67,9 @@ import "list"
 
 	// remarks is prose recording context or reasoning for content maintainers; it is not intended to be presented to consumers
 	remarks?: string
+
+	// assessment requirement ids must be unique within a control
+	_uniqueAssessmentRequirementIds: {for i, ar in AR {(ar.id): i}}
 }
 
 // AssessmentRequirement describes a tightly scoped, verifiable condition that must be satisfied and confirmed by an evaluator
