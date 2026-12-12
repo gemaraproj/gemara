@@ -912,6 +912,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/fragments/good-evidence-zero-size.yaml]
+    definition: '#_EvidenceStrict'
+    description: 'empty evidence artifact has a size of zero bytes'
+    schema:
+      expect: ok
+
   - files: [test/test-data/fragments/good-lexicon-reference-url-urn.yaml]
     definition: '#LexiconReference'
     description: 'lexicon reference url with a scheme other than http, https or file'
