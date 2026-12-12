@@ -33,7 +33,7 @@ import "time"
 	type: #ArtifactType
 
 	// gemara-version declares which version of the Gemara specification this artifact conforms to
-	"gemara-version": =~"^v?\\d+\\.\\d+\\.\\d+$" @go(GemaraVersion) @yaml("gemara-version")
+	"gemara-version": =~"^v?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$" @go(GemaraVersion) @yaml("gemara-version")
 
 	// version is the version identifier of this artifact
 	version?: string
