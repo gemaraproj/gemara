@@ -89,6 +89,13 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("auditor")'
 
+  - files: [test/test-data/bad-audit-log-retention-conflicting-effective.yaml]
+    definition: '#AuditLog'
+    description: 'same retention obligation listed twice on one evidence item with different effective instants'
+    schema:
+      expect: invalid
+      cue-error: 'conflicting values'
+
   - files: [test/test-data/bad-audit-log-retention-empty.yaml]
     definition: '#AuditLog'
     description: 'retention block with no obligations'

@@ -1968,6 +1968,8 @@ components:
       required:
       - obligations
       type: object
+      x-rules:
+      - "one obligation resolves to one instant per evidence item: listing the same reference-id and entry-id twice is allowed only with the same effective value"
       x-status: stable
     RetentionAnchor:
       description: |-

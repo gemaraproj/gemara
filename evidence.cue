@@ -144,6 +144,10 @@ package gemara
 	// obligations records each retention rule that applies to this evidence and
 	// the instant it resolves to
 	obligations: [#RetentionObligationRef, ...#RetentionObligationRef]
+
+	// one obligation resolves to one instant per evidence item: listing the same
+	// reference-id and entry-id twice is allowed only with the same effective value
+	_oneEffectivePerObligation: {for o in obligations {"\(o.obligation."reference-id")/\(o.obligation."entry-id")": o.effective}}
 }
 
 // RetentionObligationRef ties a resolved instant to the obligation that produced it.
