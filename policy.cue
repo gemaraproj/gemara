@@ -98,12 +98,12 @@ import "list"
 
 	// when mitigated risks are listed, each mitigated risk id must be unique
 	if mitigated != _|_ {
-		_uniqueMitigatedRiskIds: {for i, m in mitigated {(m.id): i}}
+		_uniqueMitigatedRiskIds: {for i, m in mitigated {(m.id): "mitigated[\(i)]"}}
 	}
 
 	// when accepted risks are listed, each accepted risk id must be unique, and when target-id is set, it must match an entry in risks.mitigated
 	if accepted != _|_ {
-		_uniqueAcceptedRiskIds: {for i, a in accepted {(a.id): i}}
+		_uniqueAcceptedRiskIds: {for i, a in accepted {(a.id): "accepted[\(i)]"}}
 
 		let _validMitigatedIds = [if mitigated != _|_ for m in mitigated {m.id}]
 		for i, a in accepted {
@@ -160,12 +160,12 @@ import "list"
 	// retention anchor ids must be unique, and none may redeclare collected-at
 	if RA != _|_ {
 		// collected-at is pre-seeded so that a declaration shadowing it collides like a duplicate id
-		_uniqueRetentionAnchorIds: {(#CollectedAtAnchor): -1, for i, a in RA {(a.id): i}}
+		_uniqueRetentionAnchorIds: {(#CollectedAtAnchor): #CollectedAtAnchor, for i, a in RA {(a.id): "retention-anchors[\(i)]"}}
 	}
 
 	// retention obligation ids must be unique, each obligation's anchor must be collected-at or a declared retention anchor, and an obligation measured from collected-at must state a duration
 	if RO != _|_ {
-		_uniqueRetentionObligationIds: {for i, o in RO {(o.id): i}}
+		_uniqueRetentionObligationIds: {for i, o in RO {(o.id): "retention-obligations[\(i)]"}}
 
 		let _declaredAnchors = [if RA != _|_ for a in RA {a.id}]
 		let _validAnchorIds = list.Concat([[#CollectedAtAnchor], _declaredAnchors])
