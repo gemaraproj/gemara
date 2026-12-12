@@ -28,7 +28,7 @@ import "list"
 	// exemptions provides information about situations where this guidance is not applicable
 	exemptions?: [#Exemption, ...#Exemption] @go(Exemptions)
 
-	// when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups
+	// when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups, and each guideline's principle and vector mappings must name artifact aliases declared in metadata.mapping-references
 	if guidelines != _|_ {
 		_uniqueGuidelineIds: {for i, g in guidelines {(g.id): "guidelines[\(i)]"}}
 		groups: [#Group, ...#Group]
@@ -53,7 +53,7 @@ import "list"
 			}
 		}
 
-		// each principle and vector mapping, and each redirect, must name an artifact alias declared in metadata.mapping-references
+		// each principle and vector mapping must name an artifact alias declared in metadata.mapping-references
 		for i, g in guidelines {
 			if g.principles != _|_ {
 				for j, m in g.principles {
@@ -65,9 +65,13 @@ import "list"
 					_mappingAliasDeclared: "guidelines[\(i)].vectors[\(j)].reference-id \(m."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[m."reference-id"]
 				}
 			}
-			if g.redirect != _|_ {
-				_mappingAliasDeclared: "guidelines[\(i)].redirect.reference-id \(g.redirect."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[g.redirect."reference-id"]
-			}
+		}
+	}
+
+	// each exemption redirect must name an artifact alias declared in metadata.mapping-references; its entries are entry ids, not aliases
+	if exemptions != _|_ {
+		for i, e in exemptions if e.redirect != _|_ {
+			_mappingAliasDeclared: "exemptions[\(i)].redirect.reference-id \(e.redirect."reference-id") is not declared in metadata.mapping-references": true & _declaredReferenceIDs[e.redirect."reference-id"]
 		}
 	}
 }
