@@ -149,6 +149,7 @@ components:
           type: array
       type: object
       x-rules:
+      - assessment-plan ids must be unique within adherence
       - retention anchor ids must be unique, and none may redeclare collected-at
       - retention obligation ids must be unique, each obligation's anchor must be collected-at or a declared retention anchor, and an obligation measured from collected-at must state a duration
       x-status: experimental

@@ -146,7 +146,11 @@ import "list"
 // Adherence defines evaluation methods, assessment plans, enforcement methods, retention obligations, and non-compliance notifications.
 #Adherence: {
 	"evaluation-methods"?: [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}] @go(EvaluationMethods)
-	"assessment-plans"?: [#AssessmentPlan, ...#AssessmentPlan] @go(AssessmentPlans)
+	AP="assessment-plans"?: [#AssessmentPlan, ...#AssessmentPlan] @go(AssessmentPlans)
+	// assessment-plan ids must be unique within adherence
+	if AP != _|_ {
+			_uniqueAssessmentPlanIds: {for i, ap in AP {(ap.id): "assessment-plans[\(i)]"}}
+		}
 	"enforcement-methods"?: [#AcceptedMethod & {type: #EnforcementMethodType}, ...#AcceptedMethod & {type: #EnforcementMethodType}] @go(EnforcementMethods)
 
 	// retention-anchors declares the events, other than collected-at, from which retention obligations measure their duration
