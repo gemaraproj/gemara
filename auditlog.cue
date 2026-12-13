@@ -153,7 +153,7 @@ import "list"
 
 	// recommendation ids, when set, must be unique within a result
 	if recommendations != _|_ {
-		_uniqueRecommendationIds: {for i, r in recommendations if r.id != _|_ {(r.id): i}}
+		_uniqueRecommendationIds: {for i, r in recommendations if r.id != _|_ {(r.id): "recommendations[\(i)]"}}
 	}
 }
 

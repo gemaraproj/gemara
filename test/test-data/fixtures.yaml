@@ -25,7 +25,7 @@ fixtures:
     description: 'audit log with duplicate recommendation id in one result'
     schema:
       expect: invalid
-      cue-error: '_uniqueRecommendationIds."REC-01"'
+      cue-error: '_uniqueRecommendationIds."REC-01": conflicting values "recommendations[1]" and "recommendations[0]"'
 
   - files: [test/test-data/bad-audit-log-duplicate-result-id.yaml]
     definition: '#AuditLog'
