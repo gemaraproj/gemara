@@ -57,6 +57,10 @@ var repoFixtures = []struct {
 	{"test/test-data/good-audit-log-coordinate-and-entry-id.yaml", "AuditLog"},
 	{"test/test-data/good-audit-log-retention.yaml", "AuditLog"},
 	{"examples/ai-agent/ai-agent-capability-catalog.yaml", "CapabilityCatalog"},
+	{"test/test-data/fragments/good-digest-blake3.yaml", "Digest"},
+	{"test/test-data/fragments/good-digest-misspelt-algorithm.yaml", "Digest"},
+	{"test/test-data/fragments/good-digest-sha512.yaml", "Digest"},
+	{"test/test-data/fragments/good-digest-unknown-algorithm.yaml", "Digest"},
 	{"examples/ai-agent/atr-categories-to-capabilities-mapping.yaml", "MappingDocument"},
 }
 

@@ -24,7 +24,7 @@ package gemara
 
 	// group ids must be unique
 	if groups != _|_ {
-		_uniqueGroupIds: {for i, g in groups {(g.id): i}}
+		_uniqueGroupIds: {for i, g in groups {(g.id): "groups[\(i)]"}}
 	}
 
 	// when extends is set, metadata.mapping-references is required

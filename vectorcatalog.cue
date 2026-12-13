@@ -20,7 +20,7 @@ import "list"
 
 	// when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id, and when metadata.applicability-groups is set, each vector's applicability must name declared applicability groups
 	if vectors != _|_ {
-		_uniqueVectorIds: {for i, v in vectors {(v.id): i}}
+		_uniqueVectorIds: {for i, v in vectors {(v.id): "vectors[\(i)]"}}
 		groups: [#Group, ...#Group]
 		let _validGroupIds = [for g in groups {g.id}]
 

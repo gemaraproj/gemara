@@ -19,7 +19,7 @@ package gemara
 	terms: [#LexiconTerm, ...#LexiconTerm] @go(Terms)
 
 	// term ids must be unique
-	_uniqueTermIds: {for i, t in terms {(t.id): i}}
+	_uniqueTermIds: {for i, t in terms {(t.id): "terms[\(i)]"}}
 }
 
 // LexiconTerm is a single definition within a lexicon
@@ -45,6 +45,7 @@ package gemara
 	// citation identifies the source material in prose
 	citation: string
 
-	// url points to supporting material when available
-	url?: =~"^(https?|file)://[^\\s]+$"
+	// url points to supporting material when available. Any URI scheme is
+	// accepted, as for every other URL field in the schema.
+	url?: #URL @go(Url,type=string)
 }
