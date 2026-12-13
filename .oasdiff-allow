@@ -6,3 +6,9 @@ request-property-type-changed RACI
 response-optional-property-removed RACI
 response-property-type-changed RACI
 response-required-property-removed RACI
+
+# #563: Entity.id and Entity.name must contain at least one character that is
+# not whitespace, so an empty or blank id or name no longer validates. Such a
+# value never identified anything, and OSCAL rejects it too (go-gemara#156).
+# Drop this entry once a v1 release carries the pattern.
+request-property-pattern-added Entity
