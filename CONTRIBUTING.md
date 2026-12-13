@@ -164,9 +164,9 @@ The release workflow will automatically:
 
 ### Release Assets and Downstream Notification
 
-Each release generates and publishes canonical schema assets:
-- `openapi.yaml`: OpenAPI 3.0.3 specification for API documentation and web reference generation.
-- `gemara-v1.schema.json`: Canonical Draft 2020-12 JSON Schema for downstream language SDKs (e.g. `gemara-python`) and validators.
+Each release generates and publishes schema projections from the CUE source of truth:
+- `openapi.yaml`: OpenAPI 3.0.3 projection for API documentation and web reference generation.
+- `gemara-v1.schema.json`: Draft 2020-12 JSON Schema projection for downstream language SDKs (e.g. `gemara-python`) and structural validation; `cue vet` remains the full check for cross-field, uniqueness, and reference rules that JSON Schema cannot express.
 
 #### Downstream Repository Dispatch Contract
 

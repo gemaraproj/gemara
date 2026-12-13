@@ -97,10 +97,13 @@ func excludedValues(e ast.Expr) (string, []string, bool) {
 
 // extractHelperRules parses CUE source files in schemaDir to dynamically extract
 // the condition values from hidden helper definitions (#_AssessmentLogStrict, #_MappingStrict).
-func (g *Generator) extractHelperRules(absDir string) (unexecuted []string, noMatch []string) {
+func (g *Generator) extractHelperRules(absDir string) (unexecuted []string, noMatch []string, err error) {
 	insts := load.Instances([]string{"."}, &load.Config{Dir: absDir})
-	if len(insts) == 0 || insts[0].Err != nil {
-		return []string{"Not Run", "Unknown", "Not Applicable"}, []string{"no-match"}
+	if len(insts) == 0 {
+		return nil, nil, fmt.Errorf("loading CUE package in %s: no instances found", absDir)
+	}
+	if insts[0].Err != nil {
+		return nil, nil, fmt.Errorf("loading CUE package in %s: %w", absDir, insts[0].Err)
 	}
 
 	for _, f := range insts[0].Files {
@@ -145,12 +148,12 @@ func (g *Generator) extractHelperRules(absDir string) (unexecuted []string, noMa
 	}
 
 	if len(unexecuted) == 0 {
-		unexecuted = []string{"Not Run", "Unknown", "Not Applicable"}
+		return nil, nil, fmt.Errorf("extracting #_AssessmentLogStrict result guard in %s: not found", absDir)
 	}
 	if len(noMatch) == 0 {
-		noMatch = []string{"no-match"}
+		return nil, nil, fmt.Errorf("extracting #_MappingStrict relationship guard in %s: not found", absDir)
 	}
-	return unexecuted, noMatch
+	return unexecuted, noMatch, nil
 }
 
 // applyHelperRules layers the strict validation rules from hidden helper definitions
@@ -158,7 +161,10 @@ func (g *Generator) extractHelperRules(absDir string) (unexecuted []string, noMa
 // base definitions (AssessmentLog, Evidence, Mapping). This ensures JSON Schema validation
 // stays aligned with CUE and OpenAPI (ref: #537).
 func (g *Generator) applyHelperRules(defs map[string]*Schema, absDir string) error {
-	unexecuted, noMatch := g.extractHelperRules(absDir)
+	unexecuted, noMatch, err := g.extractHelperRules(absDir)
+	if err != nil {
+		return err
+	}
 
 	rules := []struct {
 		def  string

@@ -39,6 +39,7 @@ type Schema struct {
 	MinItems             *int               `json:"minItems,omitempty"`
 	MinLength            *int               `json:"minLength,omitempty"`
 	Minimum              *json.Number       `json:"minimum,omitempty"`
+	Not                  *Schema            `json:"not,omitempty"`
 	Pattern              string             `json:"pattern,omitempty"`
 	PrefixItems          []*Schema          `json:"prefixItems,omitempty"`
 	Properties           map[string]*Schema `json:"properties,omitempty"`
@@ -80,7 +81,11 @@ func (s *Schema) MarshalJSON() ([]byte, error) {
 }
 
 // RefName returns the $defs name a local $ref points at, or "" if there is none.
+// It is safe on a nil receiver.
 func (s *Schema) RefName() string {
+	if s == nil {
+		return ""
+	}
 	name, ok := strings.CutPrefix(s.Ref, defsPrefix)
 	if !ok {
 		return ""
@@ -89,12 +94,16 @@ func (s *Schema) RefName() string {
 }
 
 // isBareRef reports whether s is only a $ref with no other keywords.
+// It is safe on a nil receiver.
 func (s *Schema) isBareRef() bool {
-	return s.Ref != "" && reflect.DeepEqual(*s, Schema{Ref: s.Ref})
+	return s != nil && s.Ref != "" && reflect.DeepEqual(*s, Schema{Ref: s.Ref})
 }
 
 // children returns every direct subschema of s.
 func (s *Schema) children() []*Schema {
+	if s == nil {
+		return nil
+	}
 	var out []*Schema
 	for _, k := range sortedKeys(s.Defs) {
 		out = append(out, s.Defs[k])
@@ -104,6 +113,9 @@ func (s *Schema) children() []*Schema {
 	}
 	if s.Items != nil {
 		out = append(out, s.Items)
+	}
+	if s.Not != nil {
+		out = append(out, s.Not)
 	}
 	out = append(out, s.PrefixItems...)
 	out = append(out, s.AllOf...)
@@ -122,6 +134,9 @@ func (s *Schema) prop(name string) *Schema {
 
 // replaceChildren replaces every direct subschema c of s with fn(c).
 func (s *Schema) replaceChildren(fn func(*Schema) *Schema) {
+	if s == nil {
+		return
+	}
 	for k, c := range s.Defs {
 		s.Defs[k] = fn(c)
 	}
@@ -130,6 +145,9 @@ func (s *Schema) replaceChildren(fn func(*Schema) *Schema) {
 	}
 	if s.Items != nil {
 		s.Items = fn(s.Items)
+	}
+	if s.Not != nil {
+		s.Not = fn(s.Not)
 	}
 	for _, list := range [][]*Schema{s.PrefixItems, s.AllOf, s.AnyOf} {
 		for i, c := range list {
