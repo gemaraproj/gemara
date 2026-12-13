@@ -77,7 +77,7 @@ import "list"
 	// text is the body of the requirement, typically written as a MUST condition
 	text: string
 
-	// applicability is a list of strings describing the situations where this text functions as a requirement for its parent control
+	// applicability lists IDs declared in metadata.applicability-groups where this requirement applies
 	applicability: [string, ...string]
 
 	// recommendation provides readers with non-binding suggestions to aid in evaluation or enforcement of the requirement

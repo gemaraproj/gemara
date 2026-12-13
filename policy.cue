@@ -49,13 +49,13 @@ import "list"
 	}
 }
 
-// Scope defines what is included and excluded from policy applicability.
+// Scope defines the policy's inclusion and exclusion criteria using dimensions of implementation context.
 #Scope: {
 	in:   #Dimensions
 	out?: #Dimensions
 }
 
-// Dimensions specify the applicability criteria for a policy
+// Dimensions specify implementation-context values for policy scope.
 #Dimensions: {
 	// technologies is an optional list of technology categories or services
 	technologies?: [string, ...string]
@@ -65,6 +65,7 @@ import "list"
 	sensitivity?: [string, ...string]
 	// users is an optional list of user roles
 	users?: [string, ...string]
+	// groups is an optional list of organization-defined scope groups
 	groups?: [string, ...string]
 }
 
@@ -186,6 +187,7 @@ import "list"
 // AssessmentPlan defines how a specific assessment requirement is evaluated.
 #AssessmentPlan: {
 	id:               string
+	// requirement-id identifies an assessment requirement in an imported control catalog
 	"requirement-id": string @go(RequirementId)
 	frequency:        string
 	"evaluation-methods": [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}] @go(EvaluationMethods)
@@ -218,7 +220,9 @@ import "list"
 
 // GuidanceImport defines how to import guidance documents with optional exclusions and constraints.
 #GuidanceImport: {
+	// reference-id identifies the imported guidance artifact in metadata.mapping-references
 	"reference-id": string @go(ReferenceId)
+	// exclusions lists guidance entry IDs from the imported catalog that this policy leaves out
 	exclusions?: [string, ...string]
 	// Constraints allow policy authors to define ad hoc minimum requirements (e.g., "review at least annually").
 	constraints?: [#Constraint, ...#Constraint]
@@ -226,6 +230,7 @@ import "list"
 
 // CatalogImport defines how to import control catalogs with optional exclusions and constraints.
 #CatalogImport: {
+	// reference-id identifies the imported control catalog in metadata.mapping-references
 	"reference-id": string @go(ReferenceId)
 	// exclusions lists the control and assessment requirement IDs from the imported catalog that this policy leaves out
 	exclusions?: [string, ...string]
