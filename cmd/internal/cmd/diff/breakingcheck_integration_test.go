@@ -78,13 +78,30 @@ func TestBreakingCheckIntegration(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("expected exit code 1 for a narrowed enum, got %d", code)
 	}
+
+	// Set a maximum on a stable integer property (Issue #661: EvaluationLog's
+	// steps-executed). Tightening a numeric limit on a stable schema must fail
+	// the gate unless explicitly allowlisted.
+	boundedYaml := filepath.Join(tmp, "bounded.yaml")
+	boundedSchema, err := setFirstUnboundedIntMax(baseYaml, boundedYaml)
+	if err != nil {
+		t.Fatalf("setFirstUnboundedIntMax: %v", err)
+	}
+	t.Logf("set maximum on %s", boundedSchema)
+
+	code, err = runBreakingCheck(breakingCheckOpts{basePath: baseYaml, candidatePath: boundedYaml})
+	if err != nil {
+		t.Fatalf("runBreakingCheck (bounded): %v", err)
+	}
+	if code != 1 {
+		t.Fatalf("expected exit code 1 for newly set maximum on %s, got %d", boundedSchema, code)
+	}
 }
 
-// dropOneRequired reads the OpenAPI document at src, removes the first entry from
-// the first component schema that declares a non-empty required list, writes the
-// result to dst, and returns the name of the mutated schema. It fails if no such
-// schema exists, so the test cannot silently pass on an empty diff.
-func dropOneRequired(src, dst string) (string, error) {
+// mutateFirstStableSchema loads the OpenAPI document at src, iterates stable
+// component schemas in sorted order until mutate returns true, writes the
+// updated document to dst, and returns the matched schema name.
+func mutateFirstStableSchema(src, dst, notFoundMsg string, mutate func(schema map[string]interface{}) bool) (string, error) {
 	data, err := os.ReadFile(src)
 	if err != nil {
 		return "", fmt.Errorf("reading %q: %w", src, err)
@@ -120,11 +137,9 @@ func dropOneRequired(src, dst string) (string, error) {
 		if status, _ := schema["x-status"].(string); status == "experimental" {
 			continue
 		}
-		required, ok := schema["required"].([]interface{})
-		if !ok || len(required) == 0 {
+		if !mutate(schema) {
 			continue
 		}
-		schema["required"] = required[1:]
 		out, err := yaml.Marshal(doc)
 		if err != nil {
 			return "", fmt.Errorf("marshaling mutated doc: %w", err)
@@ -134,7 +149,22 @@ func dropOneRequired(src, dst string) (string, error) {
 		}
 		return name, nil
 	}
-	return "", fmt.Errorf("no stable schema with a non-empty required list found in %q", src)
+	return "", fmt.Errorf("%s in %q", notFoundMsg, src)
+}
+
+// dropOneRequired reads the OpenAPI document at src, removes the first entry from
+// the first component schema that declares a non-empty required list, writes the
+// result to dst, and returns the name of the mutated schema. It fails if no such
+// schema exists, so the test cannot silently pass on an empty diff.
+func dropOneRequired(src, dst string) (string, error) {
+	return mutateFirstStableSchema(src, dst, "no stable schema with a non-empty required list found", func(schema map[string]interface{}) bool {
+		required, ok := schema["required"].([]interface{})
+		if !ok || len(required) == 0 {
+			return false
+		}
+		schema["required"] = required[1:]
+		return true
+	})
 }
 
 // dropOneEnumValue reads the OpenAPI document at src, removes the first member
@@ -144,51 +174,44 @@ func dropOneRequired(src, dst string) (string, error) {
 // fails if no such schema exists, so the test cannot silently pass on an empty
 // diff — which is exactly what happens if the converter stops emitting enums.
 func dropOneEnumValue(src, dst string) (string, error) {
-	data, err := os.ReadFile(src)
-	if err != nil {
-		return "", fmt.Errorf("reading %q: %w", src, err)
-	}
-	var doc map[string]interface{}
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		return "", fmt.Errorf("unmarshaling %q: %w", src, err)
-	}
-
-	components, ok := doc["components"].(map[string]interface{})
-	if !ok {
-		return "", fmt.Errorf("no components map in %q", src)
-	}
-	schemas, ok := components["schemas"].(map[string]interface{})
-	if !ok {
-		return "", fmt.Errorf("no components.schemas map in %q", src)
-	}
-
-	names := make([]string, 0, len(schemas))
-	for name := range schemas {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	for _, name := range names {
-		schema, ok := schemas[name].(map[string]interface{})
-		if !ok {
-			continue
-		}
-		if status, _ := schema["x-status"].(string); status == "experimental" {
-			continue
-		}
+	return mutateFirstStableSchema(src, dst, "no stable schema with a non-empty enum found", func(schema map[string]interface{}) bool {
 		enum, ok := schema["enum"].([]interface{})
 		if !ok || len(enum) == 0 {
-			continue
+			return false
 		}
 		schema["enum"] = enum[1:]
-		out, err := yaml.Marshal(doc)
-		if err != nil {
-			return "", fmt.Errorf("marshaling mutated doc: %w", err)
+		return true
+	})
+}
+
+// setFirstUnboundedIntMax adds maximum: 1 to the first stable numeric property
+// that has no existing maximum, exercising newly added numeric-limit detection.
+func setFirstUnboundedIntMax(src, dst string) (string, error) {
+	return mutateFirstStableSchema(src, dst, "no stable schema with an unbounded numeric property found", func(schema map[string]interface{}) bool {
+		props, ok := schema["properties"].(map[string]interface{})
+		if !ok {
+			return false
 		}
-		if err := os.WriteFile(dst, out, 0644); err != nil {
-			return "", fmt.Errorf("writing %q: %w", dst, err)
+		propNames := make([]string, 0, len(props))
+		for pName := range props {
+			propNames = append(propNames, pName)
 		}
-		return name, nil
-	}
-	return "", fmt.Errorf("no stable schema with a non-empty enum found in %q", src)
+		sort.Strings(propNames)
+		for _, pName := range propNames {
+			prop, ok := props[pName].(map[string]interface{})
+			if !ok {
+				continue
+			}
+			typ, _ := prop["type"].(string)
+			if typ != "integer" && typ != "number" {
+				continue
+			}
+			if _, hasMax := prop["maximum"]; hasMax {
+				continue
+			}
+			prop["maximum"] = 1
+			return true
+		}
+		return false
+	})
 }

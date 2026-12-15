@@ -205,3 +205,302 @@ func TestFilterAllowedSchemaScoped(t *testing.T) {
 		t.Fatalf("expected a bare ID to drop nothing, got %+v", got)
 	}
 }
+
+func TestBreakingChangesDetectsNewlySetRequestConstraints(t *testing.T) {
+	writeDoc := func(t *testing.T, name, body string) string {
+		t.Helper()
+		p := filepath.Join(t.TempDir(), name)
+		if err := os.WriteFile(p, []byte(body), 0644); err != nil {
+			t.Fatalf("write %s: %v", name, err)
+		}
+		return p
+	}
+
+	cases := []struct {
+		name   string
+		base   string
+		rev    string
+		wantID string
+	}{
+		{
+			name: "request_property_max_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    EvaluationLog:
+      type: object
+      properties:
+        steps-executed: {type: integer}
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    EvaluationLog:
+      type: object
+      properties:
+        steps-executed: {type: integer, maximum: 1}
+`,
+			wantID: checker.RequestPropertyMaxSetId,
+		},
+		{
+			name: "request_body_max_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    StepCount:
+      type: integer
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    StepCount:
+      type: integer
+      maximum: 1
+`,
+			wantID: checker.RequestBodyMaxSetId,
+		},
+		{
+			name: "request_property_exclusive_max_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Score:
+      type: object
+      properties:
+        value: {type: number}
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Score:
+      type: object
+      properties:
+        value: {type: number, maximum: 100, exclusiveMaximum: true}
+`,
+			wantID: checker.RequestPropertyExclusiveMaxSetId,
+		},
+		{
+			name: "request_body_exclusive_max_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    ScoreValue:
+      type: number
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    ScoreValue:
+      type: number
+      maximum: 100
+      exclusiveMaximum: true
+`,
+			wantID: checker.RequestBodyExclusiveMaxSetId,
+		},
+		{
+			name: "request_property_min_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    EvaluationLog:
+      type: object
+      properties:
+        steps-executed: {type: integer}
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    EvaluationLog:
+      type: object
+      properties:
+        steps-executed: {type: integer, minimum: 1}
+`,
+			wantID: checker.RequestPropertyMinSetId,
+		},
+		{
+			name: "request_body_min_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    StepCount:
+      type: integer
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    StepCount:
+      type: integer
+      minimum: 1
+`,
+			wantID: checker.RequestBodyMinSetId,
+		},
+		{
+			name: "request_property_exclusive_min_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Score:
+      type: object
+      properties:
+        value: {type: number}
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Score:
+      type: object
+      properties:
+        value: {type: number, minimum: 0, exclusiveMinimum: true}
+`,
+			wantID: checker.RequestPropertyExclusiveMinSetId,
+		},
+		{
+			name: "request_body_exclusive_min_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    ScoreValue:
+      type: number
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    ScoreValue:
+      type: number
+      minimum: 0
+      exclusiveMinimum: true
+`,
+			wantID: checker.RequestBodyExclusiveMinSetId,
+		},
+		{
+			name: "request_property_max_length_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Metadata:
+      type: object
+      properties:
+        id: {type: string}
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Metadata:
+      type: object
+      properties:
+        id: {type: string, maxLength: 64}
+`,
+			wantID: checker.RequestPropertyMaxLengthSetId,
+		},
+		{
+			name: "request_body_max_length_set",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Identifier:
+      type: string
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Identifier:
+      type: string
+      maxLength: 64
+`,
+			wantID: checker.RequestBodyMaxLengthSetId,
+		},
+		{
+			name: "request_property_min_items_increased_from_unset",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Control:
+      type: object
+      properties:
+        tags:
+          type: array
+          items: {type: string}
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    Control:
+      type: object
+      properties:
+        tags:
+          type: array
+          minItems: 1
+          items: {type: string}
+`,
+			// kin-openapi defaults unset minItems to 0, so adding minItems: 1 emits
+			// min-items-increased; MinItemsSetId is also promoted in case a loader
+			// produces a nil From value.
+			wantID: checker.RequestPropertyMinItemsIncreasedId,
+		},
+		{
+			name: "request_body_min_items_increased_from_unset",
+			base: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    TagList:
+      type: array
+      items: {type: string}
+`,
+			rev: `openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    TagList:
+      type: array
+      minItems: 1
+      items: {type: string}
+`,
+			wantID: checker.RequestBodyMinItemsIncreasedId,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			basePath := writeDoc(t, "base.yaml", tc.base)
+			revPath := writeDoc(t, "rev.yaml", tc.rev)
+			base, err := loadWrapped(basePath)
+			if err != nil {
+				t.Fatalf("load base: %v", err)
+			}
+			rev, err := loadWrapped(revPath)
+			if err != nil {
+				t.Fatalf("load rev: %v", err)
+			}
+			got, err := breakingChanges(base, rev)
+			if err != nil {
+				t.Fatalf("breakingChanges: %v", err)
+			}
+			if !hasID(got, tc.wantID) {
+				t.Fatalf("expected change ID %q, got %+v", tc.wantID, got)
+			}
+		})
+	}
+}
