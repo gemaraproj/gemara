@@ -117,6 +117,27 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("OSPS")'
 
+  - files: [test/test-data/bad-audit-log-unknown-consulted-role.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with unknown role id in owner.consulted'
+    schema:
+      expect: invalid
+      cue-error: '_auditOwnerValidationCons."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-audit-log-unknown-informed-role.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with unknown role id in owner.informed'
+    schema:
+      expect: invalid
+      cue-error: '_auditOwnerValidationInfo."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-audit-log-unknown-responsible-role.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with unknown role id in owner.responsible'
+    schema:
+      expect: invalid
+      cue-error: '_auditOwnerValidationResp."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+
   - files: [test/test-data/bad-audit-log-unknown-role.yaml]
     definition: '#AuditLog'
     description: 'audit log with unknown role id'
@@ -622,6 +643,27 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("employee-separation")'
 
+  - files: [test/test-data/bad-policy-unknown-consulted-role.yaml]
+    definition: '#Policy'
+    description: 'policy with unknown role id in contacts.consulted'
+    schema:
+      expect: invalid
+      cue-error: '_policyRoleValidationCons."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-policy-unknown-informed-role.yaml]
+    definition: '#Policy'
+    description: 'policy with unknown role id in contacts.informed'
+    schema:
+      expect: invalid
+      cue-error: '_policyRoleValidationInfo."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-policy-unknown-responsible-role.yaml]
+    definition: '#Policy'
+    description: 'policy with unknown role id in contacts.responsible'
+    schema:
+      expect: invalid
+      cue-error: '_policyRoleValidationResp."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
   - files: [test/test-data/bad-policy-unknown-role.yaml]
     definition: '#Policy'
     description: 'policy with unknown role id'
@@ -677,6 +719,27 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("accountable")'
+
+  - files: [test/test-data/bad-risk-catalog-risk-unknown-consulted-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown role id in a risk owner.consulted'
+    schema:
+      expect: invalid
+      cue-error: '_riskOwnerValidationCons."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-risk-catalog-risk-unknown-informed-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown role id in a risk owner.informed'
+    schema:
+      expect: invalid
+      cue-error: '_riskOwnerValidationInfo."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-risk-catalog-risk-unknown-responsible-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown role id in a risk owner.responsible'
+    schema:
+      expect: invalid
+      cue-error: '_riskOwnerValidationResp."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
 
   - files: [test/test-data/bad-risk-catalog-risk-unknown-role.yaml]
     definition: '#RiskCatalog'
