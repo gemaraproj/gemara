@@ -11,7 +11,7 @@ import "list"
 // PrincipleCatalog describes a set of related principles and relevant metadata
 #PrincipleCatalog: {
 	#Catalog
-	metadata: type: "PrincipleCatalog"
+	metadata: type!: "PrincipleCatalog"
 
 	// principles is a list of unique principles defined by this catalog
 	principles?: [#Principle, ...#Principle] @go(Principles)

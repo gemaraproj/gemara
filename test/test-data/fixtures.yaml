@@ -224,6 +224,13 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueGroupIds."GRP-ACCESS": conflicting values "groups[1]" and "groups[0]"'
 
+  - files: [test/test-data/bad-catalog-missing-artifact-type.yaml]
+    definition: '#CapabilityCatalog'
+    description: 'catalog that does not say which artifact type it is'
+    schema:
+      expect: invalid
+      cue-error: 'metadata.type: field is required but not present'
+
   - files: [test/test-data/bad-control-catalog-duplicate-control-id.yaml]
     definition: '#ControlCatalog'
     description: 'control catalog with duplicate control id'
@@ -587,6 +594,27 @@ fixtures:
       expect: invalid
       cue-error: 'scope.technologies: field not allowed'
 
+  - files: [test/test-data/bad-policy-missing-adherence.yaml]
+    definition: '#Policy'
+    description: 'policy with no adherence'
+    schema:
+      expect: invalid
+      cue-error: 'adherence: field is required but not present'
+
+  - files: [test/test-data/bad-policy-missing-imports.yaml]
+    definition: '#Policy'
+    description: 'policy with no imports'
+    schema:
+      expect: invalid
+      cue-error: 'imports: field is required but not present'
+
+  - files: [test/test-data/bad-policy-missing-scope.yaml]
+    definition: '#Policy'
+    description: 'policy with no scope'
+    schema:
+      expect: invalid
+      cue-error: 'scope: field is required but not present'
+
   - files: [test/test-data/bad-policy-owner-without-stakeholders.yaml]
     definition: '#Policy'
     description: 'policy with owner without stakeholders'
@@ -649,6 +677,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("employee-separation")'
+
+  - files: [test/test-data/bad-policy-scope-missing-in.yaml]
+    definition: '#Policy'
+    description: 'policy scope that only says what is out of scope'
+    schema:
+      expect: invalid
+      cue-error: 'scope.in: field is required but not present'
 
   - files: [test/test-data/bad-policy-unknown-consulted-role.yaml]
     definition: '#Policy'

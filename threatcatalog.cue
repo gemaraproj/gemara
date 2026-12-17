@@ -11,7 +11,7 @@ import "list"
 // ThreatCatalog describes a set of topically-associated threats
 #ThreatCatalog: {
 	#Catalog
-	metadata: type: "ThreatCatalog"
+	metadata: type!: "ThreatCatalog"
 
 	// threats is a list of threats defined by this catalog
 	threats?: [#Threat, ...#Threat] @go(Threats)
