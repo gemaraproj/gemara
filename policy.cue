@@ -149,21 +149,11 @@ import "list"
 	"assessment-plans"?: [#AssessmentPlan, ...#AssessmentPlan] @go(AssessmentPlans)
 	ENM="enforcement-methods"?: [#AcceptedMethod & {type: #EnforcementMethodType}, ...#AcceptedMethod & {type: #EnforcementMethodType}] @go(EnforcementMethods)
 
-	// evaluation method ids must be unique
-	if EVM != _|_ {
-		_uniqueEvaluationMethodIds: {for i, m in EVM {(m.id): "evaluation-methods[\(i)]"}}
-	}
-
-	// enforcement method ids must be unique
-	if ENM != _|_ {
-		_uniqueEnforcementMethodIds: {for i, m in ENM {(m.id): "enforcement-methods[\(i)]"}}
-	}
-
-	// an evaluation method and an enforcement method must not share an id, because ActionResult.method names a method by its id alone
-	if EVM != _|_ && ENM != _|_ {
+	// evaluation and enforcement method ids must be unique across both lists, because ActionResult.method names a method by its id alone
+	if EVM != _|_ || ENM != _|_ {
 		_uniqueAdherenceMethodIds: {
-			for i, m in EVM {(m.id): "evaluation-methods[\(i)]"}
-			for i, m in ENM {(m.id): "enforcement-methods[\(i)]"}
+			if EVM != _|_ for i, m in EVM {(m.id): "evaluation-methods[\(i)]"}
+			if ENM != _|_ for i, m in ENM {(m.id): "enforcement-methods[\(i)]"}
 		}
 	}
 

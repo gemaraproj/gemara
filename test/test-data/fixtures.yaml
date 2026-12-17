@@ -641,14 +641,14 @@ fixtures:
     description: 'duplicate enforcement method id'
     schema:
       expect: invalid
-      cue-error: '_uniqueEnforcementMethodIds."EM-GATE-01": conflicting values "enforcement-methods[1]" and "enforcement-methods[0]"'
+      cue-error: '_uniqueAdherenceMethodIds."EM-GATE-01": conflicting values "enforcement-methods[1]" and "enforcement-methods[0]"'
 
   - files: [test/test-data/bad-policy-duplicate-evaluation-method-id.yaml]
     definition: '#Policy'
     description: 'duplicate evaluation method id'
     schema:
       expect: invalid
-      cue-error: '_uniqueEvaluationMethodIds."EV-AUTO-01": conflicting values "evaluation-methods[1]" and "evaluation-methods[0]"'
+      cue-error: '_uniqueAdherenceMethodIds."EV-AUTO-01": conflicting values "evaluation-methods[1]" and "evaluation-methods[0]"'
 
   - files: [test/test-data/bad-policy-duplicate-mitigated-risk-id.yaml]
     definition: '#Policy'
