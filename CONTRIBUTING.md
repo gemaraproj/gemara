@@ -32,6 +32,8 @@ For instance, if you add a new `#NewSchema` definition to `controlcatalog.cue`, 
       - "NewSchema" # new schema added
 ```
 
+Install CUE `v0.15.4` (the version pinned in CI and release workflows) before running local checks; newer CUE releases (such as `v0.18.0`) reject the module's current alias syntax.
+
 Use `cue fmt .` and `make cuefmtcheck` to ensure proper formatting and `make lintcue` to validate the syntax of your changes. If you forget to do this before opening a PR and your changes are invalid, the [CI workflow](.github/workflows/ci.yml) will fail and alert you.
 
 ### Adding a test fixture
