@@ -565,6 +565,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01": conflicting values "accepted[1]" and "accepted[0]"'
+      
+  - files: [test/test-data/bad-policy-duplicate-assessment-plan-id.yaml]
+    definition: '#Policy'
+    description: 'policy with duplicate assessment plan id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAssessmentPlanIds."AP-01": conflicting values "assessment-plans[1]" and "assessment-plans[0]"'
 
   - files: [test/test-data/bad-policy-duplicate-mitigated-risk-id.yaml]
     definition: '#Policy'
