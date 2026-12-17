@@ -14,7 +14,7 @@
 
 ## Ecosystem Map
 
-Gemara is supported by a wide range of official SDKs (Go,python,React ), CLI tools, AI integrations, and GitHub Actions. To discover how the different repositories in our ecosystem connect and find the right tool for your implementation, view the definitive map in our **[Awesome Gemara](https://github.com/gemaraproj/awesome-gemara)** list.
+Gemara is supported by a wide range of official SDKs and libraries  (Go, Python, React), CLI tools, AI integrations, and GitHub Actions. To discover how the different repositories in our ecosystem connect and find the right tool for your implementation, view the definitive map in our **[Awesome Gemara](https://github.com/gemaraproj/awesome-gemara)** list.
 
 ## Projects and tooling using Gemara
 
