@@ -5,12 +5,58 @@
 
 package gemara
 
-import "time"
+import (
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+)
 
 @go(gemara)
 
 // Datetime represents an ISO 8601 formatted datetime string
 #Datetime: time.Format("2006-01-02T15:04:05Z07:00") @gemara(format="date-time") @go(Datetime,format="date-time")
+
+// _instant reads a #Datetime as the instant it names, so that two can be compared. It works on the
+// text rather than on a parsed time, which keeps it exact for every year #Datetime accepts and
+// for any number of fractional-second digits: a parsed time stops at nanoseconds, and cannot
+// be formatted again once an offset carries it past year 9999 or before year 0000.
+//
+// seconds counts whole seconds from 1970-01-01T00:00:00Z, with the offset applied. fraction
+// holds the digits of the fractional second without trailing zeros, so of two instants with
+// the same seconds the one whose fraction sorts first as text is earlier. valid is false for
+// text the pattern does not read, and a comparison must then skip the value rather than read
+// seconds or fraction, which are errors for it.
+_instant: {
+	in:    string
+	valid: regexp.Match(_instantPattern, in)
+	let p = regexp.FindNamedSubmatch(_instantPattern, in)
+	let year = strconv.Atoi(p.year)
+	let month = strconv.Atoi(p.month)
+	let offset = [
+		if p.sign == "+" {strconv.Atoi(p.offsetHour)*3600 + strconv.Atoi(p.offsetMinute)*60},
+		if p.sign == "-" {-(strconv.Atoi(p.offsetHour)*3600 + strconv.Atoi(p.offsetMinute)*60)},
+		0,
+	][0]
+
+	// Days from 1970-01-01 to the date, counted in the proleptic Gregorian calendar, in
+	// whole 400-year eras of 146097 days with years starting in March so the leap day
+	// falls last (the days_from_civil algorithm). div rounds down, so year 0000 works.
+	let y = year - [if month <= 2 {1}, 0][0]
+	let era = div(y, 400)
+	let yearOfEra = y - era*400
+	let dayOfYear = div(153*(month+[if month > 2 {-3}, 9][0])+2, 5) + strconv.Atoi(p.day) - 1
+	let dayOfEra = yearOfEra*365 + div(yearOfEra, 4) - div(yearOfEra, 100) + dayOfYear
+	let days = era*146097 + dayOfEra - 719468
+
+	seconds:  days*86400 + strconv.Atoi(p.hour)*3600 + strconv.Atoi(p.minute)*60 + strconv.Atoi(p.second) - offset
+	fraction: strings.TrimRight(p.fraction, "0")
+}
+
+// _instantPattern reads every form #Datetime accepts: an upper-case T and Z, an hour of one
+// or two digits (Go's parser reads the hour, unlike the other fields, at either width), a
+// fractional second of any length after a full stop or a comma, and an offset written as ±hh:mm.
+_instantPattern: #"^(?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})T(?P<hour>\d{1,2}):(?P<minute>\d{2}):(?P<second>\d{2})(?:[.,](?P<fraction>\d+))?(?:Z|(?P<sign>[+-])(?P<offsetHour>\d{2}):(?P<offsetMinute>\d{2}))$"#
 
 // Group represents a classification or grouping that can be used in different contexts with semantic meaning derived from its usage
 #Group: {
