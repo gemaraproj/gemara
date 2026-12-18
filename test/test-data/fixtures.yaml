@@ -433,6 +433,13 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueTermIds."same-id": conflicting values "terms[1]" and "terms[0]"'
 
+  - files: [test/test-data/bad-lexicon-empty-terms.yaml]
+    definition: '#Lexicon'
+    description: 'lexicon with empty terms list'
+    schema:
+      expect: invalid
+      cue-error: 'terms: incompatible list lengths'
+
   - files: [test/test-data/bad-lifecycle.yaml]
     definition: '#GuidanceCatalog'
     description: 'retired guideline with recommendations'
