@@ -440,6 +440,13 @@ fixtures:
       expect: invalid
       cue-error: '#GuidanceCatalog: explicit error'
 
+  - files: [test/test-data/bad-mapping-applicability-without-groups.yaml]
+    definition: '#MappingDocument'
+    description: 'mapping target with applicability when no applicability-groups are declared'
+    schema:
+      expect: invalid
+      cue-error: 'does not satisfy list.Contains("manufacturer")'
+
   - files: [test/test-data/bad-mapping-duplicate-id.yaml]
     definition: '#MappingDocument'
     description: 'mapping document with duplicate mapping id'

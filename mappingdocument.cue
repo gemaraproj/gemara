@@ -38,20 +38,11 @@ import "list"
 		_targetRefValidation: _validRefIds & list.Contains(TR."reference-id")
 	}
 
-	// when metadata.applicability-groups is declared, each target's applicability must name declared applicability groups
-	if metadata."applicability-groups" != _|_ {
-		let _validApplicabilityIds = [for ag in metadata."applicability-groups" {ag.id}]
-
-		for i, m in mappings {
-			if m.targets != _|_ {
-				for j, t in m.targets {
-					if t.applicability != _|_ {
-						for k, a in t.applicability {
-							_applicabilityValidation: "\(i)-\(j)-\(k)": _validApplicabilityIds & list.Contains(a)
-						}
-					}
-				}
-			}
+	// each target's applicability must name an applicability group declared in metadata.applicability-groups
+	if len(mappings) > 0 {
+		let _validApplicabilityIds = [if metadata."applicability-groups" != _|_ for ag in metadata."applicability-groups" {ag.id}]
+		for i, m in mappings if m.targets != _|_ for j, t in m.targets if t.applicability != _|_ for k, a in t.applicability {
+			_applicabilityValidation: "\(i)-\(j)-\(k)": _validApplicabilityIds & list.Contains(a)
 		}
 	}
 
@@ -87,7 +78,7 @@ import "list"
 
 	"confidence-level"?: #ConfidenceLevel @go(ConfidenceLevel)
 
-	// applicability constrains the contexts in which this target mapping holds; when metadata.applicability-groups is declared, each value must match a declared group id
+	// applicability constrains the contexts in which this target mapping holds; each value must match a group declared in metadata.applicability-groups
 	applicability?: [string, ...string] @go(Applicability)
 
 	// rationale explains why this relationship exists for this target
