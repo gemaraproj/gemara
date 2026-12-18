@@ -33,3 +33,32 @@ jobs:
         run: make breaking-check
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Single Windows job with only the cheap checks (no OS matrix). It catches
+  # line-ending problems such as #721, which Ubuntu runners never see because
+  # Git for Windows defaults to core.autocrlf=true.
+  CI-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ensure make is available
+        run: command -v make || choco install make -y --no-progress
+      - name: Validate CUE schemas
+        uses: ./.github/actions/validate-cue
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: cmd/go.mod
+      - name: Run Schema Test
+        run: make test
