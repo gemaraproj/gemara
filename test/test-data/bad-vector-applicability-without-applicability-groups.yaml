@@ -1,0 +1,25 @@
+metadata:
+  id: TEST-VECTOR-APPLICABILITY-WITHOUT-GROUPS
+  type: VectorCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Vector catalog with applicability when metadata.applicability-groups is omitted
+  author:
+    id: security-team
+    name: Security Team
+    type: Human
+
+title: AI Attack Vector Catalog
+
+groups:
+  - id: prompt-injection
+    title: Prompt Injection
+    description: Vectors related to prompt injection attacks
+
+vectors:
+  - id: VEC-001
+    title: Direct Prompt Injection
+    description: Direct manipulation of model inputs
+    group: prompt-injection
+    applicability:
+      - nonexistent-applicability
