@@ -382,7 +382,7 @@ fixtures:
     description: 'guideline with dangling see-also reference'
     schema:
       expect: invalid
-      cue-error: '_seeAlsoValidation."0-0": invalid value ["GL-001"]'
+      cue-error: 'names NONEXISTENT-GUIDELINE, which is not a guideline id in this catalog": undefined field: "NONEXISTENT-GUIDELINE"'
 
   - files: [test/test-data/bad-guidance-duplicate-id.yaml]
     definition: '#GuidanceCatalog'
