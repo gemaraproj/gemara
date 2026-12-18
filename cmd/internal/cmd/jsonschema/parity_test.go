@@ -64,11 +64,15 @@ var cueOnlyBadFixtures = map[string]string{
 	// In-artifact reference rules: CUE validates set membership via list.Contains or equality.
 	"test/test-data/bad-audit-log-evidence-source-undeclared.yaml":        "reference: evidence source.reference-id must be declared in metadata.mapping-references",
 	"test/test-data/bad-audit-log-undeclared-criteria.yaml":               "reference: criteria-reference must be declared in criteria",
+	"test/test-data/bad-audit-log-unknown-consulted-role.yaml":            "reference: owner.consulted role must be declared in stakeholders",
+	"test/test-data/bad-audit-log-unknown-informed-role.yaml":             "reference: owner.informed role must be declared in stakeholders",
+	"test/test-data/bad-audit-log-unknown-responsible-role.yaml":          "reference: owner.responsible role must be declared in stakeholders",
 	"test/test-data/bad-capability-invalid-group.yaml":                    "reference: capability group must be declared in groups",
 	"test/test-data/bad-control-invalid-applicability.yaml":               "reference: assessment requirement applicability must be declared in applicability-groups",
 	"test/test-data/bad-control-invalid-group.yaml":                       "reference: control group must be declared in groups",
 	"test/test-data/bad-evaluation-log-evidence-source-undeclared.yaml":   "reference: evidence source.reference-id must be declared in metadata.mapping-references",
 	"test/test-data/bad-evaluation-log-mismatched-reference-id.yaml":      "reference: requirement reference-id must match parent control reference-id",
+	"test/test-data/bad-guidance-applicability-without-applicability-groups.yaml": "reference: guideline applicability requires metadata.applicability-groups declared",
 	"test/test-data/bad-guidance-dangling-see-also.yaml":                  "reference: see-also must name a declared guideline id",
 	"test/test-data/bad-guidance-invalid-applicability.yaml":              "reference: guideline applicability must be declared in applicability-groups",
 	"test/test-data/bad-guidance-invalid-group.yaml":                      "reference: guideline group must be declared in groups",
@@ -77,14 +81,21 @@ var cueOnlyBadFixtures = map[string]string{
 	"test/test-data/bad-policy-accepted-risk-target-without-mitigated.yaml": "reference: accepted-risk target-id requires mitigated risks",
 	"test/test-data/bad-policy-accountable-without-assignment.yaml":       "reference: accountable role requires a stakeholder assignment",
 	"test/test-data/bad-policy-retention-undeclared-anchor.yaml":          "reference: retention obligation anchor must be declared",
+	"test/test-data/bad-policy-unknown-consulted-role.yaml":               "reference: contacts.consulted role must be declared in stakeholders",
+	"test/test-data/bad-policy-unknown-informed-role.yaml":                "reference: contacts.informed role must be declared in stakeholders",
+	"test/test-data/bad-policy-unknown-responsible-role.yaml":             "reference: contacts.responsible role must be declared in stakeholders",
 	"test/test-data/bad-policy-unknown-role.yaml":                         "reference: owner role must be declared in stakeholders",
 	"test/test-data/bad-principle-invalid-group.yaml":                     "reference: principle group must be declared in groups",
 	"test/test-data/bad-risk-catalog-invalid-group.yaml":                  "reference: risk group must be declared in groups",
 	"test/test-data/bad-risk-catalog-owner-without-stakeholders.yaml":     "reference: owner requires stakeholders declared",
+	"test/test-data/bad-risk-catalog-risk-unknown-consulted-role.yaml":    "reference: risk owner.consulted role must be declared in stakeholders",
+	"test/test-data/bad-risk-catalog-risk-unknown-informed-role.yaml":     "reference: risk owner.informed role must be declared in stakeholders",
+	"test/test-data/bad-risk-catalog-risk-unknown-responsible-role.yaml":  "reference: risk owner.responsible role must be declared in stakeholders",
 	"test/test-data/bad-risk-catalog-risk-unknown-role.yaml":              "reference: risk owner role must be declared in stakeholders",
 	"test/test-data/bad-risk-catalog-stakeholders-unknown-party.yaml":     "reference: assignment party must be declared in stakeholders.parties",
 	"test/test-data/bad-risk-catalog-stakeholders-unknown-role.yaml":      "reference: assignment role must be declared in stakeholders.roles",
 	"test/test-data/bad-threat-invalid-group.yaml":                        "reference: threat group must be declared in groups",
+	"test/test-data/bad-vector-applicability-without-applicability-groups.yaml": "reference: vector applicability requires metadata.applicability-groups declared",
 	"test/test-data/bad-vector-invalid-applicability.yaml":                "reference: vector applicability must be declared in applicability-groups",
 	"test/test-data/bad-vector-invalid-group.yaml":                        "reference: vector group must be declared in groups",
 
@@ -140,7 +151,7 @@ func TestGeneratedSchemaRejectsBadFixtures(t *testing.T) {
 			err = sch.Validate(loadFixturePath(t, filepath.Join(schemaDir, relPath)))
 			reason, isCueOnly := cueOnlyBadFixtures[relPath]
 			if err == nil && !isCueOnly {
-				t.Errorf("%s (%s) passed JSON Schema %s, but cue vet rejects it (%s)", relPath, row.Description, defName, reason)
+				t.Errorf("%s (%s) passed JSON Schema %s, but cue vet rejects it; if JSON Schema cannot express this rule, add it to cueOnlyBadFixtures in cmd/internal/cmd/jsonschema/parity_test.go", relPath, row.Description, defName)
 			}
 			if err != nil && isCueOnly {
 				t.Errorf("%s is listed as CUE-only (%s), but JSON Schema rejected it: %v", relPath, reason, err)
