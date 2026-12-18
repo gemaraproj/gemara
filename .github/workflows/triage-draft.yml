@@ -46,6 +46,7 @@ jobs:
             // Hidden tags so each kind of comment is posted only once per PR
             const TRIAGE_MARKER = '<!-- triage-draft:triage -->';
             const NEEDS_ISSUE_MARKER = '<!-- triage-draft:needs-issue -->';
+            const GUIDE = 'For more info, follow the [contributing guide](https://gemara.openssf.org/community/contributing).';
             const dryRun = process.env.DRY_RUN === 'true';
             const { owner, repo } = context.repo;
             const repoFull = `${owner}/${repo}`.toLowerCase();
@@ -167,7 +168,7 @@ jobs:
                     if (await hasMarkerComment(pr.number, r.marker)) continue;
                     await github.rest.issues.createComment({
                       owner, repo, issue_number: pr.number,
-                      body: [r.marker, ...r.text].join('\n'),
+                      body: [r.marker, ...r.text, '', GUIDE].join('\n'),
                     });
                   }
                 };
