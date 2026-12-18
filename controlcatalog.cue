@@ -4,7 +4,10 @@
 @gemara(status="stable")
 package gemara
 
-import "list"
+import (
+	"list"
+	"strings"
+)
 
 @go(gemara)
 
@@ -24,9 +27,14 @@ import "list"
 		let _validGroupIds = [for g in groups {g.id}]
 		let _validApplicabilityIds = [for ag in metadata."applicability-groups" {ag.id}]
 
+		// Report each control whose group names no declared group; the
+		// conflict message names the offending value first and lists the valid ids
+		for i, c in controls if !list.Contains(_validGroupIds, c.group) {
+			_groupValidation: "\(i)": "must be one of: \(strings.Join(_validGroupIds, ", "))" & c.group
+		}
+
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, c in controls {
-			_groupValidation: "\(i)": _validGroupIds & list.Contains(c.group)
 			for j, ar in c."assessment-requirements" {
 				for k, a in ar.applicability {
 					_applicabilityValidation: "\(i)-\(j)-\(k)": _validApplicabilityIds & list.Contains(a)

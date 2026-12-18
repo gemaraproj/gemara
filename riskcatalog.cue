@@ -4,7 +4,10 @@
 @gemara(status="experimental")
 package gemara
 
-import "list"
+import (
+	"list"
+	"strings"
+)
 
 @go(gemara)
 
@@ -33,9 +36,10 @@ import "list"
 		groups: [#RiskCategory, ...#RiskCategory]
 		let _validGroupIds = [for g in groups {g.id}]
 
-		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
-		for i, r in risks {
-			_groupValidation: "\(i)": _validGroupIds & list.Contains(r.group)
+		// Report each risk whose group names no declared group; the
+		// conflict message names the offending value first and lists the valid ids
+		for i, r in risks if !list.Contains(_validGroupIds, r.group) {
+			_groupValidation: "\(i)": "must be one of: \(strings.Join(_validGroupIds, ", "))" & r.group
 		}
 
 		for i, r in risks if r.owner != _|_ {
