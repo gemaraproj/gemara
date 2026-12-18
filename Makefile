@@ -103,11 +103,13 @@ GENERATED_DIR := generated
 OPENAPI_YAML := $(GENERATED_DIR)/openapi.yaml
 JSON_SCHEMA := $(GENERATED_DIR)/gemara-v1.schema.json
 MANIFEST_JSON := $(GENERATED_DIR)/schema-manifest.json
+# Sets info.version in the spec. When empty, the VERSION file is used.
+OPENAPI_VERSION ?=
 
 genopenapi:
 	@echo "  >  Converting CUE schema to OpenAPI ..."
 	@mkdir -p $(GENERATED_DIR)
-	@cd cmd && go run . cue2openapi --schema .. --output ../$(OPENAPI_YAML) --manifest ../$(MANIFEST_JSON)
+	@cd cmd && go run . cue2openapi --schema .. --output ../$(OPENAPI_YAML) --manifest ../$(MANIFEST_JSON) --version "$(OPENAPI_VERSION)"
 	@echo "  >  OpenAPI schema generation complete!"
 
 genjsonschema:
