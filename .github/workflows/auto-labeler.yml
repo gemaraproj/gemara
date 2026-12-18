@@ -3,8 +3,7 @@ name: "Auto Labeler"
 on:
   pull_request:
     types: [opened, reopened, edited, synchronize]
-permissions:
-  contents: read
+permissions: {}
 jobs:
   auto_labeler:
     # Fork pull requests get a read-only token and cannot be labeled.
