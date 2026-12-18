@@ -28,7 +28,7 @@ import (
 		// Report each threat whose group names no declared group; the
 		// conflict message names the offending value first and lists the valid ids
 		for i, t in threats if !list.Contains(_validGroupIds, t.group) {
-			_groupValidation: "\(i)": "must be one of: \(strings.Join(_validGroupIds, ", "))" & t.group
+			_groupValidation: "\(i)": "\(t.group) is not a declared group, must be one of: \(strings.Join(_validGroupIds, ", "))" & t.group
 		}
 	}
 }

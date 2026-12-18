@@ -28,7 +28,7 @@ import (
 		// Report each capability whose group names no declared group; the
 		// conflict message names the offending value first and lists the valid ids
 		for i, c in capabilities if !list.Contains(_validGroupIds, c.group) {
-			_groupValidation: "\(i)": "must be one of: \(strings.Join(_validGroupIds, ", "))" & c.group
+			_groupValidation: "\(i)": "\(c.group) is not a declared group, must be one of: \(strings.Join(_validGroupIds, ", "))" & c.group
 		}
 	}
 }
