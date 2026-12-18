@@ -68,7 +68,9 @@ jobs:
         with:
           go-version-file: cmd/go.mod
       - name: Generate openapi.yaml
-        run: make genopenapi
+        env:
+          TAG: ${{ needs.release.outputs.full-tag }}
+        run: make genopenapi OPENAPI_VERSION="$TAG"
       - name: Upload release asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
