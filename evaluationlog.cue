@@ -51,11 +51,13 @@ import "strings"
 			(item.id): "evaluations.\(i).assessment-logs.\(j).evidence.\(k)": item
 		}
 	} {
-		let at = [for o, _ in occurrences {o}]
-		let items = [for o in occurrences {o}]
-		for n, item in items
-		if n > 0 {
-			_evidenceIDReuse: "evidence id \(id) names two different evidence items in this log: \(at[n]) differs from \(at[0])": true & (item == items[0])
+		if len(occurrences) > 1 {
+			let at = [for o, _ in occurrences {o}]
+			let items = [for o in occurrences {o}]
+			for n, item in items
+			if n > 0 {
+				_evidenceIDReuse: "evidence id \(id) names two different evidence items in this log: \(at[n]) differs from \(at[0])": true & (item == items[0])
+			}
 		}
 	}
 
