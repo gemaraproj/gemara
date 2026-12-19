@@ -167,7 +167,7 @@ package gemara
 	"Failed" |
 	// the assessment ran, but a person must decide whether the requirement is met
 	"Needs Review" |
-	// the evaluator found that a condition the requirement depends on is false for this target; message names the condition
+	// the evaluator found during the run that a precondition of the requirement is false, such as a condition in its text or applicability the run excludes; message names it
 	"Not Applicable" |
 	// the evaluation reached no verdict, for example because the evaluator could not reach the target
 	"Unknown" @go(-)
