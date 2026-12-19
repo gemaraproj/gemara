@@ -364,6 +364,9 @@ components:
       - retired assessment requirements must not have a recommendation
       x-status: stable
     AssessmentStep:
+      description: |-
+        AssessmentStep names a step the assessment ran, such as a function path in the evaluating tool.
+        The tool decides the format.
       type: string
       x-status: stable
     AuditLog:
@@ -705,9 +708,13 @@ components:
       - when controls are listed, groups and metadata.applicability-groups are required, control ids must be unique, each control's group must be a declared group id, and each assessment requirement's applicability must name declared applicability groups
       x-status: stable
     ControlEvaluation:
-      description: ControlEvaluation contains the results of evaluating a single Layer 5 control.
+      description: ControlEvaluation contains the results of evaluating a single Layer 2 control.
       properties:
         assessment-logs:
+          description: |-
+            assessment-logs holds the results of assessing this control's requirements, each optionally
+            linked to the Policy assessment plan and evaluation method it was run under. A requirement can
+            appear more than once, for example when its plan accepts more than one evaluation method.
           items:
             allOf:
             - $ref: "#/components/schemas/AssessmentLog"
@@ -726,13 +733,19 @@ components:
           minItems: 1
           type: array
         control:
-          $ref: "#/components/schemas/EntryMapping"
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: control maps to the control that was evaluated
         message:
+          description: message explains the control's result, such as the message from the assessment that determined it
           type: string
         name:
+          description: name is a readable label for the control being evaluated, such as its title
           type: string
         result:
-          $ref: "#/components/schemas/Result"
+          allOf:
+          - $ref: "#/components/schemas/Result"
+          description: result is the control's outcome across its assessment logs
       required:
       - name
       - result
@@ -934,6 +947,7 @@ components:
       description: EvaluationLog contains the results of evaluating a set of Layer 2 controls.
       properties:
         evaluations:
+          description: evaluations is the result of evaluating each control covered by this log
           items:
             $ref: "#/components/schemas/ControlEvaluation"
           minItems: 1
@@ -1934,6 +1948,7 @@ components:
       type: object
       x-status: stable
     Result:
+      description: Result is the outcome of an assessment, a control evaluation, or a whole log.
       enum:
       - Not Run
       - Passed
