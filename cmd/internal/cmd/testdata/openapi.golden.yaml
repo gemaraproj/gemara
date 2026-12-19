@@ -224,7 +224,11 @@ components:
         An assessment log MUST include start unless its result is Not Run, Unknown or Not Applicable.
       properties:
         applicability:
-          description: Applicability is elevated from the Layer 2 Assessment Requirement to aid in execution and reporting.
+          description: |-
+            Applicability is elevated from the Layer 2 Assessment Requirement to aid in execution and reporting.
+            It lists the groups the requirement belongs to, not whether the requirement applied. A requirement
+            whose groups match none the run was given is recorded Not Applicable; one a Policy's selection
+            leaves out does not appear in the log.
           items:
             type: string
           minItems: 1

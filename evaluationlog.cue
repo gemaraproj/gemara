@@ -133,6 +133,9 @@ package gemara
 	// Message provides additional context about the assessment result.
 	message: string
 	// Applicability is elevated from the Layer 2 Assessment Requirement to aid in execution and reporting.
+	// It lists the groups the requirement belongs to, not whether the requirement applied. A requirement
+	// whose groups match none the run was given is recorded Not Applicable; one a Policy's selection
+	// leaves out does not appear in the log.
 	applicability: [string, ...string] @go(Applicability,type=[]string)
 	// Steps are sequential actions taken as part of the assessment, which may halt the assessment if a failure occurs.
 	steps: [#AssessmentStep, ...#AssessmentStep]
