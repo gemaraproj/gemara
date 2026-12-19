@@ -99,8 +99,8 @@ package gemara
 	// control maps to the control that was evaluated
 	control: #EntryMapping
 	// assessment-logs holds the results of assessing this control's requirements, each optionally
-	// linked to the Policy assessment plan and evaluation method it was run under. A requirement can
-	// appear more than once, for example when its plan accepts more than one evaluation method.
+	// linked to the Policy assessment plan it was run under. A requirement can appear more than once,
+	// for example when it was checked in more than one way.
 	"assessment-logs": [#AssessmentLog, ...#AssessmentLog] @go(AssessmentLogs,type=[]*AssessmentLog)
 	"assessment-logs": [...{
 		// each assessment log's requirement.reference-id must match the control's reference-id, and is taken from the control when left out
