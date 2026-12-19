@@ -512,6 +512,7 @@ components:
           description: extends references catalogs that this catalog builds upon
           items:
             $ref: "#/components/schemas/ArtifactMapping"
+          minItems: 1
           type: array
         groups:
           description: groups contains a list of groups that can be referenced by entries in this catalog

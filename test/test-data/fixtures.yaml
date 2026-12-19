@@ -398,6 +398,13 @@ fixtures:
       expect: invalid
       cue-error: 'guidelines: incompatible list lengths'
 
+  - files: [test/test-data/bad-catalog-empty-extends.yaml]
+    definition: '#ControlCatalog'
+    description: 'control catalog with empty extends list'
+    schema:
+      expect: invalid
+      cue-error: 'extends: incompatible list lengths'
+
   - files: [test/test-data/bad-guidance-empty-recommendations.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline with empty recommendations list'
