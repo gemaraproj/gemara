@@ -280,6 +280,20 @@ fixtures:
       expect: invalid
       cue-error: 'source."download-url": invalid value "api.github.com/orgs/gemaraproj/settings"'
 
+  - files: [test/test-data/bad-evaluation-log-duplicate-assessment-author.yaml]
+    definition: '#EvaluationLog'
+    description: 'an omitted executor and one naming the log author are the same executor'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAssessments'
+
+  - files: [test/test-data/bad-evaluation-log-duplicate-assessment.yaml]
+    definition: '#EvaluationLog'
+    description: 'two assessments nothing tells apart'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAssessments'
+
   - files: [test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml]
     definition: '#EvaluationLog'
     description: 'entry-id on evidence that is not a Gemara artifact'
@@ -369,6 +383,20 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '"assessment-logs".0.start: incomplete value'
+
+  - files: [test/test-data/bad-evaluation-log-plan-method-missing-reference-id.yaml]
+    definition: '#EvaluationLog'
+    description: 'a cited plan''s method that leaves out reference-id'
+    schema:
+      expect: invalid
+      cue-error: '"assessment-logs".0.method."reference-id": incomplete value'
+
+  - files: [test/test-data/bad-evaluation-log-plan-without-method.yaml]
+    definition: '#EvaluationLog'
+    description: 'a cited plan that never says which of its methods ran'
+    schema:
+      expect: invalid
+      cue-error: '"assessment-logs".0.method."entry-id": incomplete value'
 
   - files: [test/test-data/bad-guidance-applicability-without-applicability-groups.yaml]
     definition: '#GuidanceCatalog'
@@ -1078,6 +1106,12 @@ fixtures:
   - files: [test/test-data/good-evaluation-log-evidence.yaml]
     definition: '#EvaluationLog'
     description: 'evidence that is addressed, carried, and reused by two assessments'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-evaluation-log-execution.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessments naming their executors and methods'
     schema:
       expect: ok
 
