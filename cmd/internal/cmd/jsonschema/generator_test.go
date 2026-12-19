@@ -268,7 +268,12 @@ func TestHelperRulesCoverage(t *testing.T) {
 	}
 
 	insts := load.Instances([]string{"."}, &load.Config{Dir: absDir})
-	if len(insts) == 0 || insts[0].Err != nil {
+
+	if len(insts) == 0 {
+		t.Fatalf("loading CUE instances in %s: no instances found", absDir)
+	}
+
+	if insts[0].Err != nil {
 		t.Fatalf("loading CUE instances in %s: %v", absDir, insts[0].Err)
 	}
 
