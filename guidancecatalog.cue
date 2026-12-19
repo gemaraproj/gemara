@@ -11,7 +11,7 @@ import "list"
 // GuidanceCatalog represents a concerted documentation effort to help bring about an optimal future without foreknowledge of the implementation details
 #GuidanceCatalog: {
 	#Catalog
-	metadata: type: "GuidanceCatalog"
+	metadata: type!: "GuidanceCatalog"
 
 	// type categorizes this document based on the intent of its contents
 	type: #GuidanceType @go(GuidanceType)

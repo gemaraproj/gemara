@@ -13,7 +13,7 @@ import "list"
 
 #VectorCatalog: {
 	#Catalog
-	metadata: type: "VectorCatalog"
+	metadata: type!: "VectorCatalog"
 
 	// vectors is a list of attack vectors documented in this catalog
 	vectors?: [#Vector, ...#Vector] @go(Vectors)

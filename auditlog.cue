@@ -11,7 +11,7 @@ import "list"
 // AuditLog records results from an audit performed against a target resource
 #AuditLog: {
 	#Log
-	metadata: type: "AuditLog"
+	metadata: type!: "AuditLog"
 
 	// owner defines the RACI roles responsible for managing the audit
 	owner?: #RACI @go(Owner)

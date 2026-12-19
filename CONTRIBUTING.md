@@ -40,6 +40,15 @@ Use `cue fmt .` and `make cuefmtcheck` to ensure proper formatting and `make lin
 
 Each file under `test/test-data/` or `examples/` needs a row in `test/test-data/fixtures.yaml`, kept sorted by file path. The row is the test case: `make test` validates the file against the row's `definition` and checks `schema.expect` (`ok` or `invalid`) and, on an invalid row, that some error contains `schema.cue-error`. An invalid row may also list `schema.cue-excludes`: substrings that no error for the file may contain, checked against every error the file has. Base a new `bad-` file on a valid one and break exactly one rule. If a file has no row, `make test` fails and prints a draft row to fill in.
 
+### Declaring a required field
+
+CUE reports a missing `field: T` only when `T` still needs data, such as `string`. If the schema's own value is already complete, it stands in for the missing field and the document validates without it. Use the required marker, `field!: T`, when `T` is:
+
+- a literal, such as `metadata: type!: "ControlCatalog"`
+- a struct whose fields are all optional, such as `scope!: #Scope`
+
+`make test` fails and names the field if the marker is missing. The marker does not change the OpenAPI projection, which lists both spellings under `required`.
+
 ### Adding a uniqueness check
 
 To require unique ids in a list, map each id to a string that names the entry's position, using the list's YAML field name:
@@ -64,7 +73,7 @@ Adding a new artifact type requires schema changes, test data, and documentation
 | **Step** | **Action**                                                                                    |
 |:---------|:----------------------------------------------------------------------------------------------|
 | 1        | Define the new `#YourArtifact` definition in its own `yourartifact.cue` file with a file-level `@gemara(status="…")` attribute (see [Projection directives](#projection-directives)) |
-| 2        | Add `"YourArtifact"` to the `#ArtifactType` enum in `metadata.cue`                            |
+| 2        | Add `"YourArtifact"` to the `#ArtifactType` enum in `metadata.cue`, and set `metadata: type!: "YourArtifact"` in the definition (see [Declaring a required field](#declaring-a-required-field)) |
 | 3        | Add an entry for the new file to `schema-nav.yml` in the [website repo](https://github.com/gemaraproj/website), listing the artifact and every struct, enum, and alias it adds (unlisted definitions get no docs page), with a `layer:` value where applicable |
 | 4        | Create a valid test data file in `test/test-data/` (prefix with `good-`)                      |
 | 5        | Add a row for each new file (see [Adding a test fixture](#adding-a-test-fixture))             |

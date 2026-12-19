@@ -9,7 +9,7 @@ package gemara
 // EnforcementLog records actions taken in response to noncompliance findings from Layer 5 evaluations.
 #EnforcementLog: {
 	#Log
-	metadata: type: "EnforcementLog"
+	metadata: type!: "EnforcementLog"
 	// disposition is the aggregate enforcement disposition across all actions in this log
 	disposition: #Disposition
 	// actions is the list of enforcement actions performed

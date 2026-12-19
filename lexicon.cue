@@ -13,7 +13,7 @@ package gemara
 
 	// metadata provides detailed data about this document
 	metadata: #Metadata @go(Metadata)
-	metadata: type: "Lexicon"
+	metadata: type!: "Lexicon"
 
 	// terms is one or more defined entries for linking and rendering
 	terms: [#LexiconTerm, ...#LexiconTerm] @go(Terms)
