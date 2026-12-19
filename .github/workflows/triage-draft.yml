@@ -1,0 +1,218 @@
+name: Triage Draft
+
+# Drafts PRs labeled `needs-issue` or linked to a `maintainer-triage` issue,
+# and marks them ready once neither applies.
+
+on:
+  schedule:
+    - cron: "15 * * * *" # Hourly at :15
+  issues:
+    types: [labeled, unlabeled]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Log what would change without changing anything
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: triage-draft
+  cancel-in-progress: false
+
+jobs:
+  triage-draft:
+    if: github.event_name != 'issues' || github.event.label.name == 'maintainer-triage'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Draft and un-draft PRs
+      pull-requests: write # Label and comment on PRs
+      issues: read # Read issue labels
+    steps:
+      - uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
+        with:
+          egress-policy: audit
+
+      - name: Sync draft state with issue triage
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          DRY_RUN: ${{ inputs.dry_run == true }}
+        with:
+          script: |
+            const TRIAGE_LABEL = 'maintainer-triage';
+            const NEEDS_ISSUE_LABEL = 'needs-issue';
+            const AWAITING_LABEL = 'awaiting-triage';
+            // Hidden tags so each kind of comment is posted only once per PR
+            const TRIAGE_MARKER = '<!-- triage-draft:triage -->';
+            const NEEDS_ISSUE_MARKER = '<!-- triage-draft:needs-issue -->';
+            const GUIDE = 'For more info, follow the [contributing guide](https://gemara.openssf.org/community/contributing).';
+            const dryRun = process.env.DRY_RUN === 'true';
+            const { owner, repo } = context.repo;
+            const repoFull = `${owner}/${repo}`.toLowerCase();
+
+            // github-script has no graphql.paginate, so page through by hand
+            const pulls = [];
+            let cursor = null;
+            do {
+              const { repository } = await github.graphql(
+                `query ($owner: String!, $repo: String!, $cursor: String) {
+                  repository(owner: $owner, name: $repo) {
+                    pullRequests(states: OPEN, first: 50, after: $cursor) {
+                      nodes {
+                        id
+                        number
+                        title
+                        body
+                        isDraft
+                        author { login }
+                        labels(first: 50) { nodes { name } }
+                        closingIssuesReferences(first: 25) {
+                          nodes { number repository { nameWithOwner } }
+                        }
+                      }
+                      pageInfo { hasNextPage endCursor }
+                    }
+                  }
+                }`,
+                { owner, repo, cursor }
+              );
+              const page = repository.pullRequests;
+              pulls.push(...page.nodes);
+              cursor = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+            } while (cursor);
+
+            // Issue number -> label names, or null if it's not an issue in this repo.
+            const issueCache = new Map();
+            async function issueLabels(number) {
+              if (issueCache.has(number)) return issueCache.get(number);
+              let labels = null;
+              try {
+                const { data } = await github.rest.issues.get({ owner, repo, issue_number: number });
+                if (!data.pull_request) labels = data.labels.map(l => (typeof l === 'string' ? l : l.name));
+              } catch (e) {
+                if (e.status !== 404 && e.status !== 410) throw e;
+              }
+              issueCache.set(number, labels);
+              return labels;
+            }
+
+            // Closing references, plus #N and issue URLs in the description.
+            function linkedIssues(pr) {
+              const numbers = new Set();
+              for (const ref of pr.closingIssuesReferences.nodes) {
+                if (ref.repository.nameWithOwner.toLowerCase() === repoFull) numbers.add(ref.number);
+              }
+              // Ignore HTML comments, e.g. the PR template's "Fixes #123" example
+              const body = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '');
+              for (const m of body.matchAll(/(?:^|[^\w/&])#(\d+)\b/g)) numbers.add(Number(m[1]));
+              const url = new RegExp(`https://github\\.com/${owner}/${repo}/issues/(\\d+)`, 'gi');
+              for (const m of body.matchAll(url)) numbers.add(Number(m[1]));
+              numbers.delete(pr.number);
+              return [...numbers];
+            }
+
+            async function hasMarkerComment(number, marker) {
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: number, per_page: 100,
+              });
+              return comments.some(c => (c.body || '').includes(marker));
+            }
+
+            const summary = [];
+            const act = async (desc, fn) => {
+              core.info(`${dryRun ? '[dry run] ' : ''}${desc}`);
+              if (!dryRun) await fn();
+            };
+
+            for (const pr of pulls) {
+              const labels = pr.labels.nodes.map(l => l.name);
+              const awaiting = labels.includes(AWAITING_LABEL); // Set only by this workflow
+              const needsIssue = labels.includes(NEEDS_ISSUE_LABEL);
+
+              const inTriage = [];
+              for (const n of linkedIssues(pr)) {
+                const issue = await issueLabels(n);
+                if (issue && issue.includes(TRIAGE_LABEL)) inTriage.push(n);
+              }
+              const refs = inTriage.map(n => `#${n}`).join(', ');
+              const hi = pr.author ? `Hi @${pr.author.login}, this` : 'This';
+
+              const reasons = [];
+              if (needsIssue) {
+                reasons.push({
+                  summary: `no linked issue (${NEEDS_ISSUE_LABEL})`,
+                  marker: NEEDS_ISSUE_MARKER,
+                  text: [
+                    `${hi} pull request was moved to draft because it has no linked issue (labeled \`${NEEDS_ISSUE_LABEL}\`).`,
+                    '',
+                    'Please open an issue for this change, or find an existing one, and link it in the description (for example `Fixes #123`). It will be marked ready for review automatically once an issue is linked.',
+                  ],
+                });
+              }
+              if (inTriage.length > 0) {
+                reasons.push({
+                  summary: `${refs} in triage`,
+                  marker: TRIAGE_MARKER,
+                  text: [
+                    `${hi} pull request was moved to draft because its linked issue (${refs}) still has the \`${TRIAGE_LABEL}\` label.`,
+                    '',
+                    'It will be marked ready for review automatically once triage is finished and the label is removed. No action is needed from you.',
+                  ],
+                });
+              }
+
+              if (reasons.length > 0) {
+                const postComments = async () => {
+                  for (const r of reasons) {
+                    if (await hasMarkerComment(pr.number, r.marker)) continue;
+                    await github.rest.issues.createComment({
+                      owner, repo, issue_number: pr.number,
+                      body: [r.marker, ...r.text, '', GUIDE].join('\n'),
+                    });
+                  }
+                };
+                const why = reasons.map(r => r.summary).join('; ');
+
+                if (awaiting) {
+                  // Already drafted by us: only explain any new reason
+                  await act(`#${pr.number}: still waiting (${why})`, postComments);
+                  continue;
+                }
+                // Drafts the author made themselves are left alone
+                if (pr.isDraft) continue;
+
+                await act(`#${pr.number}: convert to draft (${why})`, async () => {
+                  await github.graphql(
+                    `mutation ($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { clientMutationId } }`,
+                    { id: pr.id }
+                  );
+                  await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [AWAITING_LABEL] });
+                  await postComments();
+                });
+                summary.push([pr.number, pr.title, `Drafted (${why})`]);
+              } else if (awaiting) {
+                // Nothing to wait for anymore: undo only what this workflow did
+                await act(`#${pr.number}: mark ready and remove ${AWAITING_LABEL}`, async () => {
+                  if (pr.isDraft) {
+                    await github.graphql(
+                      `mutation ($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { clientMutationId } }`,
+                      { id: pr.id }
+                    );
+                  }
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: AWAITING_LABEL });
+                });
+                summary.push([pr.number, pr.title, 'Marked ready']);
+              }
+            }
+
+            core.summary.addHeading(`Triage draft run${dryRun ? ' (dry run)' : ''}`, 2);
+            if (summary.length === 0) {
+              core.summary.addRaw('No pull requests changed this run.');
+            } else {
+              core.summary.addTable([
+                [{ data: 'PR', header: true }, { data: 'Title', header: true }, { data: 'Action', header: true }],
+                ...summary.map(([n, t, a]) => [`#${n}`, t, a]),
+              ]);
+            }
+            await core.summary.write();
