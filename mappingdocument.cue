@@ -4,6 +4,8 @@
 @gemara(status="experimental")
 package gemara
 
+import "list"
+
 @go(gemara)
 
 // MappingDocument captures the user's intent for how entries in a source artifact relate to entries in a target artifact
@@ -17,16 +19,32 @@ package gemara
 	metadata: "mapping-references": [#MappingReference, ...#MappingReference]
 
 	// source-reference identifies the artifact being mapped from; must match a mapping-reference id
-	"source-reference": #TypedMapping @go(SourceReference)
+	SR="source-reference": #TypedMapping @go(SourceReference)
 
 	// target-reference identifies the artifact being mapped to; must match a mapping-reference id
-	"target-reference": #TypedMapping @go(TargetReference)
+	TR="target-reference": #TypedMapping @go(TargetReference)
 
 	// mappings is one or more atomic relationships between entries in the referenced artifacts
 	mappings: [#_MappingStrict, ...#_MappingStrict] @go(Mappings,type=[]Mapping)
 
 	// mapping ids must be unique
 	_uniqueMappingIds: {for i, m in mappings {(m.id): "mappings[\(i)]"}}
+
+	// when metadata.mapping-references is declared, source-reference and target-reference must match declared mapping-references
+	if metadata."mapping-references" != _|_ {
+		let _validRefIds = [for r in metadata."mapping-references" if r.id != _|_ {r.id}]
+
+		_sourceRefValidation: _validRefIds & list.Contains(SR."reference-id")
+		_targetRefValidation: _validRefIds & list.Contains(TR."reference-id")
+	}
+
+	// each target's applicability must name an applicability group declared in metadata.applicability-groups
+	if len(mappings) > 0 {
+		let _validApplicabilityIds = [if metadata."applicability-groups" != _|_ for ag in metadata."applicability-groups" {ag.id}]
+		for i, m in mappings if m.targets != _|_ for j, t in m.targets if t.applicability != _|_ for k, a in t.applicability {
+			_applicabilityValidation: "\(i)-\(j)-\(k)": _validApplicabilityIds & list.Contains(a)
+		}
+	}
 
 	// remarks is prose regarding this mapping document
 	remarks?: string
@@ -60,7 +78,7 @@ package gemara
 
 	"confidence-level"?: #ConfidenceLevel @go(ConfidenceLevel)
 
-	// applicability constrains the contexts in which this target mapping holds
+	// applicability constrains the contexts in which this target mapping holds; each value must match a group declared in metadata.applicability-groups
 	applicability?: [string, ...string] @go(Applicability)
 
 	// rationale explains why this relationship exists for this target
