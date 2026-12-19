@@ -1491,7 +1491,7 @@ components:
           description: source identifies the entry being mapped from by its entry-id
           type: string
         targets:
-          description: targets identifies the entries being mapped to; absent when relationship is no-match
+          description: targets identifies the entries being mapped to; required unless relationship is no-match
           items:
             $ref: "#/components/schemas/MappingTarget"
           minItems: 1
