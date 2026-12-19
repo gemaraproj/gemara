@@ -4,7 +4,10 @@
 @gemara(status="experimental")
 package gemara
 
-import "list"
+import (
+	"list"
+	"strings"
+)
 
 @go(gemara)
 
@@ -32,9 +35,10 @@ import "list"
 		let _validGroupIds = [for g in groups {g.id}]
 		let _validGuidelineIds = [for g in guidelines {g.id}]
 
-		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
-		for i, g in guidelines {
-			_groupValidation: "\(i)": _validGroupIds & list.Contains(g.group)
+		// Report each guideline whose group names no declared group; the
+		// conflict message names the offending value first and lists the valid ids
+		for i, g in guidelines if !list.Contains(_validGroupIds, g.group) {
+			_groupValidation: "\(i)": "\(g.group) is not a declared group, must be one of: \(strings.Join(_validGroupIds, ", "))" & g.group
 		}
 		for i, g in guidelines if g."see-also" != _|_ {
 			for j, sa in g."see-also" {
