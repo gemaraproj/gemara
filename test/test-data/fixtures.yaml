@@ -252,6 +252,13 @@ fixtures:
       expect: invalid
       cue-error: 'conflicting values "Passed" and "Failed"'
 
+  - files: [test/test-data/bad-enforcement-empty-actions.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement log with empty actions list'
+    schema:
+      expect: invalid
+      cue-error: 'actions: incompatible list lengths'
+
   - files: [test/test-data/bad-enforcement-log.yaml]
     definition: '#EnforcementLog'
     description: 'enforcement action with invalid disposition'
