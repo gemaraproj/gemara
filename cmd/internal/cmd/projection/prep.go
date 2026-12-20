@@ -5,6 +5,8 @@ package projection
 import (
 	"fmt"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 
 	"cuelang.org/go/cue/ast"
@@ -65,6 +67,20 @@ type prepInfo struct {
 	// '#'. Post attaches each rule to the base schema the helper extends, which
 	// every use of the helper is collapsed onto.
 	HelperRules map[string][]helperRule
+
+	// DefUses records groups of definition references declared together on the
+	// same CUE field or standalone declaration, so helper-rule projection can
+	// tell paired `[#Base, ...#Base]` + `[#_Strict, ...#_Strict]` uses apart
+	// from unpaired direct uses of `#Base` even when encoding/openapi folds
+	// paired conjunctions into a single `$ref`.
+	DefUses []defUseGroup
+}
+
+type defUseGroup struct {
+	owner     string
+	defs      []string
+	isList    bool
+	isTopConj bool
 }
 
 // droppedConditional is a cross-field conditional stripComprehensions removed,
@@ -103,7 +119,7 @@ func prepare(f *ast.File) (*prepInfo, error) {
 			// their shape allows, so Post can restore them.
 			n.Elts = stripComprehensions(n.Elts, info, hiddenHelperName(c), owner, valueOfFieldDoc(c))
 		case *ast.Field:
-			// CUE CONVERTER WORKAROUND: X="name": the alias exists to be read by the comprehensions
+			// CUE CONVERTER WORKAROUND: X="name": or "name"~(X): the alias exists to be read by the comprehensions
 			// just removed. CUE rejects an unreferenced alias, so unwrap it
 			// and keep the real label. This is also the fix gemara#473 asks
 			// for: the walker returned "" for an *ast.Alias label and
@@ -113,6 +129,7 @@ func prepare(f *ast.File) (*prepInfo, error) {
 					n.Label = lbl
 				}
 			}
+			n.Alias = nil
 		case *ast.Ident:
 			// A reference to another field of the same definition ties the
 			// two values together, which OpenAPI cannot express. Record it so
@@ -172,11 +189,22 @@ func prepare(f *ast.File) (*prepInfo, error) {
 			}
 		}
 		return true
-	}, nil)
+	}, func(c astutil.Cursor) bool {
+		// CUE CONVERTER WORKAROUND: CUE v0.18's explicitopen adds `...` to
+		// embedded definitions (`#Entity...`), which causes encoding/openapi to
+		// inline the embedded fields instead of emitting `allOf: [$ref]`.
+		// Unwrap `...` here; loadPrepared re-parses the prepared AST with
+		// v0.15.1 semantics so embeddings compile without closing structs.
+		if post, ok := c.Node().(*ast.PostfixExpr); ok && post.Op == token.ELLIPSIS {
+			c.Replace(post.X)
+		}
+		return true
+	})
 	if err != nil {
 		return nil, err
 	}
 	pruneImports(f)
+	info.DefUses = collectDefUses(f)
 
 	return info, nil
 }
@@ -451,4 +479,662 @@ func declaresFormat(def *ast.Field) bool {
 		}
 	}
 	return false
+}
+
+type fieldKey struct {
+	name    string
+	isIdent bool
+}
+
+// collectDefUses records groups of `#Def` references per declaration and
+// struct field across f. Multiple declarations for the same field inside a
+// struct literal or at file level share one conjoined group.
+func collectDefUses(f *ast.File) []defUseGroup {
+	var groups []defUseGroup
+	var topEmbeds []*shallowExpr
+	byField := map[fieldKey][]*shallowExpr{}
+	var order []fieldKey
+	for _, d := range f.Decls {
+		switch item := d.(type) {
+		case *ast.EmbedDecl:
+			topEmbeds = append(topEmbeds, parseShallowExpr(item.Expr, true))
+			walkStructUses(item.Expr, "", false, &groups)
+		case *ast.Field:
+			name, isIdent, err := ast.LabelName(item.Label)
+			if err == nil && isIdent && strings.HasPrefix(name, "#") {
+				owner := strings.TrimPrefix(name, "#")
+				topExpr := parseShallowExpr(item.Value, true)
+				emitExprGroups(owner, topExpr, false, true, &groups)
+				walkStructUses(item.Value, owner, false, &groups)
+				continue
+			}
+			if err == nil {
+				key := fieldKey{name: name, isIdent: isIdent}
+				if _, seen := byField[key]; !seen {
+					order = append(order, key)
+				}
+				byField[key] = append(byField[key], parseShallowExpr(item.Value, true))
+			} else {
+				emitExprGroups("", parseShallowExpr(item.Value, true), false, false, &groups)
+			}
+			walkStructUses(item.Value, "", false, &groups)
+		case *ast.LetClause:
+			emitExprGroups("", parseShallowExpr(item.Expr, true), false, false, &groups)
+			walkStructUses(item.Expr, "", false, &groups)
+		default:
+			walkStructUses(d, "", true, &groups)
+		}
+	}
+	if len(topEmbeds) > 0 {
+		emitExprGroups("", andExprs(topEmbeds...), false, false, &groups)
+	}
+	for _, key := range order {
+		emitExprGroups("", andExprs(byField[key]...), false, false, &groups)
+	}
+	return groups
+}
+
+type exprKind int
+
+const (
+	exprDefs exprKind = iota
+	exprList
+	exprAnd
+	exprOr
+)
+
+type shallowExpr struct {
+	kind  exprKind
+	defs  []string
+	fixed []*shallowExpr
+	tail  *shallowExpr
+	kids  []*shallowExpr
+}
+
+func newDefsExpr(defs ...string) *shallowExpr {
+	return &shallowExpr{kind: exprDefs, defs: defs}
+}
+
+func andExprs(exprs ...*shallowExpr) *shallowExpr {
+	var kids []*shallowExpr
+	for _, e := range exprs {
+		if e == nil {
+			continue
+		}
+		if e.kind == exprDefs && len(e.defs) == 0 {
+			continue
+		}
+		if e.kind == exprAnd {
+			kids = append(kids, e.kids...)
+			continue
+		}
+		kids = append(kids, e)
+	}
+	switch len(kids) {
+	case 0:
+		return newDefsExpr()
+	case 1:
+		return kids[0]
+	default:
+		return &shallowExpr{kind: exprAnd, kids: kids}
+	}
+}
+
+func orExprs(exprs ...*shallowExpr) *shallowExpr {
+	var kids []*shallowExpr
+	for _, e := range exprs {
+		if e == nil {
+			continue
+		}
+		if e.kind == exprOr {
+			kids = append(kids, e.kids...)
+			continue
+		}
+		kids = append(kids, e)
+	}
+	switch len(kids) {
+	case 0:
+		return newDefsExpr()
+	case 1:
+		return kids[0]
+	default:
+		return &shallowExpr{kind: exprOr, kids: kids}
+	}
+}
+
+func parseShallowExpr(e ast.Expr, includeStructEmbeds bool) *shallowExpr {
+	if e == nil {
+		return newDefsExpr()
+	}
+	switch v := e.(type) {
+	case *ast.ParenExpr:
+		return parseShallowExpr(v.X, includeStructEmbeds)
+	case *ast.PostfixExpr:
+		return parseShallowExpr(v.X, includeStructEmbeds)
+	case *ast.UnaryExpr:
+		if v.Op == token.MUL {
+			return parseShallowExpr(v.X, includeStructEmbeds)
+		}
+		return newDefsExpr()
+	case *ast.Ident:
+		if strings.HasPrefix(v.Name, "#") {
+			return newDefsExpr(strings.TrimPrefix(v.Name, "#"))
+		}
+		return newDefsExpr()
+	case *ast.BinaryExpr:
+		if v.Op == token.OR {
+			return orExprs(parseShallowExpr(v.X, includeStructEmbeds), parseShallowExpr(v.Y, includeStructEmbeds))
+		}
+		return andExprs(parseShallowExpr(v.X, includeStructEmbeds), parseShallowExpr(v.Y, includeStructEmbeds))
+	case *ast.ListLit:
+		var fixed []*shallowExpr
+		var tail *shallowExpr
+		for _, elt := range v.Elts {
+			if el, ok := elt.(*ast.Ellipsis); ok {
+				tail = parseShallowExpr(el.Type, false)
+				continue
+			}
+			fixed = append(fixed, parseShallowExpr(elt, false))
+		}
+		return &shallowExpr{kind: exprList, fixed: fixed, tail: tail}
+	case *ast.StructLit:
+		if !includeStructEmbeds {
+			return newDefsExpr()
+		}
+		var embeds []*shallowExpr
+		for _, elt := range v.Elts {
+			if emb, ok := elt.(*ast.EmbedDecl); ok {
+				embeds = append(embeds, parseShallowExpr(emb.Expr, true))
+			}
+		}
+		return andExprs(embeds...)
+	case *ast.SelectorExpr:
+		return newDefsExpr()
+	case *ast.IndexExpr:
+		baseExpr := v.X
+		for {
+			p, ok := baseExpr.(*ast.ParenExpr)
+			if !ok {
+				break
+			}
+			baseExpr = p.X
+		}
+		if list, ok := baseExpr.(*ast.ListLit); ok {
+			if lit, ok := v.Index.(*ast.BasicLit); ok && lit.Kind == token.INT {
+				if idx, err := strconv.Atoi(lit.Value); err == nil && idx >= 0 && idx < len(list.Elts) {
+					if _, isEllipsis := list.Elts[idx].(*ast.Ellipsis); !isEllipsis {
+						return parseShallowExpr(list.Elts[idx], includeStructEmbeds)
+					}
+				}
+			}
+		}
+		return newDefsExpr()
+	default:
+		var children []*shallowExpr
+		ast.Walk(v, func(child ast.Node) bool {
+			if child == v {
+				return true
+			}
+			switch c := child.(type) {
+			case *ast.StructLit:
+				return false
+			case ast.Expr:
+				switch c.(type) {
+				case *ast.ListLit, *ast.BinaryExpr, *ast.UnaryExpr, *ast.ParenExpr, *ast.PostfixExpr, *ast.Ident:
+					children = append(children, parseShallowExpr(c, includeStructEmbeds))
+					return false
+				}
+			}
+			return true
+		}, nil)
+		return andExprs(children...)
+	}
+}
+
+type flatTerm struct {
+	defs  []string
+	lists []*shallowExpr
+}
+
+const maxFlattenBranches = 1024
+
+func sortedUniqueStrings(ss []string) []string {
+	if len(ss) == 0 {
+		return nil
+	}
+	out := slices.Clone(ss)
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func exprKey(e *shallowExpr) string {
+	if e == nil {
+		return ""
+	}
+	switch e.kind {
+	case exprDefs:
+		d := sortedUniqueStrings(e.defs)
+		return "D:" + strings.Join(d, ",")
+	case exprList:
+		parts := make([]string, len(e.fixed))
+		for i, f := range e.fixed {
+			parts[i] = exprKey(f)
+		}
+		tail := ""
+		if e.tail != nil {
+			tail = "..." + exprKey(e.tail)
+		}
+		return "L:[" + strings.Join(parts, ";") + tail + "]"
+	case exprAnd, exprOr:
+		op := "&"
+		if e.kind == exprOr {
+			op = "|"
+		}
+		parts := make([]string, len(e.kids))
+		for i, k := range e.kids {
+			parts[i] = exprKey(k)
+		}
+		parts = sortedUniqueStrings(parts)
+		return "(" + strings.Join(parts, op) + ")"
+	default:
+		return ""
+	}
+}
+
+func normalizeTerm(t flatTerm) (flatTerm, string) {
+	defs := sortedUniqueStrings(t.defs)
+	var lists []*shallowExpr
+	var listKeys []string
+	if len(t.lists) > 0 {
+		seen := make(map[string]bool, len(t.lists))
+		for _, l := range t.lists {
+			k := exprKey(l)
+			if seen[k] {
+				continue
+			}
+			seen[k] = true
+			lists = append(lists, l)
+			listKeys = append(listKeys, k)
+		}
+		slices.Sort(listKeys)
+	}
+	key := strings.Join(defs, "\x00") + "\x01" + strings.Join(listKeys, "\x00")
+	return flatTerm{defs: defs, lists: lists}, key
+}
+
+func combineTerms(a, b flatTerm) flatTerm {
+	defs := make([]string, 0, len(a.defs)+len(b.defs))
+	defs = append(defs, a.defs...)
+	defs = append(defs, b.defs...)
+	lists := make([]*shallowExpr, 0, len(a.lists)+len(b.lists))
+	lists = append(lists, a.lists...)
+	lists = append(lists, b.lists...)
+	norm, _ := normalizeTerm(flatTerm{defs: defs, lists: lists})
+	return norm
+}
+
+func dedupTerms(terms []flatTerm) []flatTerm {
+	if len(terms) == 0 {
+		return nil
+	}
+	seen := make(map[string]bool, len(terms))
+	out := make([]flatTerm, 0, len(terms))
+	for _, raw := range terms {
+		norm, key := normalizeTerm(raw)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, norm)
+	}
+	return out
+}
+
+func commonTerm(terms []flatTerm) flatTerm {
+	return commonTermDepth(terms, 0)
+}
+
+func commonTermDepth(terms []flatTerm, depth int) flatTerm {
+	if len(terms) == 0 {
+		return flatTerm{}
+	}
+	acc := terms[0]
+	for _, t := range terms[1:] {
+		acc = intersectFlatTerms(acc, t, depth)
+		if len(acc.defs) == 0 && len(acc.lists) == 0 {
+			return flatTerm{}
+		}
+	}
+	return acc
+}
+
+func intersectFlatTerms(a, b flatTerm, depth int) flatTerm {
+	var defs []string
+	if len(a.defs) > 0 && len(b.defs) > 0 {
+		has := make(map[string]bool, len(b.defs))
+		for _, d := range b.defs {
+			has[d] = true
+		}
+		for _, d := range a.defs {
+			if has[d] {
+				defs = append(defs, d)
+			}
+		}
+	}
+	var lists []*shallowExpr
+	if len(a.lists) > 0 && len(b.lists) > 0 {
+		has := make(map[string]bool, len(b.lists))
+		for _, l := range b.lists {
+			has[exprKey(l)] = true
+		}
+		for _, l := range a.lists {
+			if has[exprKey(l)] {
+				lists = append(lists, l)
+			}
+		}
+		allExact := len(lists) == len(a.lists) && len(lists) == len(b.lists)
+		if !allExact && depth < 4 {
+			if cl := commonListPair(a.lists, b.lists, depth+1); cl != nil {
+				lists = []*shallowExpr{cl}
+			}
+		}
+	}
+	norm, _ := normalizeTerm(flatTerm{defs: defs, lists: lists})
+	return norm
+}
+
+func collapseTermLists(lists []*shallowExpr) (fixed []*shallowExpr, tail *shallowExpr) {
+	maxFixed := 0
+	allHaveTail := true
+	allTails := make([]*shallowExpr, 0, len(lists))
+	for _, l := range lists {
+		if len(l.fixed) > maxFixed {
+			maxFixed = len(l.fixed)
+		}
+		if l.tail != nil {
+			allTails = append(allTails, l.tail)
+		} else {
+			allHaveTail = false
+		}
+	}
+	if allHaveTail && len(allTails) > 0 {
+		tail = andExprs(allTails...)
+	}
+	if maxFixed > 0 {
+		fixed = make([]*shallowExpr, maxFixed)
+		for i := range maxFixed {
+			pos := make([]*shallowExpr, 0, len(lists))
+			for _, l := range lists {
+				if i < len(l.fixed) {
+					pos = append(pos, l.fixed[i])
+				} else if l.tail != nil {
+					pos = append(pos, l.tail)
+				}
+			}
+			fixed[i] = andExprs(pos...)
+		}
+	}
+	return fixed, tail
+}
+
+func commonExprPair(a, b *shallowExpr, depth int) *shallowExpr {
+	if a == nil || b == nil {
+		return nil
+	}
+	if exprKey(a) == exprKey(b) {
+		return a
+	}
+	if depth >= 4 {
+		return nil
+	}
+	ta := commonTermDepth(flattenExpr(a), depth)
+	tb := commonTermDepth(flattenExpr(b), depth)
+	inter := intersectFlatTerms(ta, tb, depth)
+	var parts []*shallowExpr
+	if len(inter.defs) > 0 {
+		parts = append(parts, newDefsExpr(inter.defs...))
+	}
+	parts = append(parts, inter.lists...)
+	if len(parts) == 0 {
+		return nil
+	}
+	return andExprs(parts...)
+}
+
+func commonListPair(aLists, bLists []*shallowExpr, depth int) *shallowExpr {
+	af, at := collapseTermLists(aLists)
+	bf, bt := collapseTermLists(bLists)
+
+	var commonTail *shallowExpr
+	if at != nil && bt != nil {
+		commonTail = commonExprPair(at, bt, depth)
+	}
+
+	maxFixed := max(len(af), len(bf))
+	var commonFixed []*shallowExpr
+	for i := range maxFixed {
+		var ai, bi *shallowExpr
+		if i < len(af) {
+			ai = af[i]
+		} else {
+			ai = at
+		}
+		if i < len(bf) {
+			bi = bf[i]
+		} else {
+			bi = bt
+		}
+		if ai == nil || bi == nil {
+			break
+		}
+		ci := commonExprPair(ai, bi, depth)
+		if ci == nil {
+			ci = newDefsExpr()
+		}
+		commonFixed = append(commonFixed, ci)
+	}
+	if commonTail == nil {
+		hasConstraint := false
+		for _, f := range commonFixed {
+			if exprKey(f) != "D:" {
+				hasConstraint = true
+				break
+			}
+		}
+		if !hasConstraint {
+			return nil
+		}
+	}
+	return &shallowExpr{kind: exprList, fixed: commonFixed, tail: commonTail}
+}
+
+func flattenExpr(e *shallowExpr) []flatTerm {
+	if e == nil {
+		return []flatTerm{{}}
+	}
+	switch e.kind {
+	case exprDefs:
+		return []flatTerm{{defs: sortedUniqueStrings(e.defs)}}
+	case exprList:
+		return []flatTerm{{lists: []*shallowExpr{e}}}
+	case exprOr:
+		var out []flatTerm
+		for _, k := range e.kids {
+			out = append(out, flattenExpr(k)...)
+		}
+		return dedupTerms(out)
+	case exprAnd:
+		acc := []flatTerm{{}}
+		var branchFactors [][]flatTerm
+		for _, k := range e.kids {
+			rhs := flattenExpr(k)
+			if len(rhs) == 1 {
+				for i := range acc {
+					acc[i] = combineTerms(acc[i], rhs[0])
+				}
+				acc = dedupTerms(acc)
+				continue
+			}
+			branchFactors = append(branchFactors, rhs)
+		}
+		for _, rhs := range branchFactors {
+			if len(acc)*len(rhs) > maxFlattenBranches {
+				commonAcc := commonTerm(acc)
+				commonRHS := commonTerm(rhs)
+				next := make([]flatTerm, 0, len(acc)+len(rhs))
+				for _, l := range acc {
+					next = append(next, combineTerms(l, commonRHS))
+				}
+				for _, r := range rhs {
+					next = append(next, combineTerms(r, commonAcc))
+				}
+				acc = dedupTerms(next)
+				continue
+			}
+			next := make([]flatTerm, 0, len(acc)*len(rhs))
+			for _, l := range acc {
+				for _, r := range rhs {
+					next = append(next, combineTerms(l, r))
+				}
+			}
+			acc = dedupTerms(next)
+		}
+		return acc
+	default:
+		return []flatTerm{{}}
+	}
+}
+
+func emitExprGroups(owner string, e *shallowExpr, inList, isTopConj bool, groups *[]defUseGroup) {
+	if e == nil {
+		return
+	}
+	for _, term := range flattenExpr(e) {
+		if len(term.defs) > 0 {
+			*groups = append(*groups, defUseGroup{
+				owner:     owner,
+				defs:      term.defs,
+				isList:    inList,
+				isTopConj: isTopConj,
+			})
+		}
+		if len(term.lists) == 0 {
+			continue
+		}
+		maxFixed := 0
+		allTails := make([]*shallowExpr, 0, len(term.lists))
+		allHaveTail := true
+		for _, l := range term.lists {
+			if len(l.fixed) > maxFixed {
+				maxFixed = len(l.fixed)
+			}
+			if l.tail != nil {
+				allTails = append(allTails, l.tail)
+			} else {
+				allHaveTail = false
+			}
+		}
+		for i := range maxFixed {
+			posExprs := make([]*shallowExpr, 0, len(term.lists))
+			for _, l := range term.lists {
+				if i < len(l.fixed) {
+					posExprs = append(posExprs, l.fixed[i])
+				} else if l.tail != nil {
+					posExprs = append(posExprs, l.tail)
+				}
+			}
+			emitExprGroups(owner, andExprs(posExprs...), true, isTopConj, groups)
+		}
+		if allHaveTail && len(allTails) > 0 {
+			emitExprGroups(owner, andExprs(allTails...), true, isTopConj, groups)
+		}
+	}
+}
+
+// walkStructUses walks AST nodes inside a definition to emit defUseGroups for
+// struct fields and nested struct embeddings.
+func walkStructUses(n ast.Node, owner string, emitEmbeds bool, groups *[]defUseGroup) {
+	if n == nil {
+		return
+	}
+	switch v := n.(type) {
+	case *ast.ParenExpr:
+		walkStructUses(v.X, owner, emitEmbeds, groups)
+	case *ast.PostfixExpr:
+		walkStructUses(v.X, owner, emitEmbeds, groups)
+	case *ast.UnaryExpr:
+		if v.Op == token.MUL {
+			walkStructUses(v.X, owner, emitEmbeds, groups)
+			return
+		}
+		ast.Walk(v, func(child ast.Node) bool {
+			if child == v {
+				return true
+			}
+			if s, ok := child.(*ast.StructLit); ok {
+				walkStructUses(s, owner, true, groups)
+				return false
+			}
+			return true
+		}, nil)
+	case *ast.BinaryExpr:
+		if v.Op == token.AND || v.Op == token.OR {
+			walkStructUses(v.X, owner, emitEmbeds, groups)
+			walkStructUses(v.Y, owner, emitEmbeds, groups)
+			return
+		}
+		walkStructUses(v.X, owner, true, groups)
+		walkStructUses(v.Y, owner, true, groups)
+	case *ast.StructLit:
+		if emitEmbeds {
+			emitExprGroups(owner, parseShallowExpr(v, true), false, false, groups)
+		}
+		byField := map[fieldKey][]*shallowExpr{}
+		var order []fieldKey
+		for _, elt := range v.Elts {
+			switch item := elt.(type) {
+			case *ast.EmbedDecl:
+				walkStructUses(item.Expr, owner, false, groups)
+			case *ast.Field:
+				name, isIdent, err := ast.LabelName(item.Label)
+				if err == nil {
+					key := fieldKey{name: name, isIdent: isIdent}
+					if _, seen := byField[key]; !seen {
+						order = append(order, key)
+					}
+					byField[key] = append(byField[key], parseShallowExpr(item.Value, true))
+				} else {
+					emitExprGroups(owner, parseShallowExpr(item.Value, true), false, false, groups)
+				}
+				walkStructUses(item.Value, owner, false, groups)
+			case *ast.LetClause:
+				emitExprGroups(owner, parseShallowExpr(item.Expr, true), false, false, groups)
+				walkStructUses(item.Expr, owner, false, groups)
+			default:
+				walkStructUses(elt, owner, true, groups)
+			}
+		}
+		for _, key := range order {
+			emitExprGroups(owner, andExprs(byField[key]...), false, false, groups)
+		}
+	case *ast.LetClause:
+		emitExprGroups(owner, parseShallowExpr(v.Expr, true), false, false, groups)
+		walkStructUses(v.Expr, owner, false, groups)
+	default:
+		ast.Walk(n, func(child ast.Node) bool {
+			if child == n {
+				return true
+			}
+			switch c := child.(type) {
+			case *ast.StructLit:
+				walkStructUses(c, owner, true, groups)
+				return false
+			case *ast.LetClause:
+				emitExprGroups(owner, parseShallowExpr(c.Expr, true), false, false, groups)
+				walkStructUses(c.Expr, owner, false, groups)
+				return false
+			}
+			return true
+		}, nil)
+	}
 }

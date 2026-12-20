@@ -501,7 +501,7 @@ fixtures:
     description: 'retired guideline with recommendations'
     schema:
       expect: invalid
-      cue-error: '#GuidanceCatalog: explicit error'
+      cue-error: 'explicit error'
 
   - files: [test/test-data/bad-mapping-document.yaml]
     definition: '#MappingDocument'

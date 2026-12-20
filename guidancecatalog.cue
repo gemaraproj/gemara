@@ -10,7 +10,7 @@ import "list"
 
 // GuidanceCatalog represents a concerted documentation effort to help bring about an optimal future without foreknowledge of the implementation details
 #GuidanceCatalog: {
-	#Catalog
+	#Catalog...
 	metadata: type: "GuidanceCatalog"
 
 	// type categorizes this document based on the intent of its contents
@@ -28,9 +28,13 @@ import "list"
 	// when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and each guideline's applicability must name declared applicability groups
 	if guidelines != _|_ {
 		_uniqueGuidelineIds: {for i, g in guidelines {(g.id): "guidelines[\(i)]"}}
-		groups: [#Group, ...#Group]
-		let _validGroupIds = [for g in groups {g.id}]
-		let _validGuidelineIds = [for g in guidelines {g.id}]
+		groups:              [#Group, ...#Group]
+		let _validGroupIds = [for g in groups {
+			g.id
+		}]
+		let _validGuidelineIds = [for g in guidelines {
+			g.id
+		}]
 
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, g in guidelines {

@@ -51,7 +51,7 @@ package gemara
 // MultiEntryMapping represents a mapping to an external reference with one or more entries.
 #MultiEntryMapping: {
 	// top-level reference to the MappingReference entry
-	#ArtifactMapping
+	#ArtifactMapping...
 
 	// entries is a list of mapping entries
 	entries: [#ArtifactMapping, ...#ArtifactMapping] @go(Entries)

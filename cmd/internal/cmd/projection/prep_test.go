@@ -50,14 +50,63 @@ func TestPrepareStripsComprehensions(t *testing.T) {
 func TestPrepareUnwrapsAliasLabels(t *testing.T) {
 	got, _ := mustPrepare(t, `package p
 #Metadata: {
-	MR="mapping-references"?: [string, ...string]
+	"mapping-references"~(MR)?: [string, ...string]
 }
 `)
-	if strings.Contains(got, "MR=") {
+	if strings.Contains(got, "~(MR)") || strings.Contains(got, "MR") {
 		t.Errorf("alias survived:\n%s", got)
 	}
 	if !strings.Contains(got, `"mapping-references"?:`) {
 		t.Errorf("underlying label lost:\n%s", got)
+	}
+}
+
+func TestPrepareUnwrapsExplicitOpenSpreads(t *testing.T) {
+	src := `@gemara(status="stable")
+package p
+#Base: {id: string}
+#Actor: {
+	#Base...
+	name: string
+}
+`
+	got, _ := mustPrepare(t, src)
+	if strings.Contains(got, "#Base...") {
+		t.Errorf("explicitopen spread survived:\n%s", got)
+	}
+	if !strings.Contains(got, "#Base") {
+		t.Errorf("embedded definition lost:\n%s", got)
+	}
+	doc, err := convertSource(t, src)
+	if err != nil {
+		t.Fatalf("convertSource failed after unwrapping spread: %v", err)
+	}
+	base := doc.Components.Schemas["Base"].Value
+	actor := doc.Components.Schemas["Actor"].Value
+	if base.Properties["id"] == nil {
+		t.Fatalf("expected Base.id after projection; got Base=%+v", base.Properties)
+	}
+	if !slicesContainString(base.Required, "id") {
+		t.Fatalf("Base missing required id: %v", base.Required)
+	}
+	hasBaseRef := false
+	hasName := actor.Properties["name"] != nil
+	hasNameReq := slicesContainString(actor.Required, "name")
+	for _, ref := range actor.AllOf {
+		if ref.Ref == "#/components/schemas/Base" {
+			hasBaseRef = true
+		}
+		if ref.Value != nil {
+			if ref.Value.Properties["name"] != nil {
+				hasName = true
+			}
+			if slicesContainString(ref.Value.Required, "name") {
+				hasNameReq = true
+			}
+		}
+	}
+	if !hasBaseRef || !hasName || !hasNameReq {
+		t.Fatalf("Actor missing Base ref or name field/required (hasBaseRef=%v hasName=%v hasNameReq=%v)", hasBaseRef, hasName, hasNameReq)
 	}
 }
 
@@ -102,7 +151,7 @@ func TestPrepareOutputBuilds(t *testing.T) {
 import "list"
 
 #Metadata: {
-	MR="mapping-references"?: [string, ...string]
+	"mapping-references"~(MR)?: [string, ...string]
 	if MR != _|_ {
 		_n: list.MinItems(1)
 	}

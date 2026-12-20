@@ -3,6 +3,7 @@
 package projection
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -436,6 +437,331 @@ package p
 	requireNoRules(t, src, "B")
 }
 
+// A field declaring both `[#B, ...#B]` and `[#_BStrict, ...#_BStrict]` is
+// always strict, even when encoding/openapi collapses the conjunction to `$ref: #/components/schemas/B`.
+func TestHelperRulesPairedBaseAndStrict(t *testing.T) {
+	src := `@gemara(status="stable")
+
+package p
+
+#T: {id: string}
+#K: "x" | "y"
+#B: {k: #K, f?: #T}
+#_BStrict: {
+	@go(-)
+} & #B & {
+	k: #K
+	if k != "x" { f: #T }
+}
+#Doc: {
+	items?: [#B, ...#B]
+	items?: [#_BStrict, ...#_BStrict]
+}
+`
+	if skipped := skippedRules(t, src); len(skipped) != 0 {
+		t.Fatalf("skipped = %q, want paired strict helper rule to project", skipped)
+	}
+	doc, err := convertSource(t, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items := doc.Components.Schemas["Doc"].Value.Properties["items"].Value.Items
+	if items == nil || items.Value == nil || len(items.Value.AllOf) != 1 || items.Value.AllOf[0].Ref != "#/components/schemas/B" {
+		t.Fatalf("Doc.items.items = %+v, want allOf wrapping #/components/schemas/B", items)
+	}
+}
+
+// A list whose fixed head element uses #B while only its tail uses #_BStrict
+// leaves the head unconstrained by the helper, so the rule must not be projected.
+func TestHelperRulesSkipMismatchedListPositions(t *testing.T) {
+	src := `@gemara(status="stable")
+
+package p
+
+#T: {id: string}
+#K: "x" | "y"
+#B: {k: #K, f?: #T}
+#_BStrict: {
+	@go(-)
+} & #B & {
+	k: #K
+	if k != "x" { f: #T }
+}
+#Doc: {
+	loose?: [#B, ...#_BStrict]
+}
+`
+	skipped := skippedRules(t, src)
+	if len(skipped) != 1 || !strings.Contains(skipped[0], "#B is also used without #_BStrict") {
+		t.Fatalf("skipped = %q, want rule skipped when #B and #_BStrict sit at different list positions", skipped)
+	}
+	requireNoRules(t, src, "B")
+}
+
+// A tail-only list declaration (`[...#_BStrict]`) constrains every index of a
+// paired `[#B, ...#B]` declaration, so the rule still projects onto B.
+func TestHelperRulesPairedTailOnlyList(t *testing.T) {
+	src := `@gemara(status="stable")
+
+package p
+
+#T: {id: string}
+#K: "x" | "y"
+#B: {k: #K, f?: #T}
+#_BStrict: {
+	@go(-)
+} & #B & {
+	k: #K
+	if k != "x" { f: #T }
+}
+#Doc: {
+	items?: [#B, ...#B]
+	items?: [...#_BStrict]
+}
+`
+	if skipped := skippedRules(t, src); len(skipped) != 0 {
+		t.Fatalf("skipped = %q, want tail-only strict helper list to pair with #B", skipped)
+	}
+}
+
+// Disjunction alternatives (`#B | #_BStrict`) leave #B unconstrained on the
+// first branch, and separate field disjunctions (`#B | #X` beside `#_BStrict | #Y`)
+// must not share branch IDs, whereas `(#B | #_BStrict) & #_BStrict` applies the
+// unconditional strict helper to every branch.
+func TestHelperRulesSkipDisjunction(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		fileDecls string
+		docField  string
+		wantUsed  bool
+	}{
+		{
+			name:     "bare disjunction",
+			docField: `item?: #B | #_BStrict`,
+			wantUsed: true,
+		},
+		{
+			name:     "separate field disjunctions",
+			docField: "item?: #B | #X\n\titem?: #_BStrict | #Y",
+			wantUsed: true,
+		},
+		{
+			name:     "unconditional strict helper conjoined with disjunction",
+			docField: `item?: (#B | #_BStrict) & #_BStrict`,
+			wantUsed: false,
+		},
+		{
+			name:     "unconditional base conjoined with strict helper disjunction",
+			docField: `item?: #B & (#_BStrict | (#_BStrict & #X))`,
+			wantUsed: false,
+		},
+		{
+			name:     "unconditional base conjoined with partial disjunction",
+			docField: `item?: #B & (#_BStrict | {extra?: string})`,
+			wantUsed: true,
+		},
+		{
+			name:     "list element disjunction without outer strict helper",
+			docField: `items?: [#B | #_BStrict]`,
+			wantUsed: true,
+		},
+		{
+			name:     "list element disjunction conjoined with strict helper",
+			docField: `items?: [#B | #_BStrict] & [#_BStrict]`,
+			wantUsed: false,
+		},
+		{
+			name:     "nested definition alias referencing base",
+			docField: "#Loose: #B\n\tloose?: #Loose",
+			wantUsed: true,
+		},
+		{
+			name:     "quoted data field and identifier definition with same name stay distinct",
+			docField: "\"#slot\"?: #B\n\t#slot: #_BStrict",
+			wantUsed: true,
+		},
+		{
+			name: "distinct list disjunctions exceeding branch limit preserve common element helper",
+			docField: "items?: [...#B] & " +
+				`(#P0 | #Q0) & (#P1 | #Q1) & (#P2 | #Q2) & (#P3 | #Q3) & (#P4 | #Q4) & ` +
+				`(#P5 | #Q5) & (#P6 | #Q6) & (#P7 | #Q7) & (#P8 | #Q8) & (#P9 | #Q9) & ` +
+				`(#P10 | #Q10) & ([...#_BStrict] | [...(#_BStrict & #X)])`,
+			wantUsed: false,
+		},
+		{
+			name: "distinct list disjunctions with shared whole-list constraint preserve common element helper",
+			docField: "items?: [...#B] & " +
+				`(#P0 | #Q0) & (#P1 | #Q1) & (#P2 | #Q2) & (#P3 | #Q3) & (#P4 | #Q4) & ` +
+				`(#P5 | #Q5) & (#P6 | #Q6) & (#P7 | #Q7) & (#P8 | #Q8) & (#P9 | #Q9) & ` +
+				`(#P10 | #Q10) & (([..._] & [...#_BStrict]) | ([..._] & [...(#_BStrict & #X)]))`,
+			wantUsed: false,
+		},
+		{
+			name:     "let binding referencing base",
+			docField: "let base = #B\n\tloose?: base",
+			wantUsed: true,
+		},
+		{
+			name:      "file-level let binding referencing base",
+			fileDecls: "let base = #B\n",
+			docField:  "strict?: #_BStrict\n\tloose?: base",
+			wantUsed:  true,
+		},
+		{
+			name:      "file-level hidden field referencing base",
+			fileDecls: "_base: #B\n",
+			docField:  "strict?: #_BStrict\n\tloose?: _base",
+			wantUsed:  true,
+		},
+		{
+			name:      "file-level paired hidden field stays paired",
+			fileDecls: "_paired: #B\n_paired: #_BStrict\n",
+			docField:  `strict?: #_BStrict`,
+			wantUsed:  false,
+		},
+		{
+			name:     "pattern constraint referencing base",
+			docField: `[string]: #B`,
+			wantUsed: true,
+		},
+		{
+			name:     "field selector on base does not mark base directly used",
+			docField: "strict?: #_BStrict\n\tkeyOnly?: #B.k",
+			wantUsed: false,
+		},
+		{
+			name:     "index selector on base does not mark base directly used",
+			docField: "strict?: #_BStrict\n\tkeyOnly?: #B[\"k\"]",
+			wantUsed: false,
+		},
+		{
+			name:     "duplicate list disjunctions exceeding naive count remain paired",
+			docField: `items?: ` + strings.Repeat("([...#B] | [...#B]) & ", 11) + `[...#_BStrict]`,
+			wantUsed: false,
+		},
+		{
+			name: "distinct disjunctions exceeding branch limit preserve mandatory strict helper",
+			docField: "item?: #B & " +
+				`(#P0 | #Q0) & (#P1 | #Q1) & (#P2 | #Q2) & (#P3 | #Q3) & (#P4 | #Q4) & ` +
+				`(#P5 | #Q5) & (#P6 | #Q6) & (#P7 | #Q7) & (#P8 | #Q8) & (#P9 | #Q9) & ` +
+				`(#P10 | #Q10) & (#_BStrict | (#_BStrict & #X))`,
+			wantUsed: false,
+		},
+		{
+			name: "distinct disjunctions exceeding branch limit still catch partial strict helper",
+			docField: "item?: #B & " +
+				`(#P0 | #Q0) & (#P1 | #Q1) & (#P2 | #Q2) & (#P3 | #Q3) & (#P4 | #Q4) & ` +
+				`(#P5 | #Q5) & (#P6 | #Q6) & (#P7 | #Q7) & (#P8 | #Q8) & (#P9 | #Q9) & ` +
+				`(#P10 | #Q10) & (#_BStrict | #X)`,
+			wantUsed: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			extra := ""
+			for i := range 11 {
+				extra += fmt.Sprintf("#P%d: {p%d?: string}\n#Q%d: {q%d?: string}\n", i, i, i, i)
+			}
+			_, info, _, err := loadPrepared(writeSourceModule(t, `@gemara(status="stable")
+
+package p
+
+#T: {id: string}
+#K: "x" | "y"
+#X: {x?: string}
+#Y: {y?: string}
+`+extra+`#B: {k: #K, f?: #T}
+#_BStrict: {
+	@go(-)
+} & #B & {
+	k: #K
+	if k != "x" { f: #T }
+}
+`+tc.fileDecls+`#Doc: {
+	`+tc.docField+`
+}
+`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			used := basesUsedDirectlyFromAST(map[string]string{"_BStrict": "B"}, info.DefUses)
+			if used["B"] != tc.wantUsed {
+				t.Fatalf("usedDirectly[B] = %v, want %v (DefUses=%+v)", used["B"], tc.wantUsed, info.DefUses)
+			}
+		})
+	}
+}
+
+// Top-level conjunctions (`#Doc: #B & #_BStrict` and `#List: [#B, ...#B] & [#_BStrict, ...#_BStrict]`)
+// constrain every instance with #_BStrict, whereas `#Other: #B & {k: "x"}` uses #B without its helper.
+func TestHelperRulesTopLevelConjunction(t *testing.T) {
+	pairedSrc := `@gemara(status="stable")
+
+package p
+
+#T: {id: string}
+#K: "x" | "y"
+#B: {k: #K, f?: #T}
+#_BStrict: {
+	@go(-)
+} & #B & {
+	k: #K
+	if k != "x" { f: #T }
+}
+#Doc: #B & #_BStrict
+#List: [#B, ...#B] & [#_BStrict, ...#_BStrict]
+`
+	if skipped := skippedRules(t, pairedSrc); len(skipped) != 0 {
+		t.Fatalf("skipped = %q, want top-level conjunction with strict helper to project", skipped)
+	}
+
+	_, listDisjInfo, _, err := loadPrepared(writeSourceModule(t, `@gemara(status="stable")
+
+package p
+
+#T: {id: string}
+#K: "x" | "y"
+#B: {k: #K, f?: #T}
+#_BStrict: {
+	@go(-)
+} & #B & {
+	k: #K
+	if k != "x" { f: #T }
+}
+#ListDisj: [#B | #_BStrict] & [#_BStrict]
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if used := basesUsedDirectlyFromAST(map[string]string{"_BStrict": "B"}, listDisjInfo.DefUses); used["B"] {
+		t.Fatalf("usedDirectly[B] = true, want false for #ListDisj (DefUses=%+v)", listDisjInfo.DefUses)
+	}
+
+	unpairedSrc := `@gemara(status="stable")
+
+package p
+
+#T: {id: string}
+#K: "x" | "y"
+#B: {k: #K, f?: #T}
+#_BStrict: {
+	@go(-)
+} & #B & {
+	k: #K
+	if k != "x" { f: #T }
+}
+#Doc: {
+	strict?: [#_BStrict, ...#_BStrict]
+	other?: #Other
+}
+#Other: #B & {k: "x"}
+`
+	skipped := skippedRules(t, unpairedSrc)
+	if len(skipped) != 1 || !strings.Contains(skipped[0], "#B is also used without #_BStrict") {
+		t.Fatalf("skipped = %q, want top-level #B & {k: \"x\"} skipped", skipped)
+	}
+	requireNoRules(t, unpairedSrc, "B")
+}
+
 // The repository's bad fixtures for the three strict helpers must now be
 // rejected by the generated document too, and only for the rule's field. The
 // entry that breaks the rule is rejected on its own as well, by its base
@@ -547,7 +873,7 @@ func skippedRules(t *testing.T, src string) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	skipped, err := applyHelperRulesTyped(raw, info.HelperRules, v)
+	skipped, err := applyHelperRulesTyped(raw, info, v)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -604,7 +930,7 @@ func writeSourceModule(t *testing.T, src string) string {
 	if err := os.MkdirAll(filepath.Join(dir, "cue.mod"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	module := "module: \"example.com/p@v0\"\nlanguage: version: \"v0.15.1\"\n"
+	module := "module: \"example.com/p@v0\"\nlanguage: version: \"v0.18.0\"\n"
 	if err := os.WriteFile(filepath.Join(dir, "cue.mod", "module.cue"), []byte(module), 0o644); err != nil {
 		t.Fatal(err)
 	}

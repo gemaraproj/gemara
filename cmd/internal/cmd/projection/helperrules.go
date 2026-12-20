@@ -130,9 +130,13 @@ func excludedValues(e ast.Expr) (string, []string, bool) {
 	return id.Name, []string{value}, true
 }
 
-// bodyType matches #Def or [#Def, ...#Def], the two forms a helper uses to
-// require a field without narrowing it.
+// bodyType matches #Def or [#Def, ...#Def] (with an optional CUE v0.18 `...`
+// explicitopen spread on #Def), the forms a helper uses to require a field
+// without narrowing it.
 func bodyType(e ast.Expr) (def string, list, ok bool) {
+	if p, isPost := e.(*ast.PostfixExpr); isPost && p.Op == token.ELLIPSIS {
+		e = p.X
+	}
 	switch v := e.(type) {
 	case *ast.Ident:
 		if strings.HasPrefix(v.Name, "#") {
@@ -162,7 +166,7 @@ func bodyType(e ast.Expr) (def string, list, ok bool) {
 // rules that stripComprehensions had to remove, and reports each rule it
 // cannot project faithfully the same way Prep reports dropped conditionals.
 func (c *Converter) applyHelperRules(doc *openapi3.T) error {
-	skipped, err := applyHelperRulesTyped(doc, c.prep.HelperRules, c.value)
+	skipped, err := applyHelperRulesTyped(doc, c.prep, c.value)
 	if err != nil {
 		return err
 	}
@@ -186,7 +190,8 @@ func (c *Converter) applyHelperRules(doc *openapi3.T) error {
 // A rule that would not mean exactly what the CUE means is left out, and
 // returned as a note, so generation never fails on account of a rule it could
 // previously only omit.
-func applyHelperRulesTyped(doc *openapi3.T, rules map[string][]helperRule, v cue.Value) ([]string, error) {
+func applyHelperRulesTyped(doc *openapi3.T, prep *prepInfo, v cue.Value) ([]string, error) {
+	rules := prep.HelperRules
 	if len(rules) == 0 {
 		return nil, nil
 	}
@@ -202,9 +207,14 @@ func applyHelperRulesTyped(doc *openapi3.T, rules map[string][]helperRule, v cue
 	for _, base := range bases {
 		helpersPerBase[base]++
 	}
-	usedDirectly, err := basesUsedDirectly(doc, bases)
-	if err != nil {
-		return nil, err
+	var usedDirectly map[string]bool
+	if len(prep.DefUses) > 0 {
+		usedDirectly = basesUsedDirectlyFromAST(bases, prep.DefUses)
+	} else {
+		usedDirectly, err = basesUsedDirectly(doc, bases)
+		if err != nil {
+			return nil, err
+		}
 	}
 	var skipped []string
 	byBase := map[string][]helperRule{}
@@ -239,6 +249,83 @@ func applyHelperRulesTyped(doc *openapi3.T, rules map[string][]helperRule, v cue
 		s.AllOf = append(s.AllOf, helperRuleBranches(hr)...)
 	}
 	return skipped, nil
+}
+
+func helpersByBase(bases map[string]string) map[string]map[string]bool {
+	helpersOf := map[string]map[string]bool{}
+	for helper, base := range bases {
+		if helpersOf[base] == nil {
+			helpersOf[base] = map[string]bool{}
+		}
+		helpersOf[base][helper] = true
+	}
+	return helpersOf
+}
+
+// basesUsedDirectlyFromAST detects whether any base schema in bases is
+// referenced in CUE outside its own strict helpers and without a strict helper
+// of that base on the same field/declaration.
+func basesUsedDirectlyFromAST(bases map[string]string, defUses []defUseGroup) map[string]bool {
+	helpersOf := helpersByBase(bases)
+	used := map[string]bool{}
+	for _, g := range defUses {
+		present := map[string]bool{}
+		for _, d := range g.defs {
+			present[d] = true
+		}
+		for _, d := range g.defs {
+			helpers := helpersOf[d]
+			if len(helpers) == 0 {
+				continue
+			}
+			if g.isTopConj && bases[g.owner] == d {
+				continue
+			}
+			paired := false
+			for h := range helpers {
+				if present[h] {
+					paired = true
+					break
+				}
+			}
+			if !paired {
+				used[d] = true
+			}
+		}
+	}
+	return used
+}
+
+// pairedListBases returns base schemas used in list fields paired with one of
+// their strict helpers and never used without a strict helper, so OpenAPI
+// list item schemas preserve `allOf: [$ref]` when CUE simplifies the conjunction.
+func pairedListBases(bases map[string]string, defUses []defUseGroup) map[string]bool {
+	paired := map[string]bool{}
+	if len(defUses) == 0 {
+		return paired
+	}
+	usedDirectly := basesUsedDirectlyFromAST(bases, defUses)
+	helpersOf := helpersByBase(bases)
+	for _, g := range defUses {
+		if !g.isList {
+			continue
+		}
+		present := map[string]bool{}
+		for _, d := range g.defs {
+			present[d] = true
+		}
+		for _, d := range g.defs {
+			if usedDirectly[d] {
+				continue
+			}
+			for h := range helpersOf[d] {
+				if present[h] {
+					paired[d] = true
+				}
+			}
+		}
+	}
+	return paired
 }
 
 // basesUsedDirectly returns each base in bases that a schema references other

@@ -10,7 +10,7 @@ import "list"
 
 // ControlCatalog describes a set of related controls and relevant metadata
 #ControlCatalog: {
-	#Catalog
+	#Catalog...
 	metadata: type: "ControlCatalog"
 
 	// controls is a list of unique controls defined by this catalog
@@ -19,10 +19,14 @@ import "list"
 	// when controls are listed, groups and metadata.applicability-groups are required, control ids must be unique, each control's group must be a declared group id, and each assessment requirement's applicability must name declared applicability groups
 	if controls != _|_ {
 		_uniqueControlIds: {for i, c in controls {(c.id): "controls[\(i)]"}}
-		groups: [#Group, ...#Group]
+		groups:            [#Group, ...#Group]
 		metadata: "applicability-groups": [#Group, ...#Group]
-		let _validGroupIds = [for g in groups {g.id}]
-		let _validApplicabilityIds = [for ag in metadata."applicability-groups" {ag.id}]
+		let _validGroupIds = [for g in groups {
+			g.id
+		}]
+		let _validApplicabilityIds = [for ag in metadata."applicability-groups" {
+			ag.id
+		}]
 
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, c in controls {

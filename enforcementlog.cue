@@ -8,7 +8,7 @@ package gemara
 
 // EnforcementLog records actions taken in response to noncompliance findings from Layer 5 evaluations.
 #EnforcementLog: {
-	#Log
+	#Log...
 	metadata: type: "EnforcementLog"
 	// disposition is the aggregate enforcement disposition across all actions in this log
 	disposition: #Disposition
@@ -78,9 +78,9 @@ package gemara
 #Disposition:
 	// Enforcement outcome could not be determined.
 	"Undetermined" |
-	// Findings existed and actions were taken.
-	"Enforced" |
-	// Findings existed but were accepted without action.
-	"Tolerated" |
-	// No findings, nothing to act on.
-	"Clear" @go(-)
+		// Findings existed and actions were taken.
+		"Enforced" |
+		// Findings existed but were accepted without action.
+		"Tolerated" |
+		// No findings, nothing to act on.
+		"Clear" @go(-)

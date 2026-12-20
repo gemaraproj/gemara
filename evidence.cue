@@ -202,4 +202,4 @@ package gemara
 // digest has two defensible readings and this schema could not pick one.
 #Digest: (=~"^[a-z0-9]+(?:[+._-][a-z0-9]+)*:[a-zA-Z0-9=_-]+$" &
 	(=~"^(?:sha256:[a-f0-9]{64}|sha512:[a-f0-9]{128}|blake3:[a-f0-9]{64})$" |
-	!~"^(?:sha256|sha512|blake3):")) @go(-)
+		!~"^(?:sha256|sha512|blake3):")) @go(-)
