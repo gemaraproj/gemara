@@ -10,7 +10,7 @@ import "list"
 
 // CapabilityCatalog describes a collection of system capabilities
 #CapabilityCatalog: {
-	#Catalog
+	#Catalog...
 	metadata: type: "CapabilityCatalog"
 
 	// capabilities is a list of capabilities defined by this catalog
@@ -19,8 +19,10 @@ import "list"
 	// when capabilities are listed, groups is required, capability ids must be unique, and each capability's group must be a declared group id
 	if capabilities != _|_ {
 		_uniqueCapabilityIds: {for i, c in capabilities {(c.id): "capabilities[\(i)]"}}
-		groups: [#Group, ...#Group]
-		let _validGroupIds = [for g in groups {g.id}]
+		groups:               [#Group, ...#Group]
+		let _validGroupIds = [for g in groups {
+			g.id
+		}]
 
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, c in capabilities {

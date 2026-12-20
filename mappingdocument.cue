@@ -13,7 +13,7 @@ package gemara
 
 	// metadata provides detailed data about this document
 	metadata: #Metadata @go(Metadata)
-	metadata: type: "MappingDocument"
+	metadata: type:                 "MappingDocument"
 	metadata: "mapping-references": [#MappingReference, ...#MappingReference]
 
 	// source-reference identifies the artifact being mapped from; must match a mapping-reference id
@@ -34,7 +34,7 @@ package gemara
 
 // TypedMapping extends ArtifactMapping with a required entry-type for all entries in this direction
 #TypedMapping: {
-	#ArtifactMapping
+	#ArtifactMapping...
 
 	// entry-type identifies the type of atomic unit entries in this direction
 	"entry-type": #EntryType @go(EntryType)
@@ -93,22 +93,22 @@ package gemara
 #RelationshipType:
 	// source fulfills the target's objective
 	"implements" |
-	// target fulfills the source's objective (requirements-to-implementation direction)
-	"implemented-by" |
-	// source contributes to, but does not fully satisfy, the target
-	"supports" |
-	// target contributes to, but does not fully satisfy, the source
-	"supported-by" |
-	// source and target express the same intent
-	"equivalent" |
-	// source fully contains the target's scope and more
-	"subsumes" |
-	// target fully contains the source's scope and more
-	"subsumed-by" |
-	// source has no counterpart in the target artifact
-	"no-match" |
-	// source and target are related but the nature is unspecified
-	"relates-to" @go(-)
+		// target fulfills the source's objective (requirements-to-implementation direction)
+		"implemented-by" |
+		// source contributes to, but does not fully satisfy, the target
+		"supports" |
+		// target contributes to, but does not fully satisfy, the source
+		"supported-by" |
+		// source and target express the same intent
+		"equivalent" |
+		// source fully contains the target's scope and more
+		"subsumes" |
+		// target fully contains the source's scope and more
+		"subsumed-by" |
+		// source has no counterpart in the target artifact
+		"no-match" |
+		// source and target are related but the nature is unspecified
+		"relates-to" @go(-)
 
 // EntryType enumerates the atomic units within Gemara artifacts that can participate in mappings
 #EntryType: "Guideline" | "Statement" | "Control" | "AssessmentRequirement" | "Capability" | "Threat" | "Risk" | "Vector" | "Principle" @go(-)

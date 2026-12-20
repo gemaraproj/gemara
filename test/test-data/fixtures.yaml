@@ -301,6 +301,13 @@ fixtures:
       expect: invalid
       cue-error: 'log."reference-id": incomplete value string'
 
+  - files: [test/test-data/bad-enforcement-second-action-unknown-field.yaml]
+    definition: '#EnforcementLog'
+    description: 'unknown field on the second enforcement action'
+    schema:
+      expect: invalid
+      cue-error: 'actions.1."extra-field": field not allowed'
+
   - files: [test/test-data/bad-evaluation-log-digest-sha256-length.yaml]
     definition: '#EvaluationLog'
     description: 'sha256 digest of the wrong length'
@@ -501,7 +508,7 @@ fixtures:
     description: 'retired guideline with recommendations'
     schema:
       expect: invalid
-      cue-error: '#GuidanceCatalog: explicit error'
+      cue-error: 'explicit error'
 
   - files: [test/test-data/bad-mapping-document.yaml]
     definition: '#MappingDocument'

@@ -8,10 +8,10 @@ package gemara
 
 // EvaluationLog contains the results of evaluating a set of Layer 2 controls.
 #EvaluationLog: {
-	#Log
+	#Log...
 	metadata: type: "EvaluationLog"
 	// result is the aggregate outcome across all evaluations in this log
-	result: #Result
+	result:      #Result
 	evaluations: [#ControlEvaluation, ...#ControlEvaluation] @go(Evaluations,type=[]*ControlEvaluation)
 
 	// Within one evidence list an id appears once: listing an item twice in the
@@ -23,7 +23,9 @@ package gemara
 		let positions = {
 			for k, item in assessment.evidence
 			if item.id != _|_ {
-				(item.id): "\(k)": k
+				(item.id): {
+					"\(k)": k
+				}
 			}
 		}
 		for id, ks in positions
@@ -46,12 +48,18 @@ package gemara
 		if assessment.evidence != _|_
 		for k, item in assessment.evidence
 		if item.id != _|_ {
-			(item.id): "evaluations.\(i).assessment-logs.\(j).evidence.\(k)": item
+			(item.id): {
+				"evaluations.\(i).assessment-logs.\(j).evidence.\(k)": item
+			}
 		}
 	} {
 		if len(occurrences) > 1 {
-			let at = [for o, _ in occurrences {o}]
-			let items = [for o in occurrences {o}]
+			let at = [for o, _ in occurrences {
+				o
+			}]
+			let items = [for o in occurrences {
+				o
+			}]
 			for n, item in items
 			if n > 0 {
 				_evidenceIDReuse: "evidence id \(id) names two different evidence items in this log: \(at[n]) differs from \(at[0])": true & (item == items[0])
@@ -83,16 +91,19 @@ package gemara
 	for item in assessment.evidence
 	if item.id != _|_
 	if item.source != _|_ {
-		_evidenceSourceDeclared: "evidence \(item.id) names a source that is not declared in metadata.mapping-references": true & _declaredReferenceIDs[item.source."reference-id"]
+		_evidenceSourceDeclared: {
+			"evidence \(item.id) names a source that is not declared in metadata.mapping-references":
+				true & _declaredReferenceIDs[item.source."reference-id"]
+		}
 	}
 }
 
 // ControlEvaluation contains the results of evaluating a single Layer 5 control.
 #ControlEvaluation: {
-	name:    string
-	result:  #Result
-	message: string
-	control: #EntryMapping
+	name:              string
+	result:            #Result
+	message:           string
+	control:           #EntryMapping
 	"assessment-logs": [#AssessmentLog, ...#AssessmentLog] @go(AssessmentLogs,type=[]*AssessmentLog)
 	"assessment-logs": [...{
 		// each assessment log's requirement.reference-id must match the control's reference-id, and is taken from the control when left out
@@ -129,7 +140,7 @@ package gemara
 	// Steps are sequential actions taken as part of the assessment, which may halt the assessment if a failure occurs.
 	steps: [#AssessmentStep, ...#AssessmentStep]
 	// Steps-executed is the number of steps that were executed as part of the assessment.
-	SE="steps-executed"?: int & >=0 @go(StepsExecuted)
+	"steps-executed"~(SE)?: int & >=0 @go(StepsExecuted)
 	// Start is the timestamp when the assessment began.
 	// Assessments that never executed have no start time to record.
 	start?: #Datetime

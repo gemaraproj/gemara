@@ -20,8 +20,8 @@ func relaxControlEvaluationAssessmentLogs(defs map[string]*Schema) error {
 	al := defs["AssessmentLog"]
 	req := al.prop("requirement")
 	mapping := defs[req.RefName()]
-	if logs == nil || logs.AllOf == nil || mapping == nil {
-		return fmt.Errorf("expected ControlEvaluation.assessment-logs to be an allOf and AssessmentLog.requirement to reference a definition")
+	if logs == nil || mapping == nil || (logs.AllOf == nil && logs.Items == nil) {
+		return fmt.Errorf("expected ControlEvaluation.assessment-logs to be an allOf or array items schema and AssessmentLog.requirement to reference a definition")
 	}
 
 	relaxed := mapping.clone()
@@ -33,14 +33,26 @@ func relaxControlEvaluationAssessmentLogs(defs map[string]*Schema) error {
 
 	// CUE's equality rule between each log and the control cannot be expressed
 	// in JSON Schema, so it is dropped rather than left to demand reference-id.
-	var kept []*Schema
-	for _, item := range logs.AllOf {
-		if item.Items.prop("requirement").prop("reference-id") != nil {
-			continue
+	if logs.AllOf != nil {
+		var kept []*Schema
+		for _, item := range logs.AllOf {
+			if item.Items.prop("requirement").prop("reference-id") != nil {
+				continue
+			}
+			kept = append(kept, withRefReplaced(item, "AssessmentLog", scoped))
 		}
-		kept = append(kept, withRefReplaced(item, "AssessmentLog", scoped))
+		logs.AllOf = kept
+		return nil
 	}
-	logs.AllOf = kept
+
+	// CUE v0.18 merges the array conjunctions into a single array schema whose
+	// items/prefixItems carry an allOf branch demanding requirement.reference-id.
+	if logs.Items != nil {
+		logs.Items = scoped.clone()
+	}
+	for i := range logs.PrefixItems {
+		logs.PrefixItems[i] = scoped.clone()
+	}
 	return nil
 }
 

@@ -950,5 +950,315 @@ func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
 		if err := ceSch.Validate(doc); err != nil {
 			t.Errorf("ControlEvaluation with assessment-log omitting reference-id failed: %v", err)
 		}
+
+		// AssessmentLog.evidence items inherit helper rule from Evidence before inlining
+		badALEvidence := map[string]any{
+			"description":   "Verify MFA",
+			"result":        "Passed",
+			"message":       "MFA is enabled",
+			"applicability": []any{"Level 1"},
+			"steps":         []any{"step 1"},
+			"start":         "2025-08-22T16:00:00Z",
+			"requirement": map[string]any{
+				"entry-id":     "ENTRY-1",
+				"reference-id": "REF-1",
+			},
+			"evidence": []any{
+				map[string]any{"description": "missing payload and source"},
+			},
+		}
+		raw, _ = json.Marshal(badALEvidence)
+		doc, _ = jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+		if err := alSch.Validate(doc); err == nil {
+			t.Errorf("expected AssessmentLog with evidence omitting payload and source to fail, but passed")
+		}
+
+		// Explicitopen embeddings retain inherited required fields (MultiEntryMapping + siblings)
+		memSch, err := c.Compile("schema.json#/$defs/MultiEntryMapping")
+		if err != nil {
+			t.Fatalf("Compile MultiEntryMapping: %v", err)
+		}
+		missingRef := map[string]any{"entries": []any{map[string]any{"reference-id": "e"}}}
+		raw, _ = json.Marshal(missingRef)
+		doc, _ = jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+		if err := memSch.Validate(doc); err == nil {
+			t.Errorf("expected MultiEntryMapping without reference-id to fail, but passed")
+		}
+		withRef := map[string]any{"reference-id": "r", "entries": []any{map[string]any{"reference-id": "e"}}}
+		raw, _ = json.Marshal(withRef)
+		doc, _ = jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+		if err := memSch.Validate(doc); err != nil {
+			t.Errorf("valid MultiEntryMapping failed validation: %v", err)
+		}
+		defs := schema["$defs"].(map[string]any)
+		for defName, reqs := range map[string][]string{
+			"TypedMapping":     {"reference-id", "entry-type"},
+			"PrincipleCatalog": {"title", "metadata"},
+			"RiskCatalog":      {"title", "metadata"},
+			"RiskCategory":     {"id", "title", "description", "appetite"},
+		} {
+			rawDef, ok := defs[defName].(map[string]any)
+			if !ok {
+				t.Fatalf("missing $defs/%s", defName)
+			}
+			rawReq, _ := rawDef["required"].([]any)
+			var reqList []string
+			for _, r := range rawReq {
+				if s, ok := r.(string); ok {
+					reqList = append(reqList, s)
+				}
+			}
+			for _, req := range reqs {
+				if !contains(reqList, req) {
+					t.Errorf("%s missing inherited required field %q (required=%v)", defName, req, reqList)
+				}
+			}
+		}
 	})
+}
+
+func TestDropSupersededArrayBranchesPreservesEquivalent(t *testing.T) {
+	itemDef := &Schema{
+		Type:                 "object",
+		AdditionalProperties: boolPtr(false),
+		Properties: map[string]*Schema{
+			"id": {Type: "string"},
+		},
+		Required: []string{"id"},
+	}
+	extDef := &Schema{
+		Type:                 "object",
+		AdditionalProperties: boolPtr(false),
+		Properties: map[string]*Schema{
+			"id":    {Type: "string"},
+			"extra": {Type: "string"},
+		},
+		Required: []string{"id", "extra"},
+	}
+	idx := newDefIndex(map[string]*Schema{
+		"A":   itemDef.clone(),
+		"B":   itemDef.clone(),
+		"Ext": extDef,
+	})
+
+	eqBranches := []*Schema{
+		{Type: "array", Items: &Schema{Ref: "#/$defs/A"}},
+		{Type: "array", Items: &Schema{Ref: "#/$defs/B"}},
+	}
+	if got := idx.dropSupersededArrayBranches(eqBranches); len(got) != 2 {
+		t.Fatalf("equivalent branches dropped: got %d, want 2", len(got))
+	}
+
+	subBranches := []*Schema{
+		{Type: "array", Items: &Schema{Ref: "#/$defs/Ext"}},
+		{Type: "array", Items: &Schema{Ref: "#/$defs/A"}},
+	}
+	got := idx.dropSupersededArrayBranches(subBranches)
+	if len(got) != 1 || got[0].Items.RefName() != "Ext" {
+		t.Fatalf("got %+v, want only Ext branch kept", got)
+	}
+
+	openSub := extDef.clone()
+	openSub.AdditionalProperties = nil
+	openIdx := newDefIndex(map[string]*Schema{
+		"A":       itemDef.clone(),
+		"OpenExt": openSub,
+	})
+	openBranches := []*Schema{
+		{Type: "array", Items: &Schema{Ref: "#/$defs/OpenExt"}},
+		{Type: "array", Items: &Schema{Ref: "#/$defs/A"}},
+	}
+	if got := openIdx.dropSupersededArrayBranches(openBranches); len(got) != 2 {
+		t.Fatalf("open extension dropped closed base: got %d branches, want 2", len(got))
+	}
+
+	minOne := 1
+	minTwo := 2
+	minItemsProtected := []*Schema{
+		{Type: "array", Items: &Schema{Ref: "#/$defs/Ext"}},
+		{Type: "array", Items: &Schema{Ref: "#/$defs/A"}, MinItems: &minOne},
+	}
+	if got := idx.dropSupersededArrayBranches(minItemsProtected); len(got) != 2 {
+		t.Fatalf("dropped branch with stricter minItems: got %d branches, want 2", len(got))
+	}
+
+	minItemsCovered := []*Schema{
+		{Type: "array", Items: &Schema{Ref: "#/$defs/Ext"}, MinItems: &minTwo, PrefixItems: []*Schema{{Ref: "#/$defs/Ext"}}},
+		{Type: "array", Items: &Schema{Ref: "#/$defs/A"}, MinItems: &minOne, PrefixItems: []*Schema{{Ref: "#/$defs/A"}}},
+	}
+	if got := idx.dropSupersededArrayBranches(minItemsCovered); len(got) != 1 || got[0].Items.RefName() != "Ext" {
+		t.Fatalf("got %+v, want Ext branch kept when MinItems and PrefixItems are covered", got)
+	}
+
+	prefixProtected := []*Schema{
+		{Type: "array", Items: &Schema{Ref: "#/$defs/Ext"}, PrefixItems: []*Schema{{Ref: "#/$defs/A"}}},
+		{Type: "array", Items: &Schema{Ref: "#/$defs/A"}, PrefixItems: []*Schema{{Ref: "#/$defs/Ext"}}},
+	}
+	if got := idx.dropSupersededArrayBranches(prefixProtected); len(got) != 2 {
+		t.Fatalf("dropped branch with stricter prefixItems[0]: got %d branches, want 2", len(got))
+	}
+
+	anyOfBase := itemDef.clone()
+	anyOfBase.AnyOf = []*Schema{{Required: []string{"id"}}}
+	notBase := itemDef.clone()
+	notBase.Not = &Schema{Required: []string{"extra"}}
+	constraintIdx := newDefIndex(map[string]*Schema{
+		"Ext":       extDef,
+		"AnyOfBase": anyOfBase,
+		"NotBase":   notBase,
+	})
+	for _, baseName := range []string{"AnyOfBase", "NotBase"} {
+		branches := []*Schema{
+			{Type: "array", Items: &Schema{Ref: "#/$defs/Ext"}},
+			{Type: "array", Items: &Schema{Ref: "#/$defs/" + baseName}},
+		}
+		if got := constraintIdx.dropSupersededArrayBranches(branches); len(got) != 2 {
+			t.Fatalf("%s with item-level constraint was dropped: got %d branches, want 2", baseName, len(got))
+		}
+	}
+
+	siblingConstrained := []*Schema{
+		{Type: "array", Items: &Schema{Ref: "#/$defs/A"}, MinItems: &minTwo},
+		{Type: "array", Items: &Schema{Ref: "#/$defs/A", Properties: map[string]*Schema{"id": {Const: json.RawMessage(`"fixed"`)}}}, MinItems: &minOne},
+	}
+	if got := idx.dropSupersededArrayBranches(siblingConstrained); len(got) != 2 {
+		t.Fatalf("dropped branch whose item schema carries sibling properties alongside $ref: got %d branches, want 2", len(got))
+	}
+}
+
+func TestInlineBasesTransitiveAllOfAndRefProperty(t *testing.T) {
+	defs := map[string]*Schema{
+		"A": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties:           map[string]*Schema{"a": {Type: "string"}},
+			Required:             []string{"a"},
+		},
+		"ItemBase": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties:           map[string]*Schema{"id": {Type: "string"}},
+			Required:             []string{"id"},
+		},
+		"ItemSub": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties:           map[string]*Schema{"extra": {Type: "string"}},
+			AllOf:                []*Schema{{Ref: "#/$defs/ItemBase"}},
+			Required:             []string{"extra"},
+		},
+		"ZMiddle": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties: map[string]*Schema{
+				"b":    {Type: "string"},
+				"item": {Ref: "#/$defs/ItemBase"},
+			},
+			AllOf: []*Schema{{Ref: "#/$defs/A"}},
+		},
+		"Child": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties: map[string]*Schema{
+				"item": {Ref: "#/$defs/ItemSub"},
+			},
+			AllOf: []*Schema{{Ref: "#/$defs/ZMiddle"}},
+		},
+	}
+
+	newDefIndex(defs).inlineBases()
+
+	child := defs["Child"]
+	if len(child.AllOf) != 0 {
+		t.Fatalf("Child.AllOf = %+v, want all object refs inlined", child.AllOf)
+	}
+	for _, prop := range []string{"a", "b", "item"} {
+		if child.Properties[prop] == nil {
+			t.Fatalf("Child missing inherited property %q", prop)
+		}
+	}
+	item := child.Properties["item"]
+	if item.Properties["id"] == nil || item.Properties["extra"] == nil {
+		t.Fatalf("Child.item properties = %+v, want both id and extra", item.Properties)
+	}
+	if item.Type != "object" {
+		t.Fatalf("Child.item.Type = %q, want %q", item.Type, "object")
+	}
+}
+
+func TestInheritPreservesTypeAndNonObjectBounds(t *testing.T) {
+	minZero := json.Number("0")
+	maxTen := json.Number("10")
+	defs := map[string]*Schema{
+		"Item": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties:           map[string]*Schema{"id": {Type: "string"}},
+			Required:             []string{"id"},
+		},
+		"A": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties: map[string]*Schema{
+				"n":   {Type: "integer", Minimum: &minZero},
+				"doc": {Description: "documented ref", Ref: "#/$defs/Item"},
+			},
+			Required: []string{"n", "doc"},
+		},
+		"B": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties: map[string]*Schema{
+				"n": {Type: "integer", Maximum: &maxTen},
+			},
+			Required: []string{"n"},
+		},
+		"Doc": {
+			Type:                 "object",
+			AdditionalProperties: boolPtr(false),
+			Properties: map[string]*Schema{
+				"doc": {Description: "local ref", Ref: "#/$defs/Item"},
+			},
+			AllOf: []*Schema{{Ref: "#/$defs/A"}, {Ref: "#/$defs/B"}},
+		},
+	}
+
+	root := &Schema{Dialect: schemaDialect, Defs: defs}
+	newDefIndex(defs).inlineBases()
+
+	raw, err := json.Marshal(root)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	schemaDoc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	c := jsonschema.NewCompiler()
+	if err := c.AddResource("schema.json", schemaDoc); err != nil {
+		t.Fatalf("AddResource: %v", err)
+	}
+	sch, err := c.Compile("schema.json#/$defs/Doc")
+	if err != nil {
+		t.Fatalf("Compile: %v", err)
+	}
+
+	valid := map[string]any{"n": 5, "doc": map[string]any{"id": "1"}}
+	rawVal, _ := json.Marshal(valid)
+	docVal, _ := jsonschema.UnmarshalJSON(bytes.NewReader(rawVal))
+	if err := sch.Validate(docVal); err != nil {
+		t.Fatalf("valid document failed: %v", err)
+	}
+
+	for _, bad := range []map[string]any{
+		{"n": -1, "doc": map[string]any{"id": "1"}},
+		{"n": 12, "doc": map[string]any{"id": "1"}},
+		{"n": 5, "doc": "scalar"},
+	} {
+		rawBad, _ := json.Marshal(bad)
+		docBad, _ := jsonschema.UnmarshalJSON(bytes.NewReader(rawBad))
+		if err := sch.Validate(docBad); err == nil {
+			t.Fatalf("expected %v to fail validation, but it passed", bad)
+		}
+	}
 }

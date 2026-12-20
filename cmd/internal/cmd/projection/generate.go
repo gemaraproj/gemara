@@ -10,7 +10,9 @@ import (
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/build"
 	"cuelang.org/go/cue/cuecontext"
+	"cuelang.org/go/cue/format"
 	"cuelang.org/go/cue/load"
+	"cuelang.org/go/cue/parser"
 	"cuelang.org/go/encoding/openapi"
 	"github.com/getkin/kin-openapi/openapi3"
 )
@@ -29,7 +31,7 @@ func loadPrepared(schemaDir string) (cue.Value, *prepInfo, *build.Instance, erro
 	}
 
 	info := &prepInfo{HelperRules: map[string][]helperRule{}}
-	for _, f := range inst.Files {
+	for i, f := range inst.Files {
 		fileInfo, err := prepare(f)
 		if err != nil {
 			return cue.Value{}, nil, nil, fmt.Errorf("preparing %s: %w", f.Filename, err)
@@ -39,6 +41,20 @@ func loadPrepared(schemaDir string) (cue.Value, *prepInfo, *build.Instance, erro
 		for helper, rules := range fileInfo.HelperRules {
 			info.HelperRules[helper] = append(info.HelperRules[helper], rules...)
 		}
+		info.DefUses = append(info.DefUses, fileInfo.DefUses...)
+		// CUE CONVERTER WORKAROUND: Re-parse the prepared AST with v0.15.1
+		// semantics (after prepare unwraps v0.18 postfix aliases and `...`
+		// explicitopen spreads) so embeddings without `...` compile without
+		// closing structs and encoding/openapi preserves `allOf: [$ref]`.
+		src, err := format.Node(f)
+		if err != nil {
+			return cue.Value{}, nil, nil, fmt.Errorf("formatting prepared %s: %w", f.Filename, err)
+		}
+		reparsed, err := parser.ParseFile(f.Filename, src, parser.ParseComments, parser.Version("v0.15.1"))
+		if err != nil {
+			return cue.Value{}, nil, nil, fmt.Errorf("reparsing prepared %s: %w", f.Filename, err)
+		}
+		inst.Files[i] = reparsed
 	}
 
 	v := cuecontext.New().BuildInstance(inst)

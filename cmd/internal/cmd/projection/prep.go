@@ -5,6 +5,7 @@ package projection
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"cuelang.org/go/cue/ast"
@@ -65,6 +66,20 @@ type prepInfo struct {
 	// '#'. Post attaches each rule to the base schema the helper extends, which
 	// every use of the helper is collapsed onto.
 	HelperRules map[string][]helperRule
+
+	// DefUses records groups of definition references declared together on the
+	// same CUE field or standalone declaration, so helper-rule projection can
+	// tell paired `[#Base, ...#Base]` + `[#_Strict, ...#_Strict]` uses apart
+	// from unpaired direct uses of `#Base` even when encoding/openapi folds
+	// paired conjunctions into a single `$ref`.
+	DefUses []defUseGroup
+}
+
+type defUseGroup struct {
+	owner     string
+	defs      []string
+	isList    bool
+	isTopConj bool
 }
 
 // droppedConditional is a cross-field conditional stripComprehensions removed,
@@ -103,7 +118,7 @@ func prepare(f *ast.File) (*prepInfo, error) {
 			// their shape allows, so Post can restore them.
 			n.Elts = stripComprehensions(n.Elts, info, hiddenHelperName(c), owner, valueOfFieldDoc(c))
 		case *ast.Field:
-			// CUE CONVERTER WORKAROUND: X="name": the alias exists to be read by the comprehensions
+			// CUE CONVERTER WORKAROUND: X="name": or "name"~(X): the alias exists to be read by the comprehensions
 			// just removed. CUE rejects an unreferenced alias, so unwrap it
 			// and keep the real label. This is also the fix gemara#473 asks
 			// for: the walker returned "" for an *ast.Alias label and
@@ -113,6 +128,7 @@ func prepare(f *ast.File) (*prepInfo, error) {
 					n.Label = lbl
 				}
 			}
+			n.Alias = nil
 		case *ast.Ident:
 			// A reference to another field of the same definition ties the
 			// two values together, which OpenAPI cannot express. Record it so
@@ -172,11 +188,25 @@ func prepare(f *ast.File) (*prepInfo, error) {
 			}
 		}
 		return true
-	}, nil)
+	}, func(c astutil.Cursor) bool {
+		// CUE CONVERTER WORKAROUND: CUE v0.18's explicitopen adds `...` to
+		// embedded definitions (`#Entity...`), which causes encoding/openapi to
+		// inline the embedded fields instead of emitting `allOf: [$ref]`.
+		// Unwrap `...` here; loadPrepared re-parses the prepared AST with
+		// v0.15.1 semantics so embeddings compile without closing structs.
+		if post, ok := c.Node().(*ast.PostfixExpr); ok && post.Op == token.ELLIPSIS {
+			c.Replace(post.X)
+		}
+		return true
+	})
 	if err != nil {
 		return nil, err
 	}
 	pruneImports(f)
+	info.DefUses, err = collectDefUses(f)
+	if err != nil {
+		return nil, err
+	}
 
 	return info, nil
 }
@@ -451,4 +481,155 @@ func declaresFormat(def *ast.Field) bool {
 		}
 	}
 	return false
+}
+
+type fieldKey struct {
+	name    string
+	isIdent bool
+}
+
+// collectDefUses records groups of `#Def` references per declaration and
+// struct field across f, returning an error if a strict helper appears in a
+// disjunction or a list literal's elements reference different definitions.
+func collectDefUses(f *ast.File) ([]defUseGroup, error) {
+	var groups []defUseGroup
+	var err error
+	var walkDecls func([]ast.Decl, bool)
+
+	walkStructs := func(n ast.Node) {
+		ast.Walk(n, func(child ast.Node) bool {
+			if err != nil {
+				return false
+			}
+			if s, ok := child.(*ast.StructLit); ok {
+				walkDecls(s.Elts, false)
+				return false
+			}
+			_, isLet := child.(*ast.LetClause)
+			return !isLet
+		}, nil)
+	}
+
+	walkDecls = func(decls []ast.Decl, topLevel bool) {
+		type acc struct {
+			defs   []string
+			isList bool
+		}
+		byField := map[fieldKey]*acc{}
+		var order []fieldKey
+		var embedDefs []string
+		var embedList bool
+
+		for _, d := range decls {
+			if err != nil {
+				return
+			}
+			switch item := d.(type) {
+			case *ast.EmbedDecl:
+				defs, isList, e := exprDefRefs(item.Expr, false)
+				if err = e; err != nil {
+					return
+				}
+				embedDefs = append(embedDefs, defs...)
+				embedList = embedList || isList
+				walkStructs(item.Expr)
+			case *ast.Field:
+				defs, isList, e := exprDefRefs(item.Value, false)
+				if err = e; err != nil {
+					return
+				}
+				name, isIdent, labelErr := ast.LabelName(item.Label)
+				switch {
+				case topLevel && labelErr == nil && isIdent && strings.HasPrefix(name, "#"):
+					if len(defs) > 0 {
+						groups = append(groups, defUseGroup{
+							owner:     strings.TrimPrefix(name, "#"),
+							defs:      defs,
+							isList:    isList,
+							isTopConj: true,
+						})
+					}
+				case labelErr == nil:
+					key := fieldKey{name: name, isIdent: isIdent}
+					g, ok := byField[key]
+					if !ok {
+						g = &acc{}
+						byField[key] = g
+						order = append(order, key)
+					}
+					g.defs = append(g.defs, defs...)
+					g.isList = g.isList || isList
+				case len(defs) > 0:
+					groups = append(groups, defUseGroup{defs: defs, isList: isList})
+				}
+				walkStructs(item.Value)
+			}
+		}
+		if len(embedDefs) > 0 {
+			groups = append(groups, defUseGroup{defs: embedDefs, isList: embedList})
+		}
+		for _, key := range order {
+			if g := byField[key]; len(g.defs) > 0 {
+				groups = append(groups, defUseGroup{defs: g.defs, isList: g.isList})
+			}
+		}
+	}
+
+	walkDecls(f.Decls, true)
+	return groups, err
+}
+
+func exprDefRefs(expr ast.Expr, inDisj bool) ([]string, bool, error) {
+	switch e := expr.(type) {
+	case *ast.Ident:
+		if !strings.HasPrefix(e.Name, "#") {
+			return nil, false, nil
+		}
+		name := strings.TrimPrefix(e.Name, "#")
+		if inDisj && strings.HasPrefix(name, "_") {
+			return nil, false, fmt.Errorf("%s: strict helper #%s cannot appear in a disjunction", e.Pos(), name)
+		}
+		return []string{name}, false, nil
+	case *ast.ParenExpr:
+		return exprDefRefs(e.X, inDisj)
+	case *ast.PostfixExpr:
+		return exprDefRefs(e.X, inDisj)
+	case *ast.UnaryExpr:
+		if e.Op == token.MUL {
+			return exprDefRefs(e.X, inDisj)
+		}
+	case *ast.BinaryExpr:
+		if e.Op == token.AND || e.Op == token.OR {
+			disj := inDisj || e.Op == token.OR
+			ld, lList, err := exprDefRefs(e.X, disj)
+			if err != nil {
+				return nil, false, err
+			}
+			rd, rList, err := exprDefRefs(e.Y, disj)
+			if err != nil {
+				return nil, false, err
+			}
+			return append(ld, rd...), lList || rList, nil
+		}
+	case *ast.ListLit:
+		var first []string
+		for i, elt := range e.Elts {
+			if el, ok := elt.(*ast.Ellipsis); ok {
+				elt = el.Type
+			}
+			defs, _, err := exprDefRefs(elt, inDisj)
+			if err != nil {
+				return nil, false, err
+			}
+			slices.Sort(defs)
+			defs = slices.Compact(defs)
+			if i == 0 {
+				first = defs
+			} else if !slices.Equal(defs, first) {
+				return nil, false, fmt.Errorf("%s: list elements reference different definitions (%v vs %v)", e.Pos(), first, defs)
+			}
+		}
+		return first, true, nil
+	}
+	return nil, false, nil
 }

@@ -34,7 +34,7 @@ func (c *Converter) Post() error {
 	// and restoreRefDescriptions moves a `$ref` inside an `allOf` where that
 	// rewrite no longer reaches it. Collapsing second would leave dangling
 	// refs to the deleted helper schemas.
-	if err := collapseHelperSchemasTyped(doc); err != nil {
+	if err := collapseHelperSchemasTyped(doc, c.prep); err != nil {
 		return err
 	}
 	docs, err := fieldDocs(c.value)
@@ -249,13 +249,17 @@ func stripExclusivity(branch *openapi3.SchemaRef) *openapi3.SchemaRef {
 
 // CUE CONVERTER WORKAROUND: collapseHelperSchemasTyped removes the hidden
 // helper schemas that schemaName must retain to prevent an encoder failure.
-func collapseHelperSchemasTyped(doc *openapi3.T) error {
+func collapseHelperSchemasTyped(doc *openapi3.T, prep *prepInfo) error {
 	base, err := helperBases(doc.Components.Schemas)
 	if err != nil {
 		return err
 	}
 	if len(base) == 0 {
 		return nil
+	}
+	var pairedLists map[string]bool
+	if prep != nil {
+		pairedLists = pairedListBases(base, prep.DefUses)
 	}
 	for name := range base {
 		delete(doc.Components.Schemas, name)
@@ -268,6 +272,14 @@ func collapseHelperSchemasTyped(doc *openapi3.T) error {
 			rewriteHelperRef(ref, base)
 		}
 		rewriteHelperRef(s.Items, base)
+		if s.Items != nil && s.Items.Ref != "" {
+			if pairedLists[strings.TrimPrefix(s.Items.Ref, refPrefix)] {
+				s.Items = &openapi3.SchemaRef{Value: &openapi3.Schema{
+					Type:  &openapi3.Types{openapi3.TypeObject},
+					AllOf: openapi3.SchemaRefs{s.Items},
+				}}
+			}
+		}
 		deduplicateRefs(&s.AllOf)
 		return nil
 	})
@@ -483,8 +495,11 @@ func applyDefaultsTyped(doc *openapi3.T, defaults map[string]any) error {
 			continue
 		}
 		holder := declaringSchema(doc.Components.Schemas, name, property)
-		if holder == nil || holder.Properties[property].Value == nil {
+		if holder == nil || holder.Properties[property] == nil {
 			return fmt.Errorf("a default was recovered for %s, but that property is not in the generated schema", key)
+		}
+		if holder.Properties[property].Value == nil {
+			holder.Properties[property] = &openapi3.SchemaRef{Value: &openapi3.Schema{AllOf: openapi3.SchemaRefs{holder.Properties[property]}}}
 		}
 		holder.Properties[property].Value.Default = value
 		required := holder.Required[:0:0]

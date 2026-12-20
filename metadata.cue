@@ -48,10 +48,10 @@ import "time"
 	author: #Actor
 
 	// mapping-references is a list of external documents referenced within this artifact
-	MR="mapping-references"?: [#MappingReference, ...#MappingReference] @go(MappingReferences) @yaml("mapping-references,omitempty")
+	"mapping-references"~(MR)?: [#MappingReference, ...#MappingReference] @go(MappingReferences) @yaml("mapping-references,omitempty")
 
 	// applicability-groups is a list of groups used to classify within this artifact to specify scope
-	AG="applicability-groups"?: [#Group, ...#Group] @go(ApplicabilityGroups) @yaml("applicability-groups,omitempty")
+	"applicability-groups"~(AG)?: [#Group, ...#Group] @go(ApplicabilityGroups) @yaml("applicability-groups,omitempty")
 
 	// draft indicates whether this artifact is a pre-release version; open to modification
 	draft?: bool
