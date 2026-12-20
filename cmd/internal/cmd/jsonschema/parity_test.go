@@ -100,6 +100,7 @@ var cueOnlyBadFixtures = map[string]string{
 	"test/test-data/bad-vector-invalid-group.yaml":                        "reference: vector group must be declared in groups",
 
 	// Cross-field conditionals: CUE `if` guards omitted by `cue def --out jsonschema`.
+	"test/test-data/bad-control-retired-requirement-recommendation.yaml":  "conditional: retired assessment requirement forbids recommendation",
 	"test/test-data/bad-enforcement-clear-failed.yaml":                  "conditional: clear disposition cannot cite failed assessment",
 	"test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml": "conditional: evidence source.entry-id requires artifact type",
 	"test/test-data/bad-evaluation-log-evidence-payload-with-digest.yaml": "conditional: inline payload forbids source.digest",
