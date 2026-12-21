@@ -66,7 +66,10 @@ jobs:
                         body
                         isDraft
                         author { login }
-                        labels(first: 50) { nodes { name } }
+                        labels(first: 100) { nodes { name } } # 100 is GitHub's per-PR limit
+                        timelineItems(last: 1, itemTypes: [CONVERT_TO_DRAFT_EVENT]) {
+                          nodes { ... on ConvertToDraftEvent { actor { login } } }
+                        }
                         closingIssuesReferences(first: 25) {
                           nodes { number repository { nameWithOwner } }
                         }
@@ -119,13 +122,25 @@ jobs:
               return comments.some(c => (c.body || '').includes(marker));
             }
 
+            // The label alone can outlive our draft, so check who drafted the PR last
+            function draftedByUs(pr) {
+              const login = pr.timelineItems.nodes[0]?.actor?.login;
+              return pr.isDraft && /^github-actions(\[bot\])?$/.test(login || '');
+            }
+
+            const toDraft = pr => github.graphql(
+              `mutation ($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { clientMutationId } }`,
+              { id: pr.id }
+            );
+
             const summary = [];
+            const failed = [];
             const act = async (desc, fn) => {
               core.info(`${dryRun ? '[dry run] ' : ''}${desc}`);
               if (!dryRun) await fn();
             };
 
-            for (const pr of pulls) {
+            async function syncPr(pr) {
               const labels = pr.labels.nodes.map(l => l.name);
               const awaiting = labels.includes(AWAITING_LABEL); // Set only by this workflow
               const needsIssue = labels.includes(NEEDS_ISSUE_LABEL);
@@ -146,7 +161,7 @@ jobs:
                   text: [
                     `${hi} pull request was moved to draft because it has no linked issue (labeled \`${NEEDS_ISSUE_LABEL}\`).`,
                     '',
-                    'Please open an issue for this change, or find an existing one, and link it in the description (for example `Fixes #123`). It will be marked ready for review automatically once an issue is linked.',
+                    'Please open an issue for this change, or find an existing one, and link it in the description (for example `Fixes #123`). It will be marked ready for review automatically once an issue is linked and out of triage.',
                   ],
                 });
               }
@@ -175,26 +190,29 @@ jobs:
                 const why = reasons.map(r => r.summary).join('; ');
 
                 if (awaiting) {
-                  // Already drafted by us: only explain any new reason
-                  await act(`#${pr.number}: still waiting (${why})`, postComments);
-                  continue;
+                  // Already handled: explain any new reason, and re-draft if it was marked ready early
+                  await act(`#${pr.number}: ${pr.isDraft ? 'still waiting' : 'convert back to draft'} (${why})`, async () => {
+                    if (!pr.isDraft) await toDraft(pr);
+                    await postComments();
+                  });
+                  if (!pr.isDraft) summary.push([pr.number, pr.title, `Drafted again (${why})`]);
+                  return;
                 }
                 // Drafts the author made themselves are left alone
-                if (pr.isDraft) continue;
+                if (pr.isDraft) return;
 
                 await act(`#${pr.number}: convert to draft (${why})`, async () => {
-                  await github.graphql(
-                    `mutation ($id: ID!) { convertPullRequestToDraft(input: { pullRequestId: $id }) { clientMutationId } }`,
-                    { id: pr.id }
-                  );
+                  // Label first: if drafting then fails, the next run sees the label and retries
                   await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [AWAITING_LABEL] });
+                  await toDraft(pr);
                   await postComments();
                 });
                 summary.push([pr.number, pr.title, `Drafted (${why})`]);
               } else if (awaiting) {
                 // Nothing to wait for anymore: undo only what this workflow did
-                await act(`#${pr.number}: mark ready and remove ${AWAITING_LABEL}`, async () => {
-                  if (pr.isDraft) {
+                const markReady = draftedByUs(pr);
+                await act(`#${pr.number}: ${markReady ? 'mark ready and ' : ''}remove ${AWAITING_LABEL}`, async () => {
+                  if (markReady) {
                     await github.graphql(
                       `mutation ($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { clientMutationId } }`,
                       { id: pr.id }
@@ -202,7 +220,17 @@ jobs:
                   }
                   await github.rest.issues.removeLabel({ owner, repo, issue_number: pr.number, name: AWAITING_LABEL });
                 });
-                summary.push([pr.number, pr.title, 'Marked ready']);
+                summary.push([pr.number, pr.title, markReady ? 'Marked ready' : `Removed ${AWAITING_LABEL}`]);
+              }
+            }
+
+            for (const pr of pulls) {
+              try {
+                await syncPr(pr);
+              } catch (e) {
+                core.error(`#${pr.number}: ${e.message}`);
+                failed.push(pr.number);
+                summary.push([pr.number, pr.title, 'Failed, see log']);
               }
             }
 
@@ -216,3 +244,4 @@ jobs:
               ]);
             }
             await core.summary.write();
+            if (failed.length > 0) core.setFailed(`Failed on ${failed.map(n => `#${n}`).join(', ')}`);
