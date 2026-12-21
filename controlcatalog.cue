@@ -10,8 +10,9 @@ import "list"
 
 // ControlCatalog describes a set of related controls and relevant metadata
 #ControlCatalog: {
-	#Catalog
-	metadata: type: "ControlCatalog" | error("metadata.type must be ControlCatalog")
+	#Catalog & {
+		metadata: type: "ControlCatalog" | error("metadata.type must be ControlCatalog")
+	}
 
 	// controls is a list of unique controls defined by this catalog
 	controls?: [#Control, ...#Control] @go(Controls)
