@@ -24,7 +24,7 @@ import "list"
 	// stakeholders defines the parties, roles, and standing role assignments for this catalog
 	stakeholders?: #Stakeholders @go(Stakeholders,optional=nillable)
 
-	// when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, each risk's group must be a declared group id, and any risk owner roles must be declared in stakeholders.roles
+	// when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, each risk's group must be a declared group id, any risk owner roles must be declared in stakeholders.roles, and when metadata.mapping-references is set, each threat reference-id must be declared in it
 	if risks != _|_ {
 		_uniqueRiskIds: {for i, r in risks {(r.id): "risks[\(i)]"}}
 		// Each distinct rank value may appear at most once among risks that set rank (partial ranking allowed).
@@ -60,6 +60,17 @@ import "list"
 				if r.owner.informed != _|_ {
 					for j, roleId in r.owner.informed {
 						_riskOwnerValidationInfo: "\(i)_\(j)": _validRoleIds & list.Contains(roleId)
+					}
+				}
+			}
+		}
+
+		if metadata."mapping-references" != _|_ {
+			let _validRefIds = [for k, v in metadata if k == "mapping-references" for r in v if r.id != _|_ {r.id}]
+			for i, r in risks {
+				if r.threats != _|_ {
+					for j, th in r.threats {
+						_threatRefValidation: "\(i)-\(j)": _validRefIds & list.Contains(th."reference-id")
 					}
 				}
 			}

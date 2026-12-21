@@ -231,6 +231,20 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueGroupIds."GRP-ACCESS": conflicting values "groups[1]" and "groups[0]"'
 
+  - files: [test/test-data/bad-catalog-undeclared-extends-reference.yaml]
+    definition: '#ThreatCatalog'
+    description: 'catalog with undeclared extends reference'
+    schema:
+      expect: invalid
+      cue-error: '_extendsRefValidation."0"'
+
+  - files: [test/test-data/bad-catalog-undeclared-imports-reference.yaml]
+    definition: '#ThreatCatalog'
+    description: 'catalog with undeclared imports reference'
+    schema:
+      expect: invalid
+      cue-error: '_importsRefValidation."0"'
+
   - files: [test/test-data/bad-control-catalog-duplicate-control-id.yaml]
     definition: '#ControlCatalog'
     description: 'control catalog with duplicate control id'
@@ -251,6 +265,34 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["access-control"]'
+
+  - files: [test/test-data/bad-control-undeclared-ar-replaced-by.yaml]
+    definition: '#ControlCatalog'
+    description: 'assessment requirement with undeclared replaced-by reference'
+    schema:
+      expect: invalid
+      cue-error: '_arReplacedByRefValidation."0-0"'
+
+  - files: [test/test-data/bad-control-undeclared-control-replaced-by.yaml]
+    definition: '#ControlCatalog'
+    description: 'control with undeclared replaced-by reference'
+    schema:
+      expect: invalid
+      cue-error: '_controlReplacedByRefValidation."0"'
+
+  - files: [test/test-data/bad-control-undeclared-guideline-reference.yaml]
+    definition: '#ControlCatalog'
+    description: 'control with undeclared guideline reference'
+    schema:
+      expect: invalid
+      cue-error: '_guidelineRefValidation."0-0"'
+
+  - files: [test/test-data/bad-control-undeclared-threat-reference.yaml]
+    definition: '#ControlCatalog'
+    description: 'control with undeclared threat reference'
+    schema:
+      expect: invalid
+      cue-error: '_threatRefValidation."0-0"'
 
   - files: [test/test-data/bad-enforcement-clear-failed.yaml]
     definition: '#EnforcementLog'
@@ -432,6 +474,41 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'guidelines.0.title: incomplete value string'
+
+  - files: [test/test-data/bad-guidance-undeclared-exemption-redirect.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance with undeclared exemption redirect reference'
+    schema:
+      expect: invalid
+      cue-error: '_exemptionRedirectRefValidation."0"'
+
+  - files: [test/test-data/bad-guidance-undeclared-extends.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guideline with undeclared extends reference'
+    schema:
+      expect: invalid
+      cue-error: '_guidelineExtendsRefValidation."0"'
+
+  - files: [test/test-data/bad-guidance-undeclared-principle-reference.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guideline with undeclared principle reference'
+    schema:
+      expect: invalid
+      cue-error: '_principleRefValidation."0-0"'
+
+  - files: [test/test-data/bad-guidance-undeclared-replaced-by.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guideline with undeclared replaced-by reference'
+    schema:
+      expect: invalid
+      cue-error: '_guidelineReplacedByRefValidation."0"'
+
+  - files: [test/test-data/bad-guidance-undeclared-vector-reference.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guideline with undeclared vector reference'
+    schema:
+      expect: invalid
+      cue-error: '_vectorRefValidation."0-0"'
 
   - files: [test/test-data/bad-lexicon-duplicate-term-id.yaml]
     definition: '#Lexicon'
@@ -839,6 +916,13 @@ fixtures:
       expect: invalid
       cue-error: 'risks.0.title: incomplete value string'
 
+  - files: [test/test-data/bad-risk-undeclared-threat-reference.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk with undeclared threat reference'
+    schema:
+      expect: invalid
+      cue-error: '_threatRefValidation."0-0"'
+
   - files: [test/test-data/bad-threat-duplicate-id.yaml]
     definition: '#ThreatCatalog'
     description: 'threat catalog with duplicate threat id'
@@ -866,6 +950,20 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'threats.0.description: incomplete value string'
+
+  - files: [test/test-data/bad-threat-undeclared-capability-reference.yaml]
+    definition: '#ThreatCatalog'
+    description: 'threat with undeclared capability reference'
+    schema:
+      expect: invalid
+      cue-error: '_capabilityRefValidation."0-0"'
+
+  - files: [test/test-data/bad-threat-undeclared-vector-reference.yaml]
+    definition: '#ThreatCatalog'
+    description: 'threat with undeclared vector reference'
+    schema:
+      expect: invalid
+      cue-error: '_vectorRefValidation."0-0"'
 
   - files: [test/test-data/bad-vector-applicability-without-applicability-groups.yaml]
     definition: '#VectorCatalog'
@@ -1040,6 +1138,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-assessment-requirement-replaced-by.yaml]
+    definition: '#ControlCatalog'
+    description: 'valid assessment requirement with replaced-by reference'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-audit-log-coordinate-and-entry-id.yaml]
     definition: '#AuditLog'
     description: 'audit log evidence mapping with both coordinate and entry-id'
@@ -1064,6 +1168,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-catalog-extends-imports.yaml]
+    definition: '#ControlCatalog'
+    description: 'valid catalog with extends and imports'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-ccc.json]
     definition: '#ControlCatalog'
     description: 'valid control catalog JSON'
@@ -1073,6 +1183,12 @@ fixtures:
   - files: [test/test-data/good-ccc.yaml]
     definition: '#ControlCatalog'
     description: 'valid control catalog YAML'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-control-replaced-by.yaml]
+    definition: '#ControlCatalog'
+    description: 'valid control with replaced-by reference'
     schema:
       expect: ok
 
@@ -1091,6 +1207,12 @@ fixtures:
   - files: [test/test-data/good-evaluation-log-unstarted.yaml]
     definition: '#EvaluationLog'
     description: 'assessments that never ran omit start'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-guidance-extends-replaced-by.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'valid guidance catalog with extends, replaced-by, and exemption redirect'
     schema:
       expect: ok
 
