@@ -113,6 +113,44 @@ func unwrapTupleItems(doc map[string]any) error {
 	})
 }
 
+// CUE CONVERTER WORKAROUND: dropRefTypeSiblings removes a `type` written next
+// to a `$ref` when it repeats the referenced schema's type. The encoder emits
+// one when a list such as [#X, ...#X] is also constrained by a conditional
+// element struct ([...{if ... {...}}]): the pre-pass removes the conditional,
+// and the empty struct left behind merges into the item as `type: object`.
+// OpenAPI 3.0 ignores siblings of a $ref, and our output carries none.
+// Extensions stay. Any other sibling is an error, because dropping it could
+// change what the schema accepts.
+func dropRefTypeSiblings(doc map[string]any) error {
+	// Read each component's type before the walk, which may delete the type
+	// sibling of a component that is itself a $ref.
+	types := map[string]any{}
+	for name, s := range mapOf(mapOf(doc["components"])["schemas"]) {
+		if t, ok := mapOf(s)["type"]; ok {
+			types[name] = t
+		}
+	}
+	return walkSchemas(doc, func(m map[string]any) error {
+		ref, ok := m["$ref"].(string)
+		if !ok {
+			return nil
+		}
+		for k, v := range m {
+			if k == "$ref" || strings.HasPrefix(k, "x-") {
+				continue
+			}
+			if k != "type" {
+				return fmt.Errorf("$ref %s carries sibling %q, which OpenAPI 3.0 ignores", ref, k)
+			}
+			if t, ok := types[strings.TrimPrefix(ref, refPrefix)]; !ok || t != v {
+				return fmt.Errorf("$ref %s carries type %v, which does not match the referenced schema", ref, v)
+			}
+			delete(m, k)
+		}
+		return nil
+	})
+}
+
 const refPrefix = "#/components/schemas/"
 
 func mapOf(v any) map[string]any { m, _ := v.(map[string]any); return m }

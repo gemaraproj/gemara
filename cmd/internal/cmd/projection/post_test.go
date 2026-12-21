@@ -118,6 +118,76 @@ func TestUnwrapTupleItemsRejectsMultiElement(t *testing.T) {
 	}
 }
 
+// refSiblingDoc builds a document where A.xs.items is item and B is an object schema.
+func refSiblingDoc(item map[string]any) map[string]any {
+	return map[string]any{
+		"components": map[string]any{"schemas": map[string]any{
+			"A": map[string]any{"properties": map[string]any{
+				"xs": map[string]any{"items": item},
+			}},
+			"B": map[string]any{"type": "object"},
+		}},
+	}
+}
+
+func refSiblingItems(doc map[string]any) any {
+	return doc["components"].(map[string]any)["schemas"].(map[string]any)["A"].(map[string]any)["properties"].(map[string]any)["xs"].(map[string]any)["items"]
+}
+
+// The encoder writes `type: object` next to a $ref when a list also carries a
+// conditional element constraint. The type repeats the target's, so it goes.
+func TestDropRefTypeSiblings(t *testing.T) {
+	doc := refSiblingDoc(map[string]any{"$ref": "#/components/schemas/B", "type": "object"})
+	if err := dropRefTypeSiblings(doc); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"$ref": "#/components/schemas/B"}
+	if got := refSiblingItems(doc); !reflect.DeepEqual(got, want) {
+		t.Errorf("items = %#v, want %#v", got, want)
+	}
+}
+
+// A target that is itself a $ref with a type sibling must be checked against
+// its type as generated, whichever node the walk visits first. Map order is
+// random, so run it enough times to hit both orders.
+func TestDropRefTypeSiblingsTargetIsRef(t *testing.T) {
+	for i := 0; i < 50; i++ {
+		doc := refSiblingDoc(map[string]any{"$ref": "#/components/schemas/C", "type": "object"})
+		mapOf(mapOf(doc["components"])["schemas"])["C"] = map[string]any{"$ref": "#/components/schemas/B", "type": "object"}
+		if err := dropRefTypeSiblings(doc); err != nil {
+			t.Fatalf("run %d: %v", i, err)
+		}
+	}
+}
+
+// Extensions are allowed next to a $ref in OpenAPI 3.0 and stay.
+func TestDropRefTypeSiblingsKeepsExtensions(t *testing.T) {
+	doc := refSiblingDoc(map[string]any{"$ref": "#/components/schemas/B", "x-note": "kept"})
+	if err := dropRefTypeSiblings(doc); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"$ref": "#/components/schemas/B", "x-note": "kept"}
+	if got := refSiblingItems(doc); !reflect.DeepEqual(got, want) {
+		t.Errorf("items = %#v, want %#v", got, want)
+	}
+}
+
+// A sibling that adds or contradicts a constraint can't be dropped without
+// changing what the schema accepts. Fail rather than silently guessing.
+func TestDropRefTypeSiblingsRejectsOtherSiblings(t *testing.T) {
+	for name, item := range map[string]map[string]any{
+		"different type": {"$ref": "#/components/schemas/B", "type": "string"},
+		"constraint":     {"$ref": "#/components/schemas/B", "minProperties": float64(1)},
+		"unknown target": {"$ref": "#/components/schemas/Missing", "type": "object"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := dropRefTypeSiblings(refSiblingDoc(item)); err == nil {
+				t.Errorf("expected an error for %#v, got nil", item)
+			}
+		})
+	}
+}
+
 func TestInclusiveRequiredDisjunctionsTypedEvidenceShape(t *testing.T) {
 	doc := docWithSchema("Item", evidenceShapeOneOf())
 	if err := inclusiveRequiredDisjunctionsTyped(doc); err != nil {
