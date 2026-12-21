@@ -238,6 +238,13 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueControlIds."TC-001": conflicting values "controls[1]" and "controls[0]"'
 
+  - files: [test/test-data/bad-control-empty-controls.yaml]
+    definition: '#ControlCatalog'
+    description: 'control catalog with empty controls list'
+    schema:
+      expect: invalid
+      cue-error: 'controls: incompatible list lengths'
+
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
     description: 'control with invalid applicability'
@@ -251,6 +258,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["access-control"]'
+
+  - files: [test/test-data/bad-control-retired-requirement-recommendation.yaml]
+    definition: '#ControlCatalog'
+    description: 'retired assessment requirement with recommendation'
+    schema:
+      expect: invalid
+      cue-error: '#ControlCatalog: explicit error'
 
   - files: [test/test-data/bad-enforcement-clear-failed.yaml]
     definition: '#EnforcementLog'
@@ -853,6 +867,13 @@ fixtures:
       expect: invalid
       cue-error: 'threats.0.capabilities: incompatible list lengths'
 
+  - files: [test/test-data/bad-threat-empty-threats.yaml]
+    definition: '#ThreatCatalog'
+    description: 'threat catalog with empty threats list'
+    schema:
+      expect: invalid
+      cue-error: 'threats: incompatible list lengths'
+
   - files: [test/test-data/bad-threat-invalid-group.yaml]
     definition: '#ThreatCatalog'
     description: 'threat with invalid group'
@@ -1091,6 +1112,12 @@ fixtures:
   - files: [test/test-data/good-evaluation-log-unstarted.yaml]
     definition: '#EvaluationLog'
     description: 'assessments that never ran omit start'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-guidance-exemptions.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guidance catalog with exemptions'
     schema:
       expect: ok
 
