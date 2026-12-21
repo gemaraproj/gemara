@@ -106,14 +106,17 @@ MANIFEST_JSON := $(GENERATED_DIR)/schema-manifest.json
 
 genopenapi:
 	@echo "  >  Converting CUE schema to OpenAPI ..."
-	@mkdir -p $(GENERATED_DIR)
-	@cd cmd && go run . cue2openapi --schema .. --output ../$(OPENAPI_YAML) --manifest ../$(MANIFEST_JSON)
+	@mkdir -p "$(GENERATED_DIR)"
+	@case "$(OPENAPI_YAML)" in /*|[A-Za-z]:/*|[A-Za-z]:\\*) out="$(OPENAPI_YAML)" ;; *) out="../$(OPENAPI_YAML)" ;; esac; \
+	case "$(MANIFEST_JSON)" in /*|[A-Za-z]:/*|[A-Za-z]:\\*) man="$(MANIFEST_JSON)" ;; *) man="../$(MANIFEST_JSON)" ;; esac; \
+	cd cmd && go run . cue2openapi --schema .. --output "$$out" --manifest "$$man"
 	@echo "  >  OpenAPI schema generation complete!"
 
 genjsonschema:
 	@echo "  >  Converting CUE schema to JSON Schema ..."
-	@mkdir -p $(GENERATED_DIR)
-	@cd cmd && go run . cue2jsonschema --schema .. --output ../$(JSON_SCHEMA)
+	@mkdir -p "$(GENERATED_DIR)"
+	@case "$(JSON_SCHEMA)" in /*|[A-Za-z]:/*|[A-Za-z]:\\*) out="$(JSON_SCHEMA)" ;; *) out="../$(JSON_SCHEMA)" ;; esac; \
+	cd cmd && go run . cue2jsonschema --schema .. --output "$$out"
 	@echo "  >  JSON Schema generation complete!"
 
 #
@@ -150,7 +153,7 @@ breaking-check:
 
 cleanup:
 	@echo "  >  Removing generated files..."
-	@rm -rf $(GENERATED_DIR)
+	@rm -rf "$(GENERATED_DIR)"
 	@echo "  >  Cleanup complete!"
 
 .PHONY: tidy tidycheck cuefmtcheck lintcue lintinsights gofmtcheck govet test breaking-check cleanup genopenapi genjsonschema
