@@ -345,6 +345,13 @@ fixtures:
       expect: invalid
       cue-error: 'not declared in metadata.mapping-references'
 
+  - files: [test/test-data/bad-evaluation-log-invalid-result.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment log with invalid result'
+    schema:
+      expect: invalid
+      cue-error: '"assessment-logs".0.result'
+
   - files: [test/test-data/bad-evaluation-log-mapping-reference-missing-id.yaml]
     definition: '#EvaluationLog'
     description: 'mapping reference with no id reported where the id is missing'
