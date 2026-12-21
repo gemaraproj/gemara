@@ -238,6 +238,20 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueControlIds."TC-001": conflicting values "controls[1]" and "controls[0]"'
 
+  - files: [test/test-data/bad-control-catalog-invalid-artifact-type.yaml]
+    definition: '#ControlCatalog'
+    description: 'control catalog with an invalid artifact type'
+    schema:
+      expect: invalid
+      cue-error: 'metadata.type: metadata.type must be ControlCatalog'
+
+  - files: [test/test-data/bad-control-catalog-misspelled-artifact-type.yaml]
+    definition: '#ControlCatalog'
+    description: 'control catalog with a misspelled artifact type'
+    schema:
+      expect: invalid
+      cue-error: 'metadata.type: metadata.type must be ControlCatalog'
+
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
     description: 'control with invalid applicability'
@@ -1127,6 +1141,12 @@ fixtures:
   - files: [test/test-data/good-metadata-gemara-version-prerelease.yaml]
     definition: '#Metadata'
     description: 'metadata with a SemVer pre-release gemara-version'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-metadata.yaml]
+    definition: '#Metadata'
+    description: 'valid standalone metadata'
     schema:
       expect: ok
 
