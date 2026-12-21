@@ -42,6 +42,8 @@ var cueOnlyBadFixtures = map[string]string{
 	"test/test-data/bad-capability-duplicate-id.yaml":                   "uniqueness: duplicate capability id",
 	"test/test-data/bad-catalog-duplicate-group-id.yaml":                "uniqueness: duplicate group id",
 	"test/test-data/bad-control-catalog-duplicate-control-id.yaml":      "uniqueness: duplicate control id",
+	"test/test-data/bad-evaluation-log-duplicate-assessment.yaml":        "uniqueness: two assessments under a cited plan with the same requirement, plan, method and executor",
+	"test/test-data/bad-evaluation-log-duplicate-assessment-author.yaml": "uniqueness: an omitted executor keys as the log author, so it duplicates one naming the author",
 	"test/test-data/bad-evaluation-log-evidence-id-repeated-in-list.yaml": "uniqueness: duplicate evidence id within one evidence list",
 	"test/test-data/bad-evaluation-log-evidence-id-reused.yaml":         "uniqueness: one evidence id naming different items across assessments",
 	"test/test-data/bad-guidance-duplicate-id.yaml":                     "uniqueness: duplicate guideline id",
@@ -102,6 +104,7 @@ var cueOnlyBadFixtures = map[string]string{
 	// Cross-field conditionals: CUE `if` guards omitted by `cue def --out jsonschema`.
 	"test/test-data/bad-enforcement-clear-failed.yaml":                  "conditional: clear disposition cannot cite failed assessment",
 	"test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml": "conditional: evidence source.entry-id requires artifact type",
+	"test/test-data/bad-evaluation-log-plan-without-method.yaml":          "conditional: a cited plan requires method",
 	"test/test-data/bad-evaluation-log-evidence-payload-with-digest.yaml": "conditional: inline payload forbids source.digest",
 	"test/test-data/bad-lifecycle.yaml":                                 "conditional: retired guideline forbids recommendations",
 	"test/test-data/bad-policy-retention-collected-at-without-duration.yaml": "conditional: collected-at retention obligation requires duration",
