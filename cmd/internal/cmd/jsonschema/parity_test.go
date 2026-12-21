@@ -103,6 +103,7 @@ var cueOnlyBadFixtures = map[string]string{
 	"test/test-data/bad-enforcement-clear-failed.yaml":                       "conditional: clear disposition cannot cite failed assessment",
 	"test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml":  "conditional: evidence source.entry-id requires artifact type",
 	"test/test-data/bad-evaluation-log-evidence-payload-with-digest.yaml":    "conditional: inline payload forbids source.digest",
+	"test/test-data/bad-evaluation-log-steps-executed-exceeds-steps.yaml":    "conditional: steps-executed cannot exceed listed steps",
 	"test/test-data/bad-lifecycle.yaml":                                      "conditional: retired guideline forbids recommendations",
 	"test/test-data/bad-policy-retention-collected-at-without-duration.yaml": "conditional: collected-at retention obligation requires duration",
 	"test/test-data/fragments/bad-evidence-payload-with-download-url.yaml":   "conditional: inline payload forbids source.download-url",
