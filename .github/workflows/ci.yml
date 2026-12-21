@@ -33,6 +33,10 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: cmd/go.mod
+      - name: Check Go formatting
+        run: make gofmtcheck
+      - name: Run go vet
+        run: make govet
       - name: Run Schema Test
         run: make test
       - name: Check breaking changes
