@@ -42,7 +42,7 @@ test:
 
 gofmtcheck:
 	@echo "  >  Verifying Go formatting ..."
-	@unformatted="$$(gofmt -l cmd test)"; \
+	@unformatted="$$(gofmt -l cmd test)" || { echo "Error: gofmt failed (see errors above)."; exit 1; }; \
 	if [ -n "$$unformatted" ]; then \
 		echo "Error: these Go files are not gofmt-formatted. Run 'gofmt -w cmd test' and commit the changes:"; \
 		echo "$$unformatted"; \
