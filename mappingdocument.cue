@@ -13,7 +13,7 @@ package gemara
 
 	// metadata provides detailed data about this document
 	metadata: #Metadata @go(Metadata)
-	metadata: type: "MappingDocument"
+	metadata: type!: "MappingDocument"
 	metadata: "mapping-references": [#MappingReference, ...#MappingReference]
 
 	// source-reference identifies the artifact being mapped from; must match a mapping-reference id

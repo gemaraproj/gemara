@@ -13,7 +13,7 @@ import "list"
 // and referenced by policies when documenting how those risks are mitigated or accepted.
 #RiskCatalog: {
 	#Catalog
-	metadata: type: "RiskCatalog"
+	metadata: type!: "RiskCatalog"
 
 	// groups narrows the base groups to risk categories with appetite and severity boundaries
 	groups?: [#RiskCategory, ...#RiskCategory]

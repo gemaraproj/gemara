@@ -30,7 +30,7 @@ import "time"
 	id: string
 
 	// type identifies the kind of Gemara artifact for unambiguous parsing
-	type: #ArtifactType
+	type!: #ArtifactType
 
 	// gemara-version declares which version of the Gemara specification this artifact conforms to
 	"gemara-version": =~"^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$" @go(GemaraVersion) @yaml("gemara-version")

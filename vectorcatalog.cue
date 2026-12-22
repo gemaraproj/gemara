@@ -12,7 +12,7 @@ import "list"
 // serving as a centralized reference for known attack methods and exploitation pathways that may be relevant to a particular domain, framework, or security model.
 #VectorCatalog: {
 	#Catalog
-	metadata: type: "VectorCatalog"
+	metadata: type!: "VectorCatalog"
 
 	// vectors is a list of attack vectors documented in this catalog
 	vectors?: [#Vector, ...#Vector] @go(Vectors)

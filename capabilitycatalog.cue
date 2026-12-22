@@ -11,7 +11,7 @@ import "list"
 // CapabilityCatalog describes a collection of system capabilities
 #CapabilityCatalog: {
 	#Catalog
-	metadata: type: "CapabilityCatalog"
+	metadata: type!: "CapabilityCatalog"
 
 	// capabilities is a list of capabilities defined by this catalog
 	capabilities?: [#Capability, ...#Capability] @go(Capabilities)

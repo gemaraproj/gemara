@@ -12,17 +12,17 @@ import "list"
 #Policy: {
 	title:    string
 	metadata: #Metadata
-	metadata: type: "Policy"
+	metadata: type!: "Policy"
 	contacts:     #RACI
 	stakeholders: #Stakeholders @go(Stakeholders)
 	stakeholders: {
 		assignments: [#RoleAssignment, ...#RoleAssignment]
 	}
-	scope:                  #Scope
-	imports:                #Imports
+	scope!:                 #Scope
+	imports!:               #Imports
 	"implementation-plan"?: #ImplementationPlan @go(ImplementationPlan)
 	risks?:                 #Risks
-	adherence:              #Adherence
+	adherence!:             #Adherence
 
 	// every role named in a RACI slot must be declared in stakeholders.roles, and every accountable role must have an assignment
 	if len(stakeholders.roles) > 0 {
@@ -51,7 +51,7 @@ import "list"
 
 // Scope defines what is included and excluded from policy applicability.
 #Scope: {
-	in:   #Dimensions
+	in!:  #Dimensions
 	out?: #Dimensions
 }
 
