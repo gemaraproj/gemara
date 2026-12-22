@@ -280,6 +280,7 @@ components:
           type: array
         steps-executed:
           description: Steps-executed is the number of steps that were executed as part of the assessment.
+          minimum: 0.0
           type: integer
       required:
       - requirement
@@ -289,6 +290,8 @@ components:
       - applicability
       - steps
       type: object
+      x-rules:
+      - when steps-executed is set, it must not exceed the number of listed steps
       x-status: stable
     AssessmentPlan:
       description: AssessmentPlan defines how a specific assessment requirement is evaluated.
@@ -862,10 +865,16 @@ components:
           description: description provides additional context about the entity
           type: string
         id:
-          description: id uniquely identifies the entity and allows this entry to be referenced by other elements
+          description: |-
+            id uniquely identifies the entity and allows this entry to be referenced by other elements.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         name:
-          description: name is the name of the entity
+          description: |-
+            name is the name of the entity.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         type:
           allOf:
@@ -1185,7 +1194,7 @@ components:
           description: type categorizes this document based on the intent of its contents
       type: object
       x-rules:
-      - when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and when metadata.applicability-groups is set, each guideline's applicability must name declared applicability groups
+      - when guidelines are listed, groups is required, guideline ids must be unique, each guideline's group must be a declared group id, each guideline's see-also entries must name guideline ids in this catalog, and each guideline's applicability must name declared applicability groups
       x-status: experimental
     GuidanceImport:
       description: GuidanceImport defines how to import guidance documents with optional exclusions and constraints.
@@ -1638,6 +1647,7 @@ components:
           type: boolean
         gemara-version:
           description: gemara-version declares which version of the Gemara specification this artifact conforms to
+          pattern: "^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
           type: string
         id:
           description: id allows this entry to be referenced by other elements
@@ -2435,6 +2445,9 @@ components:
       - $ref: "#/components/schemas/Catalog"
       - required:
         - metadata
+      description: |-
+        A VectorCatalog is a structured collection of documented vectors,
+        serving as a centralized reference for known attack methods and exploitation pathways that may be relevant to a particular domain, framework, or security model.
       properties:
         metadata:
           description: metadata provides detailed data about this catalog
@@ -2454,7 +2467,7 @@ components:
           type: array
       type: object
       x-rules:
-      - when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id, and when metadata.applicability-groups is set, each vector's applicability must name declared applicability groups
+      - when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id, and each vector's applicability must name declared applicability groups
       x-status: experimental
 info:
   description: Gemara schema definitions

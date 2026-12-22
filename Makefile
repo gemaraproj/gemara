@@ -21,7 +21,7 @@ ifeq ($(OS),Windows_NT)
     endif
 endif
 
-all: tidy cuefmtcheck lintcue lintinsights test
+all: tidy cuefmtcheck lintcue lintinsights gofmtcheck govet test
 
 #
 # SCHEMA VALIDATION TESTS
@@ -35,6 +35,26 @@ test:
 	@cd cmd && go test -v -count=1 ./...
 	@echo "  >  Schema validation tests complete."
 
+
+#
+# GO TOOLING
+#
+
+gofmtcheck:
+	@echo "  >  Verifying Go formatting ..."
+	@unformatted="$$(gofmt -l cmd test)" || { echo "Error: gofmt failed (see errors above)."; exit 1; }; \
+	if [ -n "$$unformatted" ]; then \
+		echo "Error: these Go files are not gofmt-formatted. Run 'gofmt -w cmd test' and commit the changes:"; \
+		echo "$$unformatted"; \
+		exit 1; \
+	fi
+	@echo "  >  Go formatting OK."
+
+govet:
+	@echo "  >  Running go vet ..."
+	@cd cmd && go vet ./...
+	@cd test && go vet ./...
+	@echo "  >  go vet complete."
 
 #
 # CUE DEVELOPMENT TOOLS
@@ -59,7 +79,7 @@ cuefmtcheck:
 
 lintcue:
 	@echo "  >  Linting CUE files (with module support) ..."
-	@cue eval . --all-errors --verbose
+	@cue eval . --all-errors
 
 #
 # SECURITY INSIGHTS VALIDATION
@@ -81,6 +101,7 @@ lintinsights:
 
 GENERATED_DIR := generated
 OPENAPI_YAML := $(GENERATED_DIR)/openapi.yaml
+JSON_SCHEMA := $(GENERATED_DIR)/gemara-v1.schema.json
 MANIFEST_JSON := $(GENERATED_DIR)/schema-manifest.json
 
 genopenapi:
@@ -88,6 +109,12 @@ genopenapi:
 	@mkdir -p $(GENERATED_DIR)
 	@cd cmd && go run . cue2openapi --schema .. --output ../$(OPENAPI_YAML) --manifest ../$(MANIFEST_JSON)
 	@echo "  >  OpenAPI schema generation complete!"
+
+genjsonschema:
+	@echo "  >  Converting CUE schema to JSON Schema ..."
+	@mkdir -p $(GENERATED_DIR)
+	@cd cmd && go run . cue2jsonschema --schema .. --output ../$(JSON_SCHEMA)
+	@echo "  >  JSON Schema generation complete!"
 
 #
 # TEST BACKWARD COMPATIBILITY
@@ -112,9 +139,9 @@ breaking-check:
 	trap 'rm -rf "$$tmp"' EXIT; \
 	gh release download "$$tag" --repo "$(REPO)" --pattern openapi.yaml --dir "$$tmp" \
 		|| { echo "  >  ERROR: failed to download baseline asset for $$tag" >&2; exit 1; }; \
-	allow=""; \
-	if [ -f .oasdiff-allow ]; then allow="--allow ../.oasdiff-allow"; fi; \
-	( cd cmd && go run . breaking-check --schema .. --base "$$tmp/openapi.yaml" $$allow )
+	set --; \
+	if [ -f ".oasdiff-allow.$$tag" ]; then set -- --allow "../.oasdiff-allow.$$tag"; fi; \
+	( cd cmd && go run . breaking-check --schema .. --base "$$tmp/openapi.yaml" "$$@" )
 	@echo "  >  Backward compatibility check complete."
 
 #
@@ -126,4 +153,4 @@ cleanup:
 	@rm -rf $(GENERATED_DIR)
 	@echo "  >  Cleanup complete!"
 
-.PHONY: tidy tidycheck cuefmtcheck lintcue lintinsights test breaking-check cleanup genopenapi
+.PHONY: tidy tidycheck cuefmtcheck lintcue lintinsights gofmtcheck govet test breaking-check cleanup genopenapi genjsonschema

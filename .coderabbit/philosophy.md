@@ -55,7 +55,7 @@ one below it, so a layer may reference lower layers but never the reverse.
 - Renaming a field, removing a field, or adding a required field is a breaking
   change.
 - Tightening a constraint can trip the breaking-change gate (`make breaking-check`).
-  Within v1 it needs a reviewed `.oasdiff-allow` entry, or a `@v2` bump, as
+  Within v1 it needs a reviewed `.oasdiff-allow.<tag>` entry, or a `@v2` bump, as
   CONTRIBUTING.md describes. The PR should say why the tightening is intended.
 - Adding an optional field is not breaking. A stable replacement is added alongside
   the old field, which is deprecated.

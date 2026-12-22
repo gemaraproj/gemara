@@ -1,0 +1,7 @@
+# An empty evidence artifact has a known size of zero bytes.
+id: empty-log
+type: api-response
+collected-at: "2026-02-10T15:05:00Z"
+source:
+  reference-id: logging-api
+  size: 0

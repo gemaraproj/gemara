@@ -82,6 +82,13 @@ fixtures:
       # a mapping reference with no id does not make audit evidence undeclared
       cue-excludes: ['not declared in metadata.mapping-references']
 
+  - files: [test/test-data/bad-audit-log-no-result-type.yaml]
+    definition: '#AuditLog'
+    description: 'audit log results without result type'
+    schema:
+      expect: invalid
+      cue-error: 'results.0.type: incomplete value "Gap" | "Finding" | "Observation" | "Strength"'
+
   - files: [test/test-data/bad-audit-log-owner-without-stakeholders.yaml]
     definition: '#AuditLog'
     description: 'audit log with owner without stakeholders'
@@ -116,6 +123,27 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("OSPS")'
+
+  - files: [test/test-data/bad-audit-log-unknown-consulted-role.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with unknown role id in owner.consulted'
+    schema:
+      expect: invalid
+      cue-error: '_auditOwnerValidationCons."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-audit-log-unknown-informed-role.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with unknown role id in owner.informed'
+    schema:
+      expect: invalid
+      cue-error: '_auditOwnerValidationInfo."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-audit-log-unknown-responsible-role.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with unknown role id in owner.responsible'
+    schema:
+      expect: invalid
+      cue-error: '_auditOwnerValidationResp."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
 
   - files: [test/test-data/bad-audit-log-unknown-role.yaml]
     definition: '#AuditLog'
@@ -161,12 +189,26 @@ fixtures:
       expect: invalid
       cue-error: 'metadata.type: conflicting values "CapabilityCatalog" and "Policy"'
 
+  - files: [test/test-data/bad-capability-blank-author-name.yaml]
+    definition: '#CapabilityCatalog'
+    description: 'author with a blank name'
+    schema:
+      expect: invalid
+      cue-error: 'metadata.author.name: invalid value " "'
+
   - files: [test/test-data/bad-capability-duplicate-id.yaml]
     definition: '#CapabilityCatalog'
     description: 'capability catalog with duplicate capability id'
     schema:
       expect: invalid
       cue-error: '_uniqueCapabilityIds."CAP-001": conflicting values "capabilities[1]" and "capabilities[0]"'
+
+  - files: [test/test-data/bad-capability-empty-author-id.yaml]
+    definition: '#CapabilityCatalog'
+    description: 'author with an empty id'
+    schema:
+      expect: invalid
+      cue-error: 'metadata.author.id: invalid value ""'
 
   - files: [test/test-data/bad-capability-empty-capabilities.yaml]
     definition: '#CapabilityCatalog'
@@ -195,6 +237,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'capabilities.0.id: incomplete value string'
+
+  - files: [test/test-data/bad-capability-nbsp-author-name.yaml]
+    definition: '#CapabilityCatalog'
+    description: 'author name that is only a no-break space'
+    schema:
+      expect: invalid
+      cue-error: 'metadata.author.name: invalid value "\u00a0"'
 
   - files: [test/test-data/bad-catalog-duplicate-group-id.yaml]
     definition: '#ControlCatalog'
@@ -230,6 +279,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'conflicting values "Passed" and "Failed"'
+
+  - files: [test/test-data/bad-enforcement-empty-actions.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement log with empty actions list'
+    schema:
+      expect: invalid
+      cue-error: 'actions: incompatible list lengths'
 
   - files: [test/test-data/bad-enforcement-log.yaml]
     definition: '#EnforcementLog'
@@ -310,6 +366,13 @@ fixtures:
       expect: invalid
       cue-error: 'not declared in metadata.mapping-references'
 
+  - files: [test/test-data/bad-evaluation-log-invalid-result.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment log with invalid result'
+    schema:
+      expect: invalid
+      cue-error: '"assessment-logs".0.result'
+
   - files: [test/test-data/bad-evaluation-log-mapping-reference-missing-id.yaml]
     definition: '#EvaluationLog'
     description: 'mapping reference with no id reported where the id is missing'
@@ -348,6 +411,27 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '"assessment-logs".0.start: incomplete value'
+
+  - files: [test/test-data/bad-evaluation-log-negative-steps-executed.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment with negative steps-executed'
+    schema:
+      expect: invalid
+      cue-error: 'out of bound >=0'
+
+  - files: [test/test-data/bad-evaluation-log-steps-executed-exceeds-steps.yaml]
+    definition: '#EvaluationLog'
+    description: 'assessment with steps-executed exceeding listed steps'
+    schema:
+      expect: invalid
+      cue-error: 'steps-executed (2) must not exceed the number of listed steps (1)'
+
+  - files: [test/test-data/bad-guidance-applicability-without-applicability-groups.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guideline with applicability when metadata.applicability-groups is omitted'
+    schema:
+      expect: invalid
+      cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
 
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
@@ -404,6 +488,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueTermIds."same-id": conflicting values "terms[1]" and "terms[0]"'
+
+  - files: [test/test-data/bad-lexicon-empty-terms.yaml]
+    definition: '#Lexicon'
+    description: 'lexicon with empty terms list'
+    schema:
+      expect: invalid
+      cue-error: 'terms: incompatible list lengths'
 
   - files: [test/test-data/bad-lifecycle.yaml]
     definition: '#GuidanceCatalog'
@@ -467,6 +558,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueRefIds."NIST-800-53": conflicting values "mapping-references[1]" and "mapping-references[0]"'
+
+  - files: [test/test-data/bad-metadata-gemara-version-leading-zero.yaml]
+    definition: '#Metadata'
+    description: 'metadata with a gemara-version that has a leading zero'
+    schema:
+      expect: invalid
+      cue-error: '"gemara-version": invalid value "01.2.3"'
 
   - files: [test/test-data/bad-metadata-unknown-artifact-type.yaml]
     definition: '#Metadata'
@@ -622,6 +720,27 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("employee-separation")'
 
+  - files: [test/test-data/bad-policy-unknown-consulted-role.yaml]
+    definition: '#Policy'
+    description: 'policy with unknown role id in contacts.consulted'
+    schema:
+      expect: invalid
+      cue-error: '_policyRoleValidationCons."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-policy-unknown-informed-role.yaml]
+    definition: '#Policy'
+    description: 'policy with unknown role id in contacts.informed'
+    schema:
+      expect: invalid
+      cue-error: '_policyRoleValidationInfo."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-policy-unknown-responsible-role.yaml]
+    definition: '#Policy'
+    description: 'policy with unknown role id in contacts.responsible'
+    schema:
+      expect: invalid
+      cue-error: '_policyRoleValidationResp."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
   - files: [test/test-data/bad-policy-unknown-role.yaml]
     definition: '#Policy'
     description: 'policy with unknown role id'
@@ -677,6 +796,27 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("accountable")'
+
+  - files: [test/test-data/bad-risk-catalog-risk-unknown-consulted-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown role id in a risk owner.consulted'
+    schema:
+      expect: invalid
+      cue-error: '_riskOwnerValidationCons."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-risk-catalog-risk-unknown-informed-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown role id in a risk owner.informed'
+    schema:
+      expect: invalid
+      cue-error: '_riskOwnerValidationInfo."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+
+  - files: [test/test-data/bad-risk-catalog-risk-unknown-responsible-role.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk catalog with unknown role id in a risk owner.responsible'
+    schema:
+      expect: invalid
+      cue-error: '_riskOwnerValidationResp."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
 
   - files: [test/test-data/bad-risk-catalog-risk-unknown-role.yaml]
     definition: '#RiskCatalog'
@@ -783,6 +923,13 @@ fixtures:
       expect: invalid
       cue-error: 'threats.0.description: incomplete value string'
 
+  - files: [test/test-data/bad-vector-applicability-without-applicability-groups.yaml]
+    definition: '#VectorCatalog'
+    description: 'vector with applicability when metadata.applicability-groups is omitted'
+    schema:
+      expect: invalid
+      cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
+
   - files: [test/test-data/bad-vector-duplicate-id.yaml]
     definition: '#VectorCatalog'
     description: 'vector catalog with duplicate vector id'
@@ -831,6 +978,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'conflicting values "shouldn''t be a string"'
+
+  - files: [test/test-data/fragments/bad-contact-invalid-email.yaml]
+    definition: '#Contact'
+    description: 'contact with an invalid email address'
+    schema:
+      expect: invalid
+      cue-error: 'email: invalid value "not-an-email" (out of bound =~'
 
   - files: [test/test-data/fragments/bad-digest-blake3-length.yaml]
     definition: '#Digest'
@@ -909,6 +1063,12 @@ fixtures:
   - files: [test/test-data/fragments/good-digest-unknown-algorithm.yaml]
     definition: '#Digest'
     description: 'digest with an unknown algorithm'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/fragments/good-evidence-zero-size.yaml]
+    definition: '#_EvidenceStrict'
+    description: 'empty evidence artifact has a size of zero bytes'
     schema:
       expect: ok
 
@@ -1023,6 +1183,12 @@ fixtures:
   - files: [test/test-data/good-mapping-strength-boundaries.yaml]
     definition: '#MappingDocument'
     description: 'valid mapping document with strength boundaries'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-metadata-gemara-version-prerelease.yaml]
+    definition: '#Metadata'
+    description: 'metadata with a SemVer pre-release gemara-version'
     schema:
       expect: ok
 
