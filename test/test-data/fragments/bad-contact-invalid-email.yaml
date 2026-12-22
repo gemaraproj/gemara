@@ -1,0 +1,3 @@
+# A #Contact whose email is not a valid email address.
+name: Jane Doe
+email: "not-an-email"

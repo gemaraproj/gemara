@@ -6,6 +6,10 @@ The project welcomes your contributions whether they be:
 * making a code contribution ([create a fork](https://github.com/gemaraproj/gemara/fork))
 * updating our [docs](https://github.com/gemaraproj/gemara/blob/main/README.md)
 
+Before you start, read the [contributing page](https://gemara.openssf.org/community/contributing)
+on the website. It covers when to open an issue or a proposal, triage, and
+assignment. AI coding agents should also follow [AGENTS.md](AGENTS.md).
+
 ## PR guidelines
 
 All changes to the repository should be made via PR ([OSPS-AC-03](https://baseline.openssf.org/#osps-ac-03)).
@@ -31,6 +35,8 @@ For instance, if you add a new `#NewSchema` definition to `controlcatalog.cue`, 
       - "AssessmentRequirement"
       - "NewSchema" # new schema added
 ```
+
+Install CUE `v0.15.4` (the version pinned in CI and release workflows) before running local checks; newer CUE releases (such as `v0.18.0`) reject the module's current alias syntax.
 
 Use `cue fmt .` and `make cuefmtcheck` to ensure proper formatting and `make lintcue` to validate the syntax of your changes. If you forget to do this before opening a PR and your changes are invalid, the [CI workflow](.github/workflows/ci.yml) will fail and alert you.
 
@@ -155,5 +161,35 @@ The release workflow will automatically:
 - Create a GitHub release with the appropriate version tag
 - Generate release notes from the PR using release-drafter
 - Publish the CUE module to the central registry
+- Generate and attach release assets (`openapi.yaml` and `gemara-v1.schema.json`)
+- Dispatch a `gemara-release` event to downstream consumer repositories
 
 **Note:** Only PRs merged into `main` with the `release` label will trigger a release. Other labels (such as `breaking`, `feature`, or `vuln`) will not trigger releases.
+
+### Release Assets and Downstream Notification
+
+Each release generates and publishes schema projections from the CUE source of truth:
+- `openapi.yaml`: OpenAPI 3.0.3 projection for API documentation and web reference generation.
+- `gemara-v1.schema.json`: Draft 2020-12 JSON Schema projection for downstream language SDKs (e.g. `gemara-python`) and structural validation; `cue vet` remains the full check for cross-field, uniqueness, and reference rules that JSON Schema cannot express.
+
+#### Downstream Repository Dispatch Contract
+
+After all release assets are generated and uploaded, the release workflow dispatches a `gemara-release` event to designated downstream consumer repositories using GitHub App authentication:
+
+- **Event Type:** `gemara-release`
+- **Payload Schema:**
+  ```json
+  {
+    "ref": "<released-tag>"
+  }
+  ```
+- **Maintained Consumers:**
+  - `website`: Consumes `openapi.yaml` to rebuild and publish schema reference documentation.
+  - `gemara-python`: Planned consumer of `gemara-v1.schema.json` for Python SDK models and fixture validation. It does not yet subscribe to `gemara-release`; its models use a vendored schema.
+
+Downstream repositories can subscribe to this event by adding an `on: repository_dispatch` trigger (note: `gemara-python` does not yet subscribe to `gemara-release`):
+```yaml
+on:
+  repository_dispatch:
+    types: [gemara-release]
+```

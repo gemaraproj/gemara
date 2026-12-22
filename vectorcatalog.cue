@@ -10,7 +10,6 @@ import "list"
 
 // A VectorCatalog is a structured collection of documented vectors,
 // serving as a centralized reference for known attack methods and exploitation pathways that may be relevant to a particular domain, framework, or security model.
-
 #VectorCatalog: {
 	#Catalog
 	metadata: type: "VectorCatalog"
@@ -18,7 +17,7 @@ import "list"
 	// vectors is a list of attack vectors documented in this catalog
 	vectors?: [#Vector, ...#Vector] @go(Vectors)
 
-	// when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id, and when metadata.applicability-groups is set, each vector's applicability must name declared applicability groups
+	// when vectors are listed, groups is required, vector ids must be unique, each vector's group must be a declared group id, and each vector's applicability must name declared applicability groups
 	if vectors != _|_ {
 		_uniqueVectorIds: {for i, v in vectors {(v.id): "vectors[\(i)]"}}
 		groups: [#Group, ...#Group]
@@ -28,12 +27,10 @@ import "list"
 		for i, v in vectors {
 			_groupValidation: "\(i)": _validGroupIds & list.Contains(v.group)
 		}
-		if metadata."applicability-groups" != _|_ {
-			let _validApplicabilityIds = [for ag in metadata."applicability-groups" {ag.id}]
-			for i, v in vectors if v.applicability != _|_ {
-				for j, a in v.applicability {
-					_applicabilityValidation: "\(i)-\(j)": _validApplicabilityIds & list.Contains(a)
-				}
+		let _validApplicabilityIds = [if metadata."applicability-groups" != _|_ for ag in metadata."applicability-groups" {ag.id}]
+		for i, v in vectors if v.applicability != _|_ {
+			for j, a in v.applicability {
+				_applicabilityValidation: "\(i)-\(j)": _validApplicabilityIds & list.Contains(a)
 			}
 		}
 	}
