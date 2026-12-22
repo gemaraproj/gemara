@@ -66,6 +66,20 @@ fixtures:
       expect: invalid
       cue-error: 'not declared in metadata.mapping-references'
 
+  - files: [test/test-data/bad-audit-log-finding-missing-control.yaml]
+    definition: '#AuditLog'
+    description: 'audit finding naming no control'
+    schema:
+      expect: invalid
+      cue-error: 'results.2.control."reference-id": incomplete value string'
+
+  - files: [test/test-data/bad-audit-log-finding-missing-severity.yaml]
+    definition: '#AuditLog'
+    description: 'audit finding with no severity'
+    schema:
+      expect: invalid
+      cue-error: 'results.2.severity: incomplete value'
+
   - files: [test/test-data/bad-audit-log-invalid-digest.yaml]
     definition: '#AuditLog'
     description: 'audit log evidence source with invalid digest format'
@@ -123,6 +137,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("OSPS")'
+
+  - files: [test/test-data/bad-audit-log-undeclared-risk.yaml]
+    definition: '#AuditLog'
+    description: 'audit result citing an undeclared risk reference'
+    schema:
+      expect: invalid
+      cue-error: 'results[1] names a risk that is not declared in metadata.mapping-references'
 
   - files: [test/test-data/bad-audit-log-unknown-consulted-role.yaml]
     definition: '#AuditLog'
@@ -273,12 +294,19 @@ fixtures:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["access-control"]'
 
-  - files: [test/test-data/bad-enforcement-clear-failed.yaml]
+  - files: [test/test-data/bad-enforcement-duplicate-action-id.yaml]
     definition: '#EnforcementLog'
-    description: 'clear disposition with failed assessment'
+    description: 'enforcement log with duplicate action ids'
     schema:
       expect: invalid
-      cue-error: 'conflicting values "Passed" and "Failed"'
+      cue-error: '_uniqueActionIds."ACT-01": conflicting values "actions[1]" and "actions[0]"'
+
+  - files: [test/test-data/bad-enforcement-duplicate-finding-id.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement log with duplicate finding ids across actions'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueFindingIds."FIND-01"'
 
   - files: [test/test-data/bad-enforcement-empty-actions.yaml]
     definition: '#EnforcementLog'
@@ -287,19 +315,95 @@ fixtures:
       expect: invalid
       cue-error: 'actions: incompatible list lengths'
 
+  - files: [test/test-data/bad-enforcement-empty-justification-no-effect.yaml]
+    definition: '#EnforcementLog'
+    description: 'action with no effect carrying an empty justification'
+    schema:
+      expect: invalid
+      cue-error: 'an empty justification justifies nothing'
+
+  - files: [test/test-data/bad-enforcement-empty-justification.yaml]
+    definition: '#EnforcementLog'
+    description: 'blocking action whose justification names no findings'
+    schema:
+      expect: invalid
+      cue-error: 'justification.findings: field is required but not present'
+
+  - files: [test/test-data/bad-enforcement-finding-empty-evaluations.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement finding with an empty evaluations list'
+    schema:
+      expect: invalid
+      cue-error: 'findings.0.evaluations: incompatible list lengths'
+      # an invalid finding is not also reported as a missing one
+      cue-excludes: ['field is required']
+
+  - files: [test/test-data/bad-enforcement-finding-missing-control.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement finding naming no control'
+    schema:
+      expect: invalid
+      cue-error: 'findings.0.control."reference-id": incomplete value string'
+
+  - files: [test/test-data/bad-enforcement-finding-missing-evaluations.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement finding naming no evaluations'
+    schema:
+      expect: invalid
+      cue-error: 'findings.0.evaluations.0."reference-id": incomplete value string'
+
+  - files: [test/test-data/bad-enforcement-finding-missing-severity.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement finding with no severity'
+    schema:
+      expect: invalid
+      cue-error: 'findings.0.severity: incomplete value'
+
+  - files: [test/test-data/bad-enforcement-finding-undeclared-control.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement finding citing an undeclared control reference'
+    schema:
+      expect: invalid
+      cue-error: 'actions[0].justification.findings[0] names a control that is not declared in metadata.mapping-references'
+
+  - files: [test/test-data/bad-enforcement-finding-undeclared-evaluation.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement finding citing an undeclared evaluation log'
+    schema:
+      expect: invalid
+      cue-error: 'actions[0].justification.findings[0] names an evaluation that is not declared in metadata.mapping-references'
+
+  - files: [test/test-data/bad-enforcement-finding-undeclared-risk.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement finding citing an undeclared risk reference'
+    schema:
+      expect: invalid
+      cue-error: 'actions[0].justification.findings[0] names a risk that is not declared in metadata.mapping-references'
+
   - files: [test/test-data/bad-enforcement-log.yaml]
     definition: '#EnforcementLog'
-    description: 'enforcement action with invalid disposition'
+    description: 'enforcement action with invalid effect'
     schema:
       expect: invalid
-      cue-error: 'actions.0.disposition: 4 errors in empty disjunction'
+      cue-error: 'actions.0.effect: 4 errors in empty disjunction'
 
-  - files: [test/test-data/bad-enforcement-missing-log.yaml]
+  - files: [test/test-data/bad-enforcement-mapping-reference-missing-id.yaml]
     definition: '#EnforcementLog'
-    description: 'enforcement action missing log reference'
+    description: 'enforcement log mapping reference with no id reported where the id is missing'
     schema:
       expect: invalid
-      cue-error: 'log."reference-id": incomplete value string'
+      cue-error: 'metadata."mapping-references".1.id: incomplete value string'
+      # a mapping reference with no id does not make a finding's references undeclared
+      cue-excludes: ['not declared in metadata.mapping-references']
+
+  - files: [test/test-data/bad-enforcement-mapping-reference-url-no-scheme.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement log mapping reference url with no scheme'
+    schema:
+      expect: invalid
+      cue-error: 'metadata."mapping-references".0.url: invalid value "baseline.openssf.org"'
+      # one bad mapping reference does not make a finding's references undeclared
+      cue-excludes: ['not declared in metadata.mapping-references']
 
   - files: [test/test-data/bad-evaluation-log-digest-sha256-length.yaml]
     definition: '#EvaluationLog'
@@ -1141,6 +1245,12 @@ fixtures:
   - files: [test/test-data/good-enforcement-log.yaml]
     definition: '#EnforcementLog'
     description: 'valid enforcement log'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-enforcement-shadow-gate.yaml]
+    definition: '#EnforcementLog'
+    description: 'shadow gate reporting findings without acting'
     schema:
       expect: ok
 

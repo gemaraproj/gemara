@@ -28,6 +28,9 @@ metadata:
       title: "GitHub Dependency Graph API"
       version: "2026"
       url: "https://docs.github.com/en/rest/dependency-graph"
+    - id: risks
+      title: "Project Risk Catalog"
+      version: "1.0.0"
 
 target:
   id: gemara-repo
@@ -91,6 +94,15 @@ results:
   - id: AR-DO-01
     title: "User documentation missing"
     type: Gap
+    control:
+      reference-id: OSPS
+      entry-id: OSPS-DO-01
+    severity: Medium
+    rationale: "Lowered from High. Maintainers answer usage questions in public discussions, which compensates in part."
+    risk:
+      reference-id: risks
+      entry-id: RSK-UNDOCUMENTED-USE
+    disposition: Open
     description: "No user guide is published or referenced in the Security Insights data."
     criteria-reference:
       reference-id: OSPS
@@ -113,6 +125,10 @@ results:
   - id: AR-DO-02
     title: "Vulnerability reporting channel not formalized"
     type: Finding
+    control:
+      reference-id: OSPS
+      entry-id: OSPS-DO-02
+    severity: Medium
     description: "Private vulnerability reporting was not enabled prior to enforcement remediation."
     criteria-reference:
       reference-id: OSPS

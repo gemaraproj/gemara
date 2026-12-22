@@ -42,6 +42,8 @@ var cueOnlyBadFixtures = map[string]string{
 	"test/test-data/bad-capability-duplicate-id.yaml":                     "uniqueness: duplicate capability id",
 	"test/test-data/bad-catalog-duplicate-group-id.yaml":                  "uniqueness: duplicate group id",
 	"test/test-data/bad-control-catalog-duplicate-control-id.yaml":        "uniqueness: duplicate control id",
+	"test/test-data/bad-enforcement-duplicate-action-id.yaml":             "uniqueness: duplicate action id",
+	"test/test-data/bad-enforcement-duplicate-finding-id.yaml":            "uniqueness: duplicate finding id across actions",
 	"test/test-data/bad-evaluation-log-evidence-id-repeated-in-list.yaml": "uniqueness: duplicate evidence id within one evidence list",
 	"test/test-data/bad-evaluation-log-evidence-id-reused.yaml":           "uniqueness: one evidence id naming different items across assessments",
 	"test/test-data/bad-guidance-duplicate-id.yaml":                       "uniqueness: duplicate guideline id",
@@ -64,12 +66,16 @@ var cueOnlyBadFixtures = map[string]string{
 	// In-artifact reference rules: CUE validates set membership via list.Contains or equality.
 	"test/test-data/bad-audit-log-evidence-source-undeclared.yaml":                "reference: evidence source.reference-id must be declared in metadata.mapping-references",
 	"test/test-data/bad-audit-log-undeclared-criteria.yaml":                       "reference: criteria-reference must be declared in criteria",
+	"test/test-data/bad-audit-log-undeclared-risk.yaml":                           "reference: result risk must be declared in metadata.mapping-references",
 	"test/test-data/bad-audit-log-unknown-consulted-role.yaml":                    "reference: owner.consulted role must be declared in stakeholders",
 	"test/test-data/bad-audit-log-unknown-informed-role.yaml":                     "reference: owner.informed role must be declared in stakeholders",
 	"test/test-data/bad-audit-log-unknown-responsible-role.yaml":                  "reference: owner.responsible role must be declared in stakeholders",
 	"test/test-data/bad-capability-invalid-group.yaml":                            "reference: capability group must be declared in groups",
 	"test/test-data/bad-control-invalid-applicability.yaml":                       "reference: assessment requirement applicability must be declared in applicability-groups",
 	"test/test-data/bad-control-invalid-group.yaml":                               "reference: control group must be declared in groups",
+	"test/test-data/bad-enforcement-finding-undeclared-control.yaml":              "reference: finding control must be declared in metadata.mapping-references",
+	"test/test-data/bad-enforcement-finding-undeclared-evaluation.yaml":           "reference: finding evaluations must be declared in metadata.mapping-references",
+	"test/test-data/bad-enforcement-finding-undeclared-risk.yaml":                 "reference: finding risk must be declared in metadata.mapping-references",
 	"test/test-data/bad-evaluation-log-evidence-source-undeclared.yaml":           "reference: evidence source.reference-id must be declared in metadata.mapping-references",
 	"test/test-data/bad-evaluation-log-mismatched-reference-id.yaml":              "reference: requirement reference-id must match parent control reference-id",
 	"test/test-data/bad-guidance-applicability-without-applicability-groups.yaml": "reference: guideline applicability requires metadata.applicability-groups declared",
@@ -100,7 +106,8 @@ var cueOnlyBadFixtures = map[string]string{
 	"test/test-data/bad-vector-invalid-group.yaml":                                "reference: vector group must be declared in groups",
 
 	// Cross-field conditionals: CUE `if` guards omitted by `cue def --out jsonschema`.
-	"test/test-data/bad-enforcement-clear-failed.yaml":                       "conditional: clear disposition cannot cite failed assessment",
+	"test/test-data/bad-audit-log-finding-missing-control.yaml":              "conditional: a Gap or Finding result names its control",
+	"test/test-data/bad-audit-log-finding-missing-severity.yaml":             "conditional: a Gap or Finding result states a severity",
 	"test/test-data/bad-evaluation-log-evidence-entry-id-not-artifact.yaml":  "conditional: evidence source.entry-id requires artifact type",
 	"test/test-data/bad-evaluation-log-evidence-payload-with-digest.yaml":    "conditional: inline payload forbids source.digest",
 	"test/test-data/bad-evaluation-log-steps-executed-exceeds-steps.yaml":    "conditional: steps-executed cannot exceed listed steps",
@@ -202,7 +209,7 @@ func TestSchemaLookupNilSafe(t *testing.T) {
 func TestExtractHelperRulesErrorOnMissingGuards(t *testing.T) {
 	tmp := t.TempDir()
 	g := NewGenerator(tmp)
-	if _, _, err := g.extractHelperRules(tmp); err == nil {
+	if _, _, _, err := g.extractHelperRules(tmp); err == nil {
 		t.Fatal("expected error for empty schema dir, got nil")
 	}
 }

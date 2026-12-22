@@ -230,6 +230,22 @@ func TestHelperRulesPreservedInJSONSchema(t *testing.T) {
 	if !jsonContains(string(mBytes), "targets") || !jsonContains(string(mBytes), "no-match") {
 		t.Errorf("Mapping allOf missing expected targets conditional: %s", string(mBytes))
 	}
+
+	// 4. Verify ActionResult carries the justification rules from #_ActionResultStrict
+	ar, ok := defs["ActionResult"].(map[string]any)
+	if !ok {
+		t.Fatalf("missing ActionResult in $defs")
+	}
+	arAllOf, ok := ar["allOf"].([]any)
+	if !ok || len(arAllOf) != 2 {
+		t.Fatalf("expected ActionResult to have allOf containing two helper rules, got %v", ar["allOf"])
+	}
+	arBytes, _ := json.Marshal(arAllOf)
+	for _, want := range []string{"Undetermined", "findings", "exceptions"} {
+		if !jsonContains(string(arBytes), want) {
+			t.Errorf("ActionResult allOf missing %q: %s", want, string(arBytes))
+		}
+	}
 }
 
 func jsonContains(jsonStr, substr string) bool {
@@ -289,6 +305,7 @@ func TestHelperRulesCoverage(t *testing.T) {
 	}
 
 	knownStrictHelpers := map[string]bool{
+		"#_ActionResultStrict":  true,
 		"#_AssessmentLogStrict": true,
 		"#_EvidenceStrict":      true,
 		"#_MappingStrict":       true,
