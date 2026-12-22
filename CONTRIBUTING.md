@@ -10,6 +10,47 @@ Before you start, read the [contributing page](https://gemara.openssf.org/commun
 on the website. It covers when to open an issue or a proposal, triage, and
 assignment. AI coding agents should also follow [AGENTS.md](AGENTS.md).
 
+## Prerequisites and local verification
+
+Gemara supports local development and verification on **Linux**, **macOS**, and **Windows** (with **GNU `make`** and **Git for Windows** installed for Makefile targets and Go tests; Windows support does not extend to running `cmd/` tools standalone beyond how the `Makefile` invokes them).
+
+Install the following tools before running checks locally:
+
+* **Go:** `1.26` or later (see [cmd/go.mod](cmd/go.mod); [test/go.mod](test/go.mod) targets `1.25.0`, and CI uses `cmd/go.mod`).
+* **CUE CLI:** `v0.15.4` (the version pinned in [validate-cue](.github/actions/validate-cue/action.yml) and [release.yml](.github/workflows/release.yml)). Newer CUE releases (such as `v0.18.0`) reject the module's current alias syntax. If you install `cue` via `go install`, ensure `$(go env GOPATH)/bin` is on your `PATH` (for example, in `~/.bashrc` for Git Bash or in Windows User Environment Variables).
+* **GNU `make` and Git for Windows (recommended on Windows):** On Windows, the [Makefile](Makefile) automatically locates Git for Windows (`sh.exe`) when `make` is installed.
+* **GitHub CLI (`gh`, optional):** Only required for `make breaking-check` to download the latest `v1` release baseline (authenticate with `gh auth login` and verify with `gh auth status`).
+* **`curl` (optional):** Only required for `make lintinsights`.
+
+### Running checks without `make` (Windows PowerShell / direct CLI)
+
+If you do not have `make` installed, run the equivalent commands directly from the repository root:
+
+| Check | `make` target | Direct CLI / PowerShell equivalent |
+|:------|:--------------|:-----------------------------------|
+| Format CUE schemas | `make cuefmtcheck` | `cue fmt --check --files .` (auto-format with `cue fmt .`) |
+| Validate CUE syntax | `make lintcue` | `cue eval . --all-errors` |
+| Tidy CUE module | `make tidy` | `cue mod tidy` |
+| Run schema & CLI tests | `make test` | `go -C test test -v -count=1 ./...` and `go -C cmd test -v -count=1 ./...` |
+
+> [!NOTE]
+> Keep `-count=1` when running `go test`: the tests read the `*.cue` schemas at runtime, which Go's test cache does not track. Windows PowerShell 5.1 does not support `&&`; note that `;` (or running multiple commands together) is **not** conditional and still runs the second command even if the first fails, overwriting `$LASTEXITCODE`. Run each command separately and check each command's exit status (`$LASTEXITCODE`) or output before continuing.
+
+### Windows line endings (`CRLF` vs. `LF`)
+
+[.gitattributes](.gitattributes) enforces `LF` line endings on `*.cue` files and `cmd/internal/cmd/testdata/*.yaml` for fresh clones regardless of `core.autocrlf`.
+
+If you have an **existing Windows checkout** cloned before `.gitattributes` was added and hit `CRLF` failures in `cue mod tidy`, `cue fmt --check --files .`, or `TestGoldenDocument`, refresh tracked line endings safely without losing local work (or start from a fresh clone if preferred):
+
+1. Resolve any active merge or rebase conflicts, and back up local edits in any tracked files marked `assume-unchanged` or `skip-worktree` (check `git ls-files -v` — those flags hide edits from `git status` and `git stash`).
+2. Check `git status`. **Only if** you have uncommitted changes, stash them (`git stash push -u -m "pre-eol-refresh"`) and **verify** the command succeeded and `git status` is clean before continuing. If `git stash push` fails, stop here.
+3. Re-apply `.gitattributes` line endings across tracked files:
+   ```sh
+   git rm --cached -r .
+   git reset --hard
+   ```
+4. **Only if Step 2 created a stash**, confirm it with `git stash list` and restore that specific entry (for example, `git stash pop stash@{0}` for `"pre-eol-refresh"`) so you do not accidentally pop an unrelated older stash.
+
 ## PR guidelines
 
 All changes to the repository should be made via PR ([OSPS-AC-03](https://baseline.openssf.org/#osps-ac-03)).
@@ -35,8 +76,6 @@ For instance, if you add a new `#NewSchema` definition to `controlcatalog.cue`, 
       - "AssessmentRequirement"
       - "NewSchema" # new schema added
 ```
-
-Install CUE `v0.15.4` (the version pinned in CI and release workflows) before running local checks; newer CUE releases (such as `v0.18.0`) reject the module's current alias syntax.
 
 Use `cue fmt .` and `make cuefmtcheck` to ensure proper formatting and `make lintcue` to validate the syntax of your changes. If you forget to do this before opening a PR and your changes are invalid, the [CI workflow](.github/workflows/ci.yml) will fail and alert you.
 
