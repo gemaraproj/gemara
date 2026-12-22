@@ -1,6 +1,6 @@
 # #539: #RACI slots hold role ids instead of inline contacts. #RACI is used only by
 # experimental artifacts (Policy.contacts, Risk.owner, AuditLog.owner), so no stable
-# artifact changes shape. Delete this file after the next v1 re-baseline.
+# artifact changes shape.
 request-property-removed RACI
 request-property-type-changed RACI
 response-optional-property-removed RACI
@@ -10,20 +10,17 @@ response-required-property-removed RACI
 # #563: Entity.id and Entity.name must contain at least one character that is
 # not whitespace, so an empty or blank id or name no longer validates. Such a
 # value never identified anything, and OSCAL rejects it too (go-gemara#156).
-# Drop this entry once a v1 release carries the pattern.
 request-property-pattern-added Entity
 
 # #686: gemara-version must now be a SemVer 2.0 version, with an optional
 # leading v. Entries here only name the schema, not the field, so this also
 # hides any other new pattern on Metadata until the next v1 re-baseline.
-# Remove it with the rest of this file then.
 request-property-pattern-added Metadata
 
 # #711: AssessmentLog.steps-executed is constrained to int & >=0 (minimum: 0).
 # Negative step counts are impossible and were never valid domain data, so
 # rejecting them is an accepted v1 bug fix for consumers. ControlEvaluation and
-# EvaluationLog are listed because they reference AssessmentLog. Remove after
-# the next v1 re-baseline.
+# EvaluationLog are listed because they reference AssessmentLog.
 request-property-min-set AssessmentLog
 request-property-min-set ControlEvaluation
 request-property-min-set EvaluationLog

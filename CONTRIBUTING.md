@@ -128,9 +128,10 @@ Sometimes a breaking change is deliberate. There are exactly two sanctioned ways
 1. **Bump the module major version to `@v2`.** A major bump establishes a new baseline lineage, so
    `v1` consumers are never silently broken. Use this when the breaking change is part of a broader,
    intentional evolution of the contract.
-2. **Allowlist the specific change.** Add the offending exception to a `.oasdiff-allow` file at the
-   repository root; `make breaking-check` passes it to the check via `--allow` automatically when the
-   file exists. Each entry is a schema-scoped `<check-id> <schema>` pair, one per line, so the
+2. **Allowlist the specific change.** Use the baseline tag printed by `make breaking-check` to name
+   the file at the repository root, for example `.oasdiff-allow.v1.6.0`. The check reads only
+   the file for that tag. If the file is missing, no exceptions apply.
+   Each entry is a schema-scoped `<check-id> <schema>` pair, one per line, so the
    exception applies only to that one schema. The check ID and schema are both printed for every
    reported change, so you can copy them straight from the output — e.g. a change reported as:
 
@@ -146,7 +147,12 @@ Sometimes a breaking change is deliberate. There are exactly two sanctioned ways
 
    This MUST be done in a reviewed PR, and the file MUST include a justification comment (lines
    beginning with `#`) explaining why the change is acceptable. Use this for narrowly scoped,
-   well-understood exceptions.
+   well-understood exceptions. Each entry must match at least one breaking change against the
+   current baseline. Remove any unused entries before merging.
+
+   When a new release becomes the baseline, the previous file stops applying automatically.
+   If your PR is still open, rerun `make breaking-check`. Move any exceptions your PR still
+   needs, along with their justifications, to the file for the new baseline tag.
 
 Do not work around the gate by any other means.
 
