@@ -18,3 +18,12 @@ request-property-pattern-added Entity
 # hides any other new pattern on Metadata until the next v1 re-baseline.
 # Remove it with the rest of this file then.
 request-property-pattern-added Metadata
+
+# #711: AssessmentLog.steps-executed is constrained to int & >=0 (minimum: 0).
+# Negative step counts are impossible and were never valid domain data, so
+# rejecting them is an accepted v1 bug fix for consumers. ControlEvaluation and
+# EvaluationLog are listed because they reference AssessmentLog. Remove after
+# the next v1 re-baseline.
+request-property-min-set AssessmentLog
+request-property-min-set ControlEvaluation
+request-property-min-set EvaluationLog
