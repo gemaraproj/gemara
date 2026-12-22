@@ -18,3 +18,16 @@ request-property-pattern-added Entity
 # hides any other new pattern on Metadata until the next v1 re-baseline.
 # Remove it with the rest of this file then.
 request-property-pattern-added Metadata
+
+# #779: documenting ControlEvaluation.control wraps its $ref in allOf, because
+# OpenAPI 3.0 allows no siblings next to $ref. oasdiff does not look inside
+# allOf, so EntryMapping's properties read as removed. The shape is unchanged.
+# These entries name whole schemas, so they also hide any real property removal
+# on ControlEvaluation and EvaluationLog until the next v1 re-baseline. Remove
+# them with the rest of this file then.
+request-property-removed ControlEvaluation
+response-optional-property-removed ControlEvaluation
+response-required-property-removed ControlEvaluation
+request-property-removed EvaluationLog
+response-optional-property-removed EvaluationLog
+response-required-property-removed EvaluationLog

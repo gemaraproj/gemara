@@ -12,6 +12,7 @@ package gemara
 	metadata: type: "EvaluationLog"
 	// result is the aggregate outcome across all evaluations in this log
 	result: #Result
+	// evaluations is the result of evaluating each control covered by this log
 	evaluations: [#ControlEvaluation, ...#ControlEvaluation] @go(Evaluations,type=[]*ControlEvaluation)
 
 	// Within one evidence list an id appears once: listing an item twice in the
@@ -87,12 +88,19 @@ package gemara
 	}
 }
 
-// ControlEvaluation contains the results of evaluating a single Layer 5 control.
+// ControlEvaluation contains the results of evaluating a single Layer 2 control.
 #ControlEvaluation: {
-	name:    string
-	result:  #Result
+	// name is a readable label for the control being evaluated, such as its title
+	name: string
+	// result is the control's outcome across its assessment logs
+	result: #Result
+	// message explains the control's result, such as the message from the assessment that determined it
 	message: string
+	// control maps to the control that was evaluated
 	control: #EntryMapping
+	// assessment-logs holds the results of assessing this control's requirements, each optionally
+	// linked to the Policy assessment plan it was run under. A requirement can appear more than once,
+	// for example when it was checked in more than one way.
 	"assessment-logs": [#AssessmentLog, ...#AssessmentLog] @go(AssessmentLogs,type=[]*AssessmentLog)
 	"assessment-logs": [...{
 		// each assessment log's requirement.reference-id must match the control's reference-id, and is taken from the control when left out
@@ -125,6 +133,9 @@ package gemara
 	// Message provides additional context about the assessment result.
 	message: string
 	// Applicability is elevated from the Layer 2 Assessment Requirement to aid in execution and reporting.
+	// It lists the groups the requirement belongs to, not whether the requirement applied. A requirement
+	// whose groups match none the run was given is recorded Not Applicable; one a Policy's selection
+	// leaves out does not appear in the log.
 	applicability: [string, ...string] @go(Applicability,type=[]string)
 	// Steps are sequential actions taken as part of the assessment, which may halt the assessment if a failure occurs.
 	steps: [#AssessmentStep, ...#AssessmentStep]
@@ -145,6 +156,21 @@ package gemara
 	evidence?: [#_EvidenceStrict, ...#_EvidenceStrict]
 }
 
+// AssessmentStep names a step the assessment ran, such as a function path in the evaluating tool.
+// The tool decides the format.
 #AssessmentStep: string @go(-)
 
-#Result: "Not Run" | "Passed" | "Failed" | "Needs Review" | "Not Applicable" | "Unknown" @go(-)
+// Result is the outcome of an assessment, a control evaluation, or a whole log.
+#Result:
+	// the requirement applies and no evaluation was attempted; message gives the reason
+	"Not Run" |
+	// the assessment ran and the target met the requirement
+	"Passed" |
+	// the assessment ran and the target did not meet the requirement
+	"Failed" |
+	// the assessment ran, but a person must decide whether the requirement is met
+	"Needs Review" |
+	// the evaluator found during the run that a precondition of the requirement is false, such as a condition in its text or applicability the run excludes; message names it
+	"Not Applicable" |
+	// the evaluation reached no verdict, for example because the evaluator could not reach the target
+	"Unknown" @go(-)
