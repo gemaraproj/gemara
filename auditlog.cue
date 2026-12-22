@@ -28,6 +28,25 @@ import "list"
 	// results records audit results against the criteria
 	results: [#AuditResult, ...#AuditResult] @go(Results,type=[]*AuditResult)
 
+	// The rule for negative results is an element constraint rather than a
+	// conditional inside #AuditResult because a conditional on a required enum
+	// leaves the definition itself unevaluable. It looks the type up in
+	// _negativeResult rather than comparing it, so a result with no type is still
+	// reported as missing its type. This comment stays detached (blank line after), so it is not added to
+	// the results field's description.
+
+	results: [...{
+		type: #ResultType // declared so the reference below resolves to this element
+
+		// A Gap or Finding result names the control it concerns, since a
+		// finding's identity across logs derives from the log's target and its
+		// control, and states a severity.
+		if _negativeResult[type] != _|_ {
+			control:  #EntryMapping
+			severity: #Severity
+		}
+	}]
+
 	// result ids must be unique, and each result's criteria-reference must name one of the declared criteria
 	if results != _|_ {
 		_uniqueResultIds: {for i, r in results {(r.id): "results[\(i)]"}}
@@ -98,6 +117,13 @@ import "list"
 		if item.source != _|_ {
 			_evidenceSourceDeclared: "evidence \(item.id) names a source that is not declared in metadata.mapping-references": true & _declaredReferenceIDs[item.source."reference-id"]
 		}
+
+		// A result's risk lives in a risk catalog, so its reference-id must be a
+		// mapping reference declared in this log's metadata.
+		for i, r in results
+		if r.risk != _|_ {
+			_riskDeclared: "results[\(i)] names a risk that is not declared in metadata.mapping-references": true & _declaredReferenceIDs[r.risk."reference-id"]
+		}
 	}
 
 	// when an owner is declared, stakeholders must be defined and every role named in owner must be declared in stakeholders.roles
@@ -127,8 +153,18 @@ import "list"
 // ResultType classifies the nature of an audit result
 #ResultType: "Gap" | "Finding" | "Observation" | "Strength" @go(-)
 
-// AuditResult records a single result with supporting evidence and recommendations.
+// _negativeResult lists the result types that record something wrong, which must
+// name a control and state a severity. It sits outside #AuditLog because CUE 0.17
+// reports a cycle when a list element's condition reads a field of the struct
+// that holds the list.
+_negativeResult: {"Gap": true, "Finding": true}
+
+// AuditResult records a single result with supporting evidence and
+// recommendations. It carries the #Finding core, so a result that names a
+// control has the same derived identity as a finding in any other log.
 #AuditResult: {
+	#Finding
+
 	// id uniquely identifies this result
 	id: string
 
@@ -150,16 +186,4 @@ import "list"
 
 	// recommendations records corrective actions for this result
 	recommendations?: [#Recommendation, ...#Recommendation] @go(Recommendations)
-}
-
-// Recommendation provides a corrective action for an audit result
-#Recommendation: {
-	// id uniquely identifies this recommendation
-	id?: string
-
-	// text describes the recommended corrective action
-	text: string
-
-	// required indicates whether this recommendation is a mandatory corrective action
-	required: *false | bool @gemara(default=false)
 }

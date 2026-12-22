@@ -53,18 +53,25 @@ components:
     ActionResult:
       description: ActionResult captures a performed enforcement action.
       properties:
-        disposition:
+        effect:
           allOf:
-          - $ref: "#/components/schemas/Disposition"
-          description: disposition is the enforcement action taken
+          - $ref: "#/components/schemas/Effect"
+          description: effect is what this action did to the target.
         end:
           allOf:
           - $ref: "#/components/schemas/Datetime"
           description: end is the timestamp when the enforcement action concluded
+        id:
+          description: id allows this entry to be referenced by other elements
+          type: string
         justification:
           allOf:
           - $ref: "#/components/schemas/Justification"
-          description: justification links the action to its assessment findings and any applicable exceptions
+          description: |-
+            justification links the action to the findings that prompted it and any
+            applicable exceptions. A Blocked or Remediated action requires one that
+            names its findings; an action with no effect carries one only when it
+            reported findings or cited exceptions.
         message:
           description: message provides additional context about the action
           type: string
@@ -83,12 +90,15 @@ components:
           minItems: 1
           type: array
       required:
-      - disposition
+      - id
+      - effect
       - method
       - start
       - steps
-      - justification
       type: object
+      x-rules:
+      - A Blocked or Remediated action acted on something, so it names the findings it acted on.
+      - "An action with no effect may leave its justification out, but a justification it carries names findings or exceptions: an empty one justifies nothing."
       x-status: experimental
     Actor:
       allOf:
@@ -184,27 +194,44 @@ components:
       type: string
       x-status: stable
     AssessmentFinding:
-      description: AssessmentFinding maps an enforcement action to its originating assessment data across Layer 2, Layer 3, and Layer 5.
+      allOf:
+      - $ref: "#/components/schemas/Finding"
+      - required:
+        - id
+        - control
+        - severity
+        - evaluations
+      description: "AssessmentFinding is a finding an enforcement action acted on: a control\nfailure surfaced by one or more evaluations. It carries an id, a handle for\nreferring to it within the log; the control that failed; a severity; and the\nevaluations that surfaced it, because an enforcement action reacts to an\nevaluation. Two actions may act on the same control failure, a block and then\na remediation, so one log can hold findings with the same identity; they are\nthe same finding."
       properties:
-        log:
+        control:
           allOf:
           - $ref: "#/components/schemas/EntryMapping"
-          description: log maps to the EvaluationLog entry containing the finding
-        plan:
+          description: "control names the control whose failure this finding records. It is\nrequired here because it is the finding's subject, and it picks out the\nevaluation within each log in evaluations.\n\n\ncontrol names the control this finding concerns. A finding cites a control\nrather than one of its assessment requirements: requirements are what gets\ntested, and a control is what gets remediated."
+        evaluations:
+          description: "evaluations names the evaluation logs this finding came from. The finding's\ncontrol identifies the evaluation within each, provided the log evaluates\nthat control once, so no entry id is needed. There is no plan field beside it: the\nevaluation's assessments name their own plans, and a second copy here could\nonly disagree."
+          items:
+            $ref: "#/components/schemas/ArtifactMapping"
+          minItems: 1
+          type: array
+        id:
+          description: |-
+            id identifies this finding within the log, a handle its actions use to
+            refer to it.
+          type: string
+        severity:
           allOf:
-          - $ref: "#/components/schemas/EntryMapping"
-          description: plan maps to the Policy assessment plan that was executed
-        requirement:
-          allOf:
-          - $ref: "#/components/schemas/EntryMapping"
-          description: requirement maps to the Layer 2 assessment requirement that was evaluated
-        result:
-          allOf:
-          - $ref: "#/components/schemas/Result"
-          description: result is the assessment outcome that triggered the enforcement action
-      required:
-      - result
-      - log
+          - $ref: "#/components/schemas/Severity"
+          description: |-
+            severity states how bad the failure is. It is required because a finding an
+            action acted on is negative by nature.
+            
+            
+            severity states how bad the finding is. It starts as a baseline, set by
+            whoever records the finding. When a risk is attached it can be adjusted for
+            that risk, for example because the failure is partial or a compensating
+            control is in place. It is optional here because an audit result that records
+            conformity has nothing to rate. It is required on every enforcement finding
+            and on an audit result of type Gap or Finding.
       type: object
       x-status: experimental
     AssessmentLog:
@@ -402,7 +429,14 @@ components:
         results:
           description: results records audit results against the criteria
           items:
-            $ref: "#/components/schemas/AuditResult"
+            allOf:
+            - $ref: "#/components/schemas/AuditResult"
+            - required:
+              - type
+            properties:
+              type:
+                $ref: "#/components/schemas/ResultType"
+            type: object
           minItems: 1
           type: array
         stakeholders:
@@ -416,9 +450,18 @@ components:
       x-rules:
       - result ids must be unique, and each result's criteria-reference must name one of the declared criteria
       - when an owner is declared, stakeholders must be defined and every role named in owner must be declared in stakeholders.roles
+      - A Gap or Finding result names the control it concerns, since a finding's identity across logs derives from the log's target and its control, and states a severity.
       x-status: experimental
     AuditResult:
-      description: AuditResult records a single result with supporting evidence and recommendations.
+      allOf:
+      - $ref: "#/components/schemas/Finding"
+      - required:
+        - id
+        - title
+        - type
+        - description
+        - criteria-reference
+      description: "AuditResult records a single result with supporting evidence and\nrecommendations. It carries the #Finding core, so a result that names a\ncontrol has the same derived identity as a finding in any other log."
       properties:
         criteria-reference:
           allOf:
@@ -451,12 +494,6 @@ components:
           allOf:
           - $ref: "#/components/schemas/ResultType"
           description: type classifies the nature of this result
-      required:
-      - id
-      - title
-      - type
-      - description
-      - criteria-reference
       type: object
       x-status: experimental
     Capability:
@@ -798,12 +835,20 @@ components:
       type: object
       x-status: experimental
     Disposition:
-      description: Disposition enumerates the possible enforcement outcomes.
+      description: "Disposition is how a finding was settled. Open is outstanding, Resolved was\ndealt with, and Waived means a subject that cannot conform was granted an\nexception, so the finding stands and enforcement stands down.\n\nIt is independent of #Effect, which says what an enforcement action did to its\ntarget: a blocked merge leaves its finding Open. The documented\ncorrespondences live on #Effect, and like #Result's roll-up precedence they are\nstated rather than enforced."
+      enum:
+      - Open
+      - Resolved
+      - Waived
+      type: string
+      x-status: experimental
+    Effect:
+      description: "Effect is what an enforcement action did to its target. It belongs to the\naction, and an enforcement log states no effect of its own. An evaluation\nsweeps a target, so its log states one result for the sweep; enforcement is\nsurgical, and each action is the unit a consumer acts on. A consumer that\nneeds one effect for a log takes the strongest of its actions' effects by the\nprecedence Blocked > Remediated > Undetermined > None, because the log records\nwhat the enforcement layer did; how much that should worry anyone is the\naudit's question.\n\nAn effect is not a finding's disposition, which says how the finding was\nsettled. The two line up in documented ways rather than enforced ones: a\nblock leaves its finding Open, since the gate prevented harm without fixing\nanything; a remediation normally leaves it Resolved; an action with no effect\nthat cites an exception leaves it Waived; and one with no effect and no\nexception, a shadow gate, leaves it Open."
       enum:
       - Undetermined
-      - Enforced
-      - Tolerated
-      - Clear
+      - Blocked
+      - Remediated
+      - None
       type: string
       x-status: experimental
     Email:
@@ -816,24 +861,17 @@ components:
       - $ref: "#/components/schemas/Log"
       - required:
         - metadata
-        - disposition
         - actions
       description: EnforcementLog records actions taken in response to noncompliance findings from Layer 5 evaluations.
       properties:
         actions:
-          description: |-
-            actions is the list of enforcement actions performed
-            
-            
-            Enforce that Clear dispositions only contain Passed assessment results
+          description: actions is the list of enforcement actions performed
           items:
-            $ref: "#/components/schemas/ActionResult"
+            allOf:
+            - $ref: "#/components/schemas/ActionResult"
+            type: object
           minItems: 1
           type: array
-        disposition:
-          allOf:
-          - $ref: "#/components/schemas/Disposition"
-          description: disposition is the aggregate enforcement disposition across all actions in this log
         metadata:
           description: metadata provides detailed data about this log
           properties:
@@ -846,7 +884,10 @@ components:
           type: object
       type: object
       x-rules:
-      - when the log's disposition is Clear, every assessment cited in an action's justification must have result Passed
+      - A finding's control, evaluations and risk are declared in metadata.mapping-references.
+      - Action ids are unique within the log, so an action can be referenced unambiguously.
+      - "Finding ids must be unique across the whole log, not just within one action's justification: a reference to a finding id would otherwise be ambiguous between actions. The value names the action position, so a collision names both."
+      - "Every finding's control, evaluations and risk name a declared mapping-reference. Unlike other references in a log, none may name this log itself: a finding's control and risk live in catalogs, and its evaluations are the evaluation logs it came from. The declared ids are field names read by iterating metadata, so one invalid or incomplete mapping reference is reported where it is wrong and does not make every finding's references look undeclared."
       x-status: experimental
     EnforcementMethodType:
       enum:
@@ -1137,6 +1178,53 @@ components:
       - reason
       type: object
       x-status: experimental
+    Finding:
+      description: "Finding records something an enforcement action or an audit found, together\nwith what became of it. Its identity across logs is derived, never stored: the\ntarget of the log that holds it, and the control it concerns, or the risk when\nit names no control, each resolved to an identifier that means the same thing\nin every document. Findings with the same identity are the same finding, which\nis what lets a later log resolve a finding an earlier one opened.\n\nThe shape is the one OCSF's Compliance Finding expects, so a finding projects\nwithout rearranging."
+      properties:
+        control:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: "control names the control this finding concerns. A finding cites a control\nrather than one of its assessment requirements: requirements are what gets\ntested, and a control is what gets remediated."
+        description:
+          description: "description explains what was found. It is optional because a routine\nconclusion needs no prose: a control decided Compliant says enough by\nsaying so. An override, or anything a reader would question, explains itself."
+          type: string
+        disposition:
+          allOf:
+          - $ref: "#/components/schemas/Disposition"
+          description: "disposition is how this finding was settled: still outstanding, dealt with,\nor waived because a subject that cannot conform was granted an exception. It\nis deliberately not #Effect, which says what an enforcement action did."
+        id:
+          description: |-
+            id identifies this finding where something references it. A finding
+            reported against a named check needs none, so it is optional here and
+            required where it is addressed.
+          type: string
+        rationale:
+          description: rationale explains the severity, such as why it was adjusted for the risk.
+          type: string
+        recommendations:
+          description: recommendations record the corrective actions for this finding.
+          items:
+            $ref: "#/components/schemas/Recommendation"
+          minItems: 1
+          type: array
+        risk:
+          allOf:
+          - $ref: "#/components/schemas/EntryMapping"
+          description: |-
+            risk names the risk this finding bears on, which its severity can be adjusted
+            for. It is the finding's subject when the finding names no control.
+        severity:
+          allOf:
+          - $ref: "#/components/schemas/Severity"
+          description: |-
+            severity states how bad the finding is. It starts as a baseline, set by
+            whoever records the finding. When a risk is attached it can be adjusted for
+            that risk, for example because the failure is partial or a compensating
+            control is in place. It is optional here because an audit result that records
+            conformity has nothing to rate. It is required on every enforcement finding
+            and on an audit result of type Gap or Finding.
+      type: object
+      x-status: experimental
     Group:
       description: Group represents a classification or grouping that can be used in different contexts with semantic meaning derived from its usage
       properties:
@@ -1353,20 +1441,22 @@ components:
     Justification:
       description: Justification provides the assessment data and exception references that justify an enforcement action.
       properties:
-        assessments:
-          description: assessments links the action to one or more Assessment Findings
-          items:
-            $ref: "#/components/schemas/AssessmentFinding"
-          minItems: 1
-          type: array
         exceptions:
-          description: exceptions references approved Policy exceptions that authorize the action
+          description: |-
+            exceptions references the approved exceptions that authorise this action:
+            a subject that cannot conform has been granted one, so evaluation still
+            fails and enforcement stands down. Gemara does not model an exception, so
+            these name external artifacts through the log's mapping-references.
           items:
             $ref: "#/components/schemas/ArtifactMapping"
           minItems: 1
           type: array
-      required:
-      - assessments
+        findings:
+          description: findings links the action to the assessment findings that justify it.
+          items:
+            $ref: "#/components/schemas/AssessmentFinding"
+          minItems: 1
+          type: array
       type: object
       x-status: experimental
     Lexicon:
@@ -1898,7 +1988,7 @@ components:
       type: object
       x-status: experimental
     Recommendation:
-      description: Recommendation provides a corrective action for an audit result
+      description: Recommendation provides a corrective action for a finding.
       properties:
         id:
           description: id uniquely identifies this recommendation
@@ -2261,7 +2351,7 @@ components:
       type: object
       x-status: experimental
     Severity:
-      description: Severity defines the assessed level of a risk based on its potential impact and likelihood
+      description: Severity is the level of a risk, or how bad a finding is
       enum:
       - Low
       - Medium

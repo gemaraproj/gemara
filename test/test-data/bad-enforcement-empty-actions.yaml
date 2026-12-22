@@ -13,8 +13,6 @@ metadata:
       title: "Information Security Policy"
       version: "2.1.0"
 
-disposition: Enforced
-
 target:
   id: gemara-repo
   name: "gemaraproj/gemara"
