@@ -238,6 +238,20 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueControlIds."TC-001": conflicting values "controls[1]" and "controls[0]"'
 
+  - files: [test/test-data/bad-control-catalog-shared-assessment-requirement-id.yaml]
+    definition: '#ControlCatalog'
+    description: 'two controls sharing an assessment requirement id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAssessmentRequirementIds.AR01: conflicting values "controls[1].assessment-requirements[0]" and "controls[0].assessment-requirements[0]"'
+
+  - files: [test/test-data/bad-control-duplicate-assessment-requirement-id.yaml]
+    definition: '#ControlCatalog'
+    description: 'control with duplicate assessment requirement id'
+    schema:
+      expect: invalid
+      cue-error: '_uniqueAssessmentRequirementIds."TC-001.AR01": conflicting values "controls[0].assessment-requirements[1]" and "controls[0].assessment-requirements[0]"'
+
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
     description: 'control with invalid applicability'
