@@ -13,7 +13,6 @@ import (
 
 // A VectorCatalog is a structured collection of documented vectors,
 // serving as a centralized reference for known attack methods and exploitation pathways that may be relevant to a particular domain, framework, or security model.
-
 #VectorCatalog: {
 	#Catalog
 	metadata: type: "VectorCatalog"
