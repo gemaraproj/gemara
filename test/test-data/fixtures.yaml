@@ -1180,6 +1180,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-mapping-no-match-with-targets.yaml]
+    definition: '#MappingDocument'
+    description: 'valid no-match mapping listing evaluated targets'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-mapping-strength-boundaries.yaml]
     definition: '#MappingDocument'
     description: 'valid mapping document with strength boundaries'
