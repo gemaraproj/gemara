@@ -280,6 +280,13 @@ fixtures:
       expect: invalid
       cue-error: '_groupValidation."0": conflicting values "nonexistent-group" and "nonexistent-group is not a declared group, must be one of: access-control"'
 
+  - files: [test/test-data/bad-control-missing-group.yaml]
+    definition: '#ControlCatalog'
+    description: 'control with no group'
+    schema:
+      expect: invalid
+      cue-error: 'controls.0.group: incomplete value string'
+
   - files: [test/test-data/bad-enforcement-clear-failed.yaml]
     definition: '#EnforcementLog'
     description: 'clear disposition with failed assessment'

@@ -38,7 +38,7 @@ import (
 
 		// Report each risk whose group names no declared group; the
 		// conflict message names the offending value first and lists the valid ids
-		for i, r in risks if !list.Contains(_validGroupIds, r.group) {
+		for i, r in risks if r.group != _|_ if !list.Contains(_validGroupIds, r.group) {
 			_groupValidation: "\(i)": "\(r.group) is not a declared group, must be one of: \(strings.Join(_validGroupIds, ", "))" & r.group
 		}
 

@@ -68,6 +68,7 @@ var cueOnlyBadFixtures = map[string]string{
 	"test/test-data/bad-audit-log-unknown-informed-role.yaml":                     "reference: owner.informed role must be declared in stakeholders",
 	"test/test-data/bad-audit-log-unknown-responsible-role.yaml":                  "reference: owner.responsible role must be declared in stakeholders",
 	"test/test-data/bad-capability-invalid-group.yaml":                            "reference: capability group must be declared in groups",
+	"test/test-data/bad-control-group-matches-error-text.yaml":                    "reference: control group must be declared in groups",
 	"test/test-data/bad-control-invalid-applicability.yaml":                       "reference: assessment requirement applicability must be declared in applicability-groups",
 	"test/test-data/bad-control-invalid-group.yaml":                               "reference: control group must be declared in groups",
 	"test/test-data/bad-evaluation-log-evidence-source-undeclared.yaml":           "reference: evidence source.reference-id must be declared in metadata.mapping-references",

@@ -37,7 +37,7 @@ import (
 
 		// Report each guideline whose group names no declared group; the
 		// conflict message names the offending value first and lists the valid ids
-		for i, g in guidelines if !list.Contains(_validGroupIds, g.group) {
+		for i, g in guidelines if g.group != _|_ if !list.Contains(_validGroupIds, g.group) {
 			_groupValidation: "\(i)": "\(g.group) is not a declared group, must be one of: \(strings.Join(_validGroupIds, ", "))" & g.group
 		}
 		for i, g in guidelines if g."see-also" != _|_ {
