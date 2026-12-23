@@ -26,8 +26,12 @@ import "list"
 
 	// every role named in a RACI slot must be declared in stakeholders.roles, and every accountable role must have an assignment
 	if len(stakeholders.roles) > 0 {
-		let _validRoleIds = [for r in stakeholders.roles {r.id}]
-		let _assignedRoleIds = [for a in stakeholders.assignments {a."role-id"}]
+		let _validRoleIds = [for r in stakeholders.roles {
+			r.id
+		}]
+		let _assignedRoleIds = [for a in stakeholders.assignments {
+			a."role-id"
+		}]
 
 		for j, roleId in contacts.responsible {
 			_policyRoleValidationResp: "\(j)": _validRoleIds & list.Contains(roleId)
@@ -64,7 +68,7 @@ import "list"
 	// sensitivity is an optional list of data classification levels
 	sensitivity?: [string, ...string]
 	// users is an optional list of user roles
-	users?: [string, ...string]
+	users?:  [string, ...string]
 	groups?: [string, ...string]
 }
 
@@ -105,7 +109,9 @@ import "list"
 	if accepted != _|_ {
 		_uniqueAcceptedRiskIds: {for i, a in accepted {(a.id): "accepted[\(i)]"}}
 
-		let _validMitigatedIds = [if mitigated != _|_ for m in mitigated {m.id}]
+		let _validMitigatedIds = [if mitigated != _|_ for m in mitigated {
+			m.id
+		}]
 		for i, a in accepted {
 			if a."target-id" != _|_ {
 				_targetValidation: "\(i)": _validMitigatedIds & list.Contains(a."target-id")
@@ -145,15 +151,15 @@ import "list"
 
 // Adherence defines evaluation methods, assessment plans, enforcement methods, retention obligations, and non-compliance notifications.
 #Adherence: {
-	"evaluation-methods"?: [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}] @go(EvaluationMethods)
-	"assessment-plans"?: [#AssessmentPlan, ...#AssessmentPlan] @go(AssessmentPlans)
+	"evaluation-methods"?:  [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}]   @go(EvaluationMethods)
+	"assessment-plans"?:    [#AssessmentPlan, ...#AssessmentPlan]                                                                   @go(AssessmentPlans)
 	"enforcement-methods"?: [#AcceptedMethod & {type: #EnforcementMethodType}, ...#AcceptedMethod & {type: #EnforcementMethodType}] @go(EnforcementMethods)
 
 	// retention-anchors declares the events, other than collected-at, from which retention obligations measure their duration
-	RA="retention-anchors"?: [#RetentionAnchor, ...#RetentionAnchor] @go(RetentionAnchors)
+	"retention-anchors"~(RA)?: [#RetentionAnchor, ...#RetentionAnchor] @go(RetentionAnchors)
 
 	// retention-obligations lists the preservation and disposal requirements this policy adopts from external records schedules
-	RO="retention-obligations"?: [#RetentionObligation, ...#RetentionObligation] @go(RetentionObligations)
+	"retention-obligations"~(RO)?: [#RetentionObligation, ...#RetentionObligation] @go(RetentionObligations)
 
 	"non-compliance"?: string @go(NonCompliance)
 
@@ -167,7 +173,9 @@ import "list"
 	if RO != _|_ {
 		_uniqueRetentionObligationIds: {for i, o in RO {(o.id): "retention-obligations[\(i)]"}}
 
-		let _declaredAnchors = [if RA != _|_ for a in RA {a.id}]
+		let _declaredAnchors = [if RA != _|_ for a in RA {
+			a.id
+		}]
 		let _validAnchorIds = list.Concat([[#CollectedAtAnchor], _declaredAnchors])
 
 		// Unify the valid anchor list with a list.Contains constraint to require each obligation to measure from collected-at or a declared anchor
@@ -185,12 +193,12 @@ import "list"
 
 // AssessmentPlan defines how a specific assessment requirement is evaluated.
 #AssessmentPlan: {
-	id:               string
-	"requirement-id": string @go(RequirementId)
-	frequency:        string
-	"evaluation-methods": [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}] @go(EvaluationMethods)
-	"evidence-requirements"?: string @go(EvidenceRequirements)
-	parameters?: [#Parameter, ...#Parameter]
+	id:                       string
+	"requirement-id":         string                                                                                                @go(RequirementId)
+	frequency:                string
+	"evaluation-methods":     [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}] @go(EvaluationMethods)
+	"evidence-requirements"?: string                                                                                                @go(EvidenceRequirements)
+	parameters?:              [#Parameter, ...#Parameter]
 }
 
 // AcceptedMethod defines a method for evaluation or enforcement.
@@ -210,16 +218,16 @@ import "list"
 
 // Parameter defines a configurable parameter for assessment or enforcement activities.
 #Parameter: {
-	id:          string
-	label:       string
-	description: string
+	id:                 string
+	label:              string
+	description:        string
 	"accepted-values"?: [string, ...string] @go(AcceptedValues)
 }
 
 // GuidanceImport defines how to import guidance documents with optional exclusions and constraints.
 #GuidanceImport: {
 	"reference-id": string @go(ReferenceId)
-	exclusions?: [string, ...string]
+	exclusions?:    [string, ...string]
 	// Constraints allow policy authors to define ad hoc minimum requirements (e.g., "review at least annually").
 	constraints?: [#Constraint, ...#Constraint]
 }
@@ -228,7 +236,7 @@ import "list"
 #CatalogImport: {
 	"reference-id": string @go(ReferenceId)
 	// exclusions lists the control and assessment requirement IDs from the imported catalog that this policy leaves out
-	exclusions?: [string, ...string]
+	exclusions?:  [string, ...string]
 	constraints?: [#Constraint, ...#Constraint]
 	// applicability selects the applicability groups to adopt from this imported catalog. Each ID must match
 	// an entry in the catalog's metadata."applicability-groups". A requirement is in play when any of its

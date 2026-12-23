@@ -46,7 +46,7 @@ jobs:
       - name: Setup Cue
         uses: cue-lang/setup-cue@b0e30e540a2dae47304ebf16586a5b2db023b61c # v2.0.0
         with:
-          version: "v0.15.4"
+          version: "v0.18.1"
       - name: Login to Central Registry
         env:
           CUE_REG_TOKEN: ${{ secrets.CUE_REG_TOKEN }}
@@ -82,7 +82,7 @@ jobs:
       - name: Setup Cue
         uses: cue-lang/setup-cue@b0e30e540a2dae47304ebf16586a5b2db023b61c # v2.0.0
         with:
-          version: "v0.15.4"
+          version: "v0.18.1"
       - name: Generate openapi.yaml
         run: make genopenapi
       - name: Generate gemara-v1.schema.json

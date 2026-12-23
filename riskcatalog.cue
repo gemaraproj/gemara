@@ -12,7 +12,7 @@ import "list"
 // system, or service. It provides a centralized reference for risks that can be mapped to threats
 // and referenced by policies when documenting how those risks are mitigated or accepted.
 #RiskCatalog: {
-	#Catalog
+	#Catalog...
 	metadata: type: "RiskCatalog"
 
 	// groups narrows the base groups to risk categories with appetite and severity boundaries
@@ -30,8 +30,10 @@ import "list"
 		// Each distinct rank value may appear at most once among risks that set rank (partial ranking allowed).
 		// Keys are stringified ranks because CUE struct labels cannot be raw integers.
 		_uniqueRiskRanks: {for i, r in risks if r.rank != _|_ {"\(r.rank)": "risks[\(i)]"}}
-		groups: [#RiskCategory, ...#RiskCategory]
-		let _validGroupIds = [for g in groups {g.id}]
+		groups:           [#RiskCategory, ...#RiskCategory]
+		let _validGroupIds = [for g in groups {
+			g.id
+		}]
 
 		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
 		for i, r in risks {
@@ -43,7 +45,9 @@ import "list"
 		}
 
 		if stakeholders != _|_ {
-			let _validRoleIds = [for r in stakeholders.roles {r.id}]
+			let _validRoleIds = [for r in stakeholders.roles {
+				r.id
+			}]
 
 			for i, r in risks if r.owner != _|_ {
 				for j, roleId in r.owner.responsible {
@@ -69,7 +73,7 @@ import "list"
 
 // RiskCategory describes a grouping of risks and defines appetite boundaries
 #RiskCategory: {
-	#Group
+	#Group...
 
 	// appetite defines the acceptable level of risk for this category
 	appetite: #RiskAppetite @go(Appetite)
@@ -83,23 +87,23 @@ import "list"
 #Severity:
 	// minor consequence if realized; manageable within normal operations
 	"Low" |
-	// moderate consequence if realized; may impair specific functions or objectives
-	"Medium" |
-	// severe consequence if realized; likely to disrupt core operations or objectives
-	"High" |
-	// extreme consequence if realized; threatens organizational viability or mission
-	"Critical" @go(-)
+		// moderate consequence if realized; may impair specific functions or objectives
+		"Medium" |
+		// severe consequence if realized; likely to disrupt core operations or objectives
+		"High" |
+		// extreme consequence if realized; threatens organizational viability or mission
+		"Critical" @go(-)
 
 // RiskAppetite defines the acceptable level of exposure for a risk category
 #RiskAppetite:
 	// organization is willing to accept higher cost to minimize risk
 	"Minimal" |
-	// organization favors caution but permits limited risk
-	"Low" |
-	// organization tolerates residual risk when justified by value
-	"Moderate" |
-	// organization is willing to operate with less restrictive controls
-	"High" @go(-)
+		// organization favors caution but permits limited risk
+		"Low" |
+		// organization tolerates residual risk when justified by value
+		"Moderate" |
+		// organization is willing to operate with less restrictive controls
+		"High" @go(-)
 
 // A Risk represents the potential for negative impact resulting from one or more threats.
 #Risk: {

@@ -10,7 +10,7 @@ import "list"
 
 // AuditLog records results from an audit performed against a target resource
 #AuditLog: {
-	#Log
+	#Log...
 	metadata: type: "AuditLog"
 
 	// owner defines the RACI roles responsible for managing the audit
@@ -31,7 +31,9 @@ import "list"
 	// result ids must be unique, and each result's criteria-reference must name one of the declared criteria
 	if results != _|_ {
 		_uniqueResultIds: {for i, r in results {(r.id): "results[\(i)]"}}
-		let _validCriteriaIds = [for c in criteria {c."reference-id"}]
+		let _validCriteriaIds = [for c in criteria {
+			c."reference-id"
+		}]
 
 		// Unify the valid ID list with a list.Contains constraint to require each result scores against declared criteria
 		for i, r in results {
@@ -46,7 +48,9 @@ import "list"
 			let positions = {
 				for k, item in r.evidence
 				if item.id != _|_ {
-					(item.id): "\(k)": k
+					(item.id): {
+						"\(k)": k
+					}
 				}
 			}
 			for id, ks in positions
@@ -65,12 +69,18 @@ import "list"
 			if r.evidence != _|_
 			for k, item in r.evidence
 			if item.id != _|_ {
-				(item.id): "results.\(i).evidence.\(k)": item
+				(item.id): {
+					"results.\(i).evidence.\(k)": item
+				}
 			}
 		}
 		for id, occurrences in _evidenceByID {
-			let at = [for o, _ in occurrences {o}]
-			let items = [for o in occurrences {o}]
+			let at = [for o, _ in occurrences {
+				o
+			}]
+			let items = [for o in occurrences {
+				o
+			}]
 			for n, item in items
 			if n > 0 {
 				_evidenceIDReuse: "evidence id \(id) names two different evidence items in this log: \(at[n]) differs from \(at[0])": true & (item == items[0])
@@ -96,14 +106,19 @@ import "list"
 		for item in r.evidence
 		if item.id != _|_
 		if item.source != _|_ {
-			_evidenceSourceDeclared: "evidence \(item.id) names a source that is not declared in metadata.mapping-references": true & _declaredReferenceIDs[item.source."reference-id"]
+			_evidenceSourceDeclared: {
+				"evidence \(item.id) names a source that is not declared in metadata.mapping-references":
+					true & _declaredReferenceIDs[item.source."reference-id"]
+			}
 		}
 	}
 
 	// when an owner is declared, stakeholders must be defined and every role named in owner must be declared in stakeholders.roles
 	if owner != _|_ {
 		stakeholders: #Stakeholders
-		let _validRoleIds = [for r in stakeholders.roles {r.id}]
+		let _validRoleIds = [for r in stakeholders.roles {
+			r.id
+		}]
 
 		for j, roleId in owner.responsible {
 			_auditOwnerValidationResp: "\(j)": _validRoleIds & list.Contains(roleId)

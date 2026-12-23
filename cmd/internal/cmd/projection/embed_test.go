@@ -19,7 +19,7 @@ func convertSource(t *testing.T, src string) (*openapi3.T, error) {
 	if err := os.MkdirAll(filepath.Join(dir, "cue.mod"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	module := "module: \"example.com/p@v0\"\nlanguage: version: \"v0.15.1\"\n"
+	module := "module: \"example.com/p@v0\"\nlanguage: version: \"v0.18.0\"\n"
 	if err := os.WriteFile(filepath.Join(dir, "cue.mod", "module.cue"), []byte(module), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ package p
 }
 
 #Outer: {
-	#Base
+	#Base...
 	name: string
 }
 `)
@@ -67,5 +67,35 @@ package p
 	}
 	if slicesContainString(base.Required, "enabled") {
 		t.Errorf("Base.enabled still required despite its default: %v", base.Required)
+	}
+}
+
+func TestExplicitOpenEmbeddingsRetainedInOpenAPI(t *testing.T) {
+	doc := generatedDocument(t)
+	hasAllOfRef := func(schemaName, wantRef string) bool {
+		s := doc.Components.Schemas[schemaName]
+		if s == nil || s.Value == nil {
+			return false
+		}
+		for _, item := range s.Value.AllOf {
+			if item.Ref == "#/components/schemas/"+wantRef {
+				return true
+			}
+		}
+		return false
+	}
+	for _, tc := range []struct {
+		schema string
+		base   string
+	}{
+		{"MultiEntryMapping", "ArtifactMapping"},
+		{"TypedMapping", "ArtifactMapping"},
+		{"PrincipleCatalog", "Catalog"},
+		{"RiskCatalog", "Catalog"},
+		{"RiskCategory", "Group"},
+	} {
+		if !hasAllOfRef(tc.schema, tc.base) {
+			t.Errorf("%s.AllOf missing inherited ref to %s", tc.schema, tc.base)
+		}
 	}
 }

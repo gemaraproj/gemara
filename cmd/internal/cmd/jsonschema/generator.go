@@ -132,12 +132,13 @@ func (g *Generator) Generate() (*Schema, error) {
 		}
 	}
 
-	newDefIndex(defs).inlineBases()
-	// Helper rules go on AssessmentLog before relaxControlEvaluationAssessmentLogs
-	// copies it, so the copy under ControlEvaluation keeps them.
+	// Helper rules go on base definitions before inlineBases copies them onto
+	// inline-extended schemas (such as AssessmentLog.evidence.items) and before
+	// relaxControlEvaluationAssessmentLogs copies AssessmentLog.
 	if err := g.applyHelperRules(defs, absDir); err != nil {
 		return nil, fmt.Errorf("applying helper rules: %w", err)
 	}
+	newDefIndex(defs).inlineBases()
 	if err := relaxControlEvaluationAssessmentLogs(defs); err != nil {
 		return nil, fmt.Errorf("scoping assessment logs: %w", err)
 	}
