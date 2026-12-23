@@ -222,7 +222,7 @@ fixtures:
     description: 'capability with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["container-infrastructure"]'
+      cue-error: '_groupValidation."0": conflicting values "nonexistent-group" and "nonexistent-group is not a declared group, must be one of: container-infrastructure"'
 
   - files: [test/test-data/bad-capability-missing-description.yaml]
     definition: '#CapabilityCatalog'
@@ -259,6 +259,13 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueControlIds."TC-001": conflicting values "controls[1]" and "controls[0]"'
 
+  - files: [test/test-data/bad-control-group-matches-error-text.yaml]
+    definition: '#ControlCatalog'
+    description: 'control whose group equals the error message text is still rejected'
+    schema:
+      expect: invalid
+      cue-error: '_groupValidation."0": conflicting values "must be one of: access-control" and "must be one of: access-control is not a declared group, must be one of: access-control"'
+
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
     description: 'control with invalid applicability'
@@ -271,7 +278,14 @@ fixtures:
     description: 'control with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["access-control"]'
+      cue-error: '_groupValidation."0": conflicting values "nonexistent-group" and "nonexistent-group is not a declared group, must be one of: access-control"'
+
+  - files: [test/test-data/bad-control-missing-group.yaml]
+    definition: '#ControlCatalog'
+    description: 'control with no group'
+    schema:
+      expect: invalid
+      cue-error: 'controls.0.group: incomplete value string'
 
   - files: [test/test-data/bad-enforcement-clear-failed.yaml]
     definition: '#EnforcementLog'
@@ -473,7 +487,7 @@ fixtures:
     description: 'guideline with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["PREV"]'
+      cue-error: '_groupValidation."0": conflicting values "nonexistent-group" and "nonexistent-group is not a declared group, must be one of: PREV"'
 
   - files: [test/test-data/bad-guidance-missing-title.yaml]
     definition: '#GuidanceCatalog'
@@ -578,7 +592,7 @@ fixtures:
     description: 'controls without groups'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value [string] (does not satisfy list.Contains("missing-group"))'
+      cue-error: 'groups.0.id: incomplete value string'
 
   - files: [test/test-data/bad-policy-accepted-risk-dangling-target.yaml]
     definition: '#Policy'
@@ -767,7 +781,7 @@ fixtures:
     description: 'principle with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["data-protection"]'
+      cue-error: '_groupValidation."0": conflicting values "nonexistent-group" and "nonexistent-group is not a declared group, must be one of: data-protection"'
 
   - files: [test/test-data/bad-principle-missing-description.yaml]
     definition: '#PrincipleCatalog'
@@ -788,7 +802,7 @@ fixtures:
     description: 'risk with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["CAT-SECURITY"]'
+      cue-error: '_groupValidation."0": conflicting values "nonexistent-group" and "nonexistent-group is not a declared group, must be one of: CAT-SECURITY"'
 
   - files: [test/test-data/bad-risk-catalog-owner-without-stakeholders.yaml]
     definition: '#RiskCatalog'
@@ -914,7 +928,7 @@ fixtures:
     description: 'threat with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["stride-s"]'
+      cue-error: '_groupValidation."0": conflicting values "nonexistent-group" and "nonexistent-group is not a declared group, must be one of: stride-s"'
 
   - files: [test/test-data/bad-threat-missing-description.yaml]
     definition: '#ThreatCatalog'
@@ -956,7 +970,7 @@ fixtures:
     description: 'vector with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["prompt-injection"]'
+      cue-error: '_groupValidation."0": conflicting values "nonexistent-group" and "nonexistent-group is not a declared group, must be one of: prompt-injection"'
 
   - files: [test/test-data/bad-vector-missing-id.yaml]
     definition: '#VectorCatalog'
