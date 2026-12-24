@@ -50,13 +50,15 @@ import "time"
 	// mapping-references is a list of external documents referenced within this artifact
 	MR="mapping-references"?: [#MappingReference, ...#MappingReference] @go(MappingReferences) @yaml("mapping-references,omitempty")
 
-	// applicability-groups is a list of groups used to classify within this artifact to specify scope
+	// applicability-groups declares the ids that applicability fields on entries in this artifact (such as assessment requirements, guidelines, and vectors) may name; #CatalogImport.applicability instead names ids from the imported catalog's metadata.applicability-groups.
+	// Each entry is a #Group. These ids are separate from a catalog's groups and from #Dimensions.groups.
 	AG="applicability-groups"?: [#Group, ...#Group] @go(ApplicabilityGroups) @yaml("applicability-groups,omitempty")
 
 	// draft indicates whether this artifact is a pre-release version; open to modification
 	draft?: bool
 
-	// lexicon is a URI pointing to a controlled vocabulary or glossary relevant to this artifact
+	// lexicon references a controlled vocabulary or glossary for this artifact via an #ArtifactMapping;
+	// its reference-id is the id of an entry in this artifact's metadata.mapping-references, where an optional url may be set
 	lexicon?: #ArtifactMapping @go(Lexicon,optional=nillable)
 
 	// mapping-reference ids must be unique
