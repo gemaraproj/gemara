@@ -50,7 +50,7 @@ import "time"
 	// mapping-references is a list of external documents referenced within this artifact
 	MR="mapping-references"?: [#MappingReference, ...#MappingReference] @go(MappingReferences) @yaml("mapping-references,omitempty")
 
-	// applicability-groups declares the ids that applicability fields in this artifact may name.
+	// applicability-groups declares the ids that applicability fields on entries in this artifact (such as assessment requirements, guidelines, and vectors) may name; #CatalogImport.applicability instead names ids from the imported catalog's metadata.applicability-groups.
 	// Each entry is a #Group. These ids are separate from a catalog's groups and from #Dimensions.groups.
 	AG="applicability-groups"?: [#Group, ...#Group] @go(ApplicabilityGroups) @yaml("applicability-groups,omitempty")
 

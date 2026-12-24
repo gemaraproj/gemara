@@ -1622,7 +1622,7 @@ components:
       description: Metadata represents common metadata fields shared across all layers
       properties:
         applicability-groups:
-          description: "applicability-groups declares the ids that applicability fields in this artifact may name.\nEach entry is a #Group. These ids are separate from a catalog's groups and from #Dimensions.groups."
+          description: "applicability-groups declares the ids that applicability fields on entries in this artifact (such as assessment requirements, guidelines, and vectors) may name; #CatalogImport.applicability instead names ids from the imported catalog's metadata.applicability-groups.\nEach entry is a #Group. These ids are separate from a catalog's groups and from #Dimensions.groups."
           items:
             $ref: "#/components/schemas/Group"
           minItems: 1
