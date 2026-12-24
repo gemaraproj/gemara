@@ -1650,7 +1650,7 @@ components:
         lexicon:
           allOf:
           - $ref: "#/components/schemas/ArtifactMapping"
-          description: lexicon is a URI pointing to a controlled vocabulary or glossary relevant to this artifact
+          description: "lexicon references a controlled vocabulary or glossary for this artifact via an #ArtifactMapping;\nits reference-id is the id of an entry in this artifact's metadata.mapping-references, where an optional url may be set"
         mapping-references:
           description: mapping-references is a list of external documents referenced within this artifact
           items:

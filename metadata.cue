@@ -57,7 +57,8 @@ import "time"
 	// draft indicates whether this artifact is a pre-release version; open to modification
 	draft?: bool
 
-	// lexicon is a URI pointing to a controlled vocabulary or glossary relevant to this artifact
+	// lexicon references a controlled vocabulary or glossary for this artifact via an #ArtifactMapping;
+	// its reference-id is the id of an entry in this artifact's metadata.mapping-references, where an optional url may be set
 	lexicon?: #ArtifactMapping @go(Lexicon,optional=nillable)
 
 	// mapping-reference ids must be unique
