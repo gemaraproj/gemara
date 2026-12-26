@@ -18,7 +18,7 @@ package gemara
 	groups?: [#Group, ...#Group]
 
 	// extends references catalogs that this catalog builds upon
-	extends?: [...#ArtifactMapping] @go(Extends)
+	extends?: [#ArtifactMapping, ...#ArtifactMapping] @go(Extends)
 
 	imports?: [#MultiEntryMapping, ...#MultiEntryMapping]
 
