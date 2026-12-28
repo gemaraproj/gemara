@@ -259,6 +259,20 @@ fixtures:
       expect: invalid
       cue-error: '_uniqueControlIds."TC-001": conflicting values "controls[1]" and "controls[0]"'
 
+  - files: [test/test-data/bad-control-evaluation-pass-with-failure.yaml]
+    definition: '#ControlEvaluation'
+    description: 'passed control with both passed and failed assessments'
+    schema:
+      expect: invalid
+      cue-error: 'a failed assessment requires the control result'
+
+  - files: [test/test-data/bad-control-evaluation-pass-without-pass.yaml]
+    definition: '#ControlEvaluation'
+    description: 'passed control with only unexecuted assessments'
+    schema:
+      expect: invalid
+      cue-error: 'a passed control requires at least one passed assessment'
+
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
     description: 'control with invalid applicability'
@@ -418,6 +432,20 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'out of bound >=0'
+
+  - files: [test/test-data/bad-evaluation-log-pass-with-failure.yaml]
+    definition: '#EvaluationLog'
+    description: 'passed log with both passed and failed controls'
+    schema:
+      expect: invalid
+      cue-error: 'a failed control requires the log result'
+
+  - files: [test/test-data/bad-evaluation-log-pass-without-pass.yaml]
+    definition: '#EvaluationLog'
+    description: 'passed log with only unexecuted controls'
+    schema:
+      expect: invalid
+      cue-error: 'a passed log requires at least one passed control'
 
   - files: [test/test-data/bad-evaluation-log-steps-executed-exceeds-steps.yaml]
     definition: '#EvaluationLog'
@@ -1168,6 +1196,12 @@ fixtures:
   - files: [test/test-data/good-evaluation-log-evidence.yaml]
     definition: '#EvaluationLog'
     description: 'evidence that is addressed, carried, and reused by two assessments'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-evaluation-log-mixed-results.yaml]
+    definition: '#EvaluationLog'
+    description: 'unknown log with a failed control and an assessment failure under review'
     schema:
       expect: ok
 

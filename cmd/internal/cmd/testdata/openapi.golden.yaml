@@ -749,6 +749,7 @@ components:
       - assessment-logs
       type: object
       x-rules:
+      - A failed assessment requires Failed, Needs Review, or Unknown. Passed requires at least one passed assessment.
       - each assessment log's requirement.reference-id must match the control's reference-id, and is taken from the control when left out
       x-status: stable
     Datetime:
@@ -965,9 +966,10 @@ components:
         result:
           allOf:
           - $ref: "#/components/schemas/Result"
-          description: result is the aggregate outcome across all evaluations in this log
+          description: result summarizes the control evaluations. The producer determines how to aggregate them.
       type: object
       x-rules:
+      - A failed control requires Failed, Needs Review, or Unknown. Passed requires at least one passed control.
       - "Within one evidence list an id appears once: listing an item twice in the same place says nothing. Every rule here skips an item with no id, which the schema already reports where the id is missing."
       - Across the log an evidence id names exactly one evidence item. The same item may appear under its id in another assessment's evidence, which is how one artifact supports several results; two different items may not share an id.
       - An evidence source names where the evidence came from, so its reference-id must be a mapping reference declared in this log's metadata.

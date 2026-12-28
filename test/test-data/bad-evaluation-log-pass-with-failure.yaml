@@ -1,0 +1,33 @@
+metadata:
+  id: EVAL-001
+  type: EvaluationLog
+  gemara-version: "1.6.0"
+  description: Result consistency
+  author: {id: runner, name: Runner, type: Software}
+target: {id: app, name: Application, type: Software}
+result: Passed
+evaluations:
+  - name: Control 1
+    control: {reference-id: CAT, entry-id: C1}
+    result: Passed
+    message: Control summary
+    assessment-logs:
+      - requirement: {reference-id: CAT, entry-id: C1.AR1}
+        description: Check 1
+        result: Passed
+        message: Assessment outcome
+        applicability: [production]
+        steps: [check]
+        start: 2026-01-01T00:00:00Z
+  - name: Control 2
+    control: {reference-id: CAT, entry-id: C2}
+    result: Failed
+    message: Control summary
+    assessment-logs:
+      - requirement: {reference-id: CAT, entry-id: C2.AR1}
+        description: Check 1
+        result: Failed
+        message: Assessment outcome
+        applicability: [production]
+        steps: [check]
+        start: 2026-01-01T00:00:00Z
