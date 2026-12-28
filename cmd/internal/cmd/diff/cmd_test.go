@@ -197,3 +197,31 @@ func TestBreakingCheckCmdInvalidSchema(t *testing.T) {
 		t.Fatalf("expected error when running breaking-check on nonexistent schema dir, got nil")
 	}
 }
+
+func TestRunBreakingCheckUnusedAllowlist(t *testing.T) {
+	const used = "response-property-became-optional ControlEvaluation"
+	const stale = "response-property-became-optional Control"
+	for _, tc := range []struct {
+		name, candidate, entries, want string
+	}{
+		{"unchanged baseline", "base.yaml", used, used},
+		{"partially used", "rev_remove.yaml", used + "\n" + stale, stale},
+		{"wrong schema", "rev_remove.yaml", stale, stale},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), ".oasdiff-allow")
+			if err := os.WriteFile(path, []byte("# exceptions\n\n"+tc.entries+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			code, err := runBreakingCheck(breakingCheckOpts{
+				basePath:      "testdata/base.yaml",
+				candidatePath: filepath.Join("testdata", tc.candidate),
+				allowPath:     path,
+			})
+			want := "unused allowlist entries in " + path + ":\n  " + tc.want
+			if code != 1 || err == nil || err.Error() != want {
+				t.Fatalf("got (%d, %v), want (1, %q)", code, err, want)
+			}
+		})
+	}
+}

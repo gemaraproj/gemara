@@ -6,7 +6,9 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/getkin/kin-openapi/openapi3"
@@ -49,17 +51,20 @@ func strictSchemaSeverityLevels() map[string]checker.Level {
 	}
 }
 
-// filterAllowed drops changes matched by the allowlist. An entry keyed
-// "<id> <schema>" drops only that change on that schema.
-func filterAllowed(changes []Change, allowed map[string]bool) []Change {
+// filterAllowed returns unsuppressed changes and sorted unused "<id> <schema>" pairs.
+func filterAllowed(changes []Change, allowed map[string]bool) ([]Change, []string) {
+	// Match against the original map because one pair can cover multiple changes.
+	unused := maps.Clone(allowed)
 	var out []Change
 	for _, c := range changes {
-		if allowed[c.ID+" "+c.Schema] {
+		key := c.ID + " " + c.Schema
+		if allowed[key] {
+			delete(unused, key)
 			continue
 		}
 		out = append(out, c)
 	}
-	return out
+	return out, slices.Sorted(maps.Keys(unused))
 }
 
 // loadAllowlist reads an allowlist file of oasdiff exceptions, one per line.

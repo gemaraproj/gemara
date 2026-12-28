@@ -182,7 +182,7 @@ func TestFilterAllowed(t *testing.T) {
 		{ID: "a", Schema: "Foo", Text: "x"},
 		{ID: "b", Schema: "Foo", Text: "y"},
 	}
-	got := filterAllowed(changes, map[string]bool{"a Foo": true})
+	got, _ := filterAllowed(changes, map[string]bool{"a Foo": true})
 	if len(got) != 1 || got[0].ID != "b" {
 		t.Fatalf("expected only [b], got %+v", got)
 	}
@@ -195,13 +195,28 @@ func TestFilterAllowedSchemaScoped(t *testing.T) {
 	}
 	// A schema-scoped entry drops only the matching change, not every change
 	// sharing the check ID.
-	got := filterAllowed(changes, map[string]bool{"a Foo": true})
+	got, _ := filterAllowed(changes, map[string]bool{"a Foo": true})
 	if len(got) != 1 || got[0].Schema != "Bar" {
 		t.Fatalf("expected only the Bar change to remain, got %+v", got)
 	}
 	// A bare check ID (no schema) matches nothing: entries must be schema-scoped.
-	got = filterAllowed(changes, map[string]bool{"a": true})
+	got, _ = filterAllowed(changes, map[string]bool{"a": true})
 	if len(got) != 2 {
 		t.Fatalf("expected a bare ID to drop nothing, got %+v", got)
+	}
+}
+
+func TestFilterAllowedRepeatedMatches(t *testing.T) {
+	changes := []Change{
+		{ID: "removed", Schema: "Control", Text: "first property"},
+		{ID: "removed", Schema: "Control", Text: "second property"},
+	}
+	allowed := map[string]bool{"removed Control": true, "removed Policy": true, "added Risk": true}
+	remaining, unused := filterAllowed(changes, allowed)
+	if len(remaining) != 0 {
+		t.Fatalf("expected both changes to be suppressed, got %v", remaining)
+	}
+	if len(unused) != 2 || unused[0] != "added Risk" || unused[1] != "removed Policy" {
+		t.Fatalf("unexpected unused entries or order: %v", unused)
 	}
 }

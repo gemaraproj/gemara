@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/gemaraproj/gemara/internal/cmd/projection"
 	"github.com/spf13/cobra"
@@ -28,8 +29,8 @@ func NewBreakingCheckCmd() *cobra.Command {
 		Long: `Generate an OpenAPI projection of the current CUE schema and diff it against
 a baseline OpenAPI file using oasdiff. The baseline is supplied via --base
 (fetched from the latest v1 release by the Makefile/CI). Backward-incompatible
-(ERR-level) changes fail the check unless their oasdiff check ID is listed in the
-allowlist.`,
+(ERR-level) changes fail the check unless the allowlist matches their check ID
+and schema. Unused allowlist entries also fail the check.`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			code, err := runBreakingCheck(opts)
@@ -50,7 +51,7 @@ allowlist.`,
 
 // runBreakingCheck diffs a candidate OpenAPI projection against the baseline at
 // opts.basePath, filters allowlisted changes, prints each remaining breaking
-// change, and returns exit code 1 when any remain (0 otherwise). The baseline is
+// change, and fails on remaining changes or unused entries. The baseline is
 // supplied by the caller (fetched from releases in CI/Makefile via gh); an empty
 // basePath is an error.
 func runBreakingCheck(opts breakingCheckOpts) (exitCode int, err error) {
@@ -96,9 +97,12 @@ func runBreakingCheck(opts breakingCheckOpts) (exitCode int, err error) {
 		return 0, err
 	}
 
-	remaining := filterAllowed(changes, allowed)
+	remaining, unused := filterAllowed(changes, allowed)
 	for _, c := range remaining {
 		fmt.Printf("ERR[%s] %s: %s\n", c.ID, c.Schema, c.Text)
+	}
+	if len(unused) > 0 {
+		return 1, fmt.Errorf("unused allowlist entries in %s:\n  %s", opts.allowPath, strings.Join(unused, "\n  "))
 	}
 	if len(remaining) > 0 {
 		return 1, nil
