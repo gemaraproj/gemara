@@ -205,3 +205,26 @@ func TestFilterAllowedSchemaScoped(t *testing.T) {
 		t.Fatalf("expected a bare ID to drop nothing, got %+v", got)
 	}
 }
+
+func TestBreakingChangesDetectsDefaultChange(t *testing.T) {
+	base, err := loadWrapped("testdata/base_default.yaml")
+	if err != nil {
+		t.Fatalf("load base: %v", err)
+	}
+	rev, err := loadWrapped("testdata/rev_default_changed.yaml")
+	if err != nil {
+		t.Fatalf("load rev: %v", err)
+	}
+	got, err := breakingChanges(base, rev)
+	if err != nil {
+		t.Fatalf("breakingChanges: %v", err)
+	}
+	for _, id := range []string{
+		checker.ResponsePropertyDefaultValueChangedId,
+		checker.RequestPropertyDefaultValueChangedId,
+	} {
+		if !hasID(got, id) {
+			t.Fatalf("expected change ID %q, got %+v", id, got)
+		}
+	}
+}

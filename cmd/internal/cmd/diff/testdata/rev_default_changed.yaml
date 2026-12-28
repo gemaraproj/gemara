@@ -1,0 +1,9 @@
+openapi: 3.0.3
+info: {title: Gemara, version: v1.0.0}
+components:
+  schemas:
+    ControlEvaluation:
+      type: object
+      properties:
+        result: {type: string, default: "Failed"}
+      required: [result]
