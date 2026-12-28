@@ -4,12 +4,13 @@ name: "Lint PR Title"
 on:
   pull_request:
     types: [opened, reopened, edited, synchronize]
+permissions: {}
 jobs:
   lint_pr_title:
     permissions:
       contents: read
       pull-requests: read
       statuses: write
-    uses: github-community-projects/ospo-reusable-workflows/.github/workflows/pr-title.yaml@258c09cb8682238ff4a54424c24d4e8ef734ff8e
+    uses: github-community-projects/ospo-reusable-workflows/.github/workflows/pr-title.yaml@258c09cb8682238ff4a54424c24d4e8ef734ff8e # v2.4.0
     secrets:
       github-token: ${{ secrets.GITHUB_TOKEN }}
