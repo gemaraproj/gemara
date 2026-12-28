@@ -1,0 +1,45 @@
+metadata:
+  id: "bad-policy-unknown-consulted-role-001"
+  type: Policy
+  gemara-version: "1.1.0"
+  description: "Invalid policy: contacts.consulted names a role not declared in stakeholders.roles"
+  version: "1.0.0"
+  author:
+    id: security-team
+    name: "Security Team"
+    type: Human
+
+title: "Bad Policy Unknown Consulted Role"
+
+stakeholders:
+  parties:
+    - id: sec-ops
+      name: Security Operations
+      type: Group
+  roles:
+    - id: accountable
+      title: Accountable
+  assignments:
+    - role-id: accountable
+      party-ids:
+        - sec-ops
+
+contacts:
+  responsible:
+    - accountable
+  accountable:
+    - accountable
+  consulted:
+    - unknown-role
+
+scope:
+  in:
+    technologies:
+      - "Cloud Computing"
+
+imports:
+  catalogs:
+    - reference-id: "NIST-800-53"
+
+adherence:
+  non-compliance: "Non-compliant systems will be quarantined pending remediation"

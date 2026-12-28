@@ -30,7 +30,7 @@ import "list"
 
 	// result ids must be unique, and each result's criteria-reference must name one of the declared criteria
 	if results != _|_ {
-		_uniqueResultIds: {for i, r in results {(r.id): i}}
+		_uniqueResultIds: {for i, r in results {(r.id): "results[\(i)]"}}
 		let _validCriteriaIds = [for c in criteria {c."reference-id"}]
 
 		// Unify the valid ID list with a list.Contains constraint to require each result scores against declared criteria

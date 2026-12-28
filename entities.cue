@@ -8,13 +8,21 @@ import "list"
 
 @go(gemara)
 
+// _blank lists the characters JavaScript's \s matches. CUE's \S comes from RE2 and
+// treats a no-break space as visible, so spelling the set out keeps CUE and OpenAPI
+// validators in agreement.
+let _blank = "\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+let _notBlank = "[^\(_blank)]"
+
 // Entity represents a human, group, or tool
 #Entity: {
-	// id uniquely identifies the entity and allows this entry to be referenced by other elements
-	id: string
+	// id uniquely identifies the entity and allows this entry to be referenced by other elements.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_notBlank
 
-	// name is the name of the entity
-	name: string
+	// name is the name of the entity.
+	// It must contain at least one character that is not whitespace.
+	name: string & =~_notBlank
 
 	// type specifies the type of entity interacting in the workflow
 	type: #EntityType
@@ -121,12 +129,12 @@ import "list"
 
 	// party ids must be unique
 	if parties != _|_ {
-		_uniquePartyIds: {for i, p in parties {(p.id): i}}
+		_uniquePartyIds: {for i, p in parties {(p.id): "parties[\(i)]"}}
 	}
 
 	// role ids must be unique
 	if roles != _|_ {
-		_uniqueRoleIds: {for i, r in roles {(r.id): i}}
+		_uniqueRoleIds: {for i, r in roles {(r.id): "roles[\(i)]"}}
 	}
 
 	// every role and party referenced in an assignment must be declared in stakeholders.roles and stakeholders.parties

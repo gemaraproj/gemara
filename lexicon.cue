@@ -19,7 +19,7 @@ package gemara
 	terms: [#LexiconTerm, ...#LexiconTerm] @go(Terms)
 
 	// term ids must be unique
-	_uniqueTermIds: {for i, t in terms {(t.id): i}}
+	_uniqueTermIds: {for i, t in terms {(t.id): "terms[\(i)]"}}
 }
 
 // LexiconTerm is a single definition within a lexicon

@@ -26,10 +26,10 @@ import "list"
 
 	// when risks are listed, groups is required, risk ids must be unique, no two risks may share a rank, each risk's group must be a declared group id, and any risk owner roles must be declared in stakeholders.roles
 	if risks != _|_ {
-		_uniqueRiskIds: {for i, r in risks {(r.id): i}}
+		_uniqueRiskIds: {for i, r in risks {(r.id): "risks[\(i)]"}}
 		// Each distinct rank value may appear at most once among risks that set rank (partial ranking allowed).
 		// Keys are stringified ranks because CUE struct labels cannot be raw integers.
-		_uniqueRiskRanks: {for i, r in risks if r.rank != _|_ {"\(r.rank)": i}}
+		_uniqueRiskRanks: {for i, r in risks if r.rank != _|_ {"\(r.rank)": "risks[\(i)]"}}
 		groups: [#RiskCategory, ...#RiskCategory]
 		let _validGroupIds = [for g in groups {g.id}]
 

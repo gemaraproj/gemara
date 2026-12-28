@@ -1,4 +1,4 @@
-# Gemara: GRC Engineering Model for Automated Risk Assessment  [![Go Reference](https://pkg.go.dev/badge/github.com/gemaraproj/gemara.svg)](https://pkg.go.dev/github.com/gemaraproj/gemara)
+# Gemara: GRC Engineering Model for Automated Risk Assessment
 
 > Pronounced: Juh-MAH-ruh (think :gem:)
 
@@ -20,9 +20,9 @@ Gemara is supported by a wide range of official SDKs (Go, Python), CLI tools, AI
 
 Some Gemara use cases include:
 
-- [FINOS Common Cloud Controls](https://www.finos.org/common-cloud-controls-project) (Layer 2)
-- [Open Source Project Security Baseline](https://baseline.openssf.org/) (Layer 2)
-- [Privateer](https://github.com/privateerproj/privateer) (Layer 5)
+- [FINOS Common Cloud Controls](https://www.finos.org/common-cloud-controls-project) ([Layer 2](https://gemara.openssf.org/model/))
+- [Open Source Project Security Baseline](https://baseline.openssf.org/) ([Layer 2](https://gemara.openssf.org/model/))
+- [Privateer](https://github.com/privateerproj/privateer) ([Layer 5](https://gemara.openssf.org/model/))
   - ex. [OSPS Baseline Privateer Plugin](https://github.com/revanite-io/pvtr-github-repo)
 
 ## Contributing

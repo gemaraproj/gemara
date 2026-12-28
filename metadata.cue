@@ -33,7 +33,7 @@ import "time"
 	type: #ArtifactType
 
 	// gemara-version declares which version of the Gemara specification this artifact conforms to
-	"gemara-version": string @go(GemaraVersion) @yaml("gemara-version")
+	"gemara-version": =~"^v?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9][0-9]*|[0-9]*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$" @go(GemaraVersion) @yaml("gemara-version")
 
 	// version is the version identifier of this artifact
 	version?: string
@@ -61,12 +61,12 @@ import "time"
 
 	// mapping-reference ids must be unique
 	if MR != _|_ {
-		_uniqueRefIds: {for i, r in MR {(r.id): i}}
+		_uniqueRefIds: {for i, r in MR {(r.id): "mapping-references[\(i)]"}}
 	}
 
 	// applicability group ids must be unique
 	if AG != _|_ {
-		_uniqueGroupsIds: {for i, c in AG {(c.id): i}}
+		_uniqueGroupsIds: {for i, c in AG {(c.id): "applicability-groups[\(i)]"}}
 	}
 }
 
