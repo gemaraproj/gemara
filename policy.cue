@@ -13,12 +13,40 @@ import "list"
 	title:    string
 	metadata: #Metadata
 	metadata: type: "Policy"
-	contacts:               #RACI
+	contacts:     #RACI
+	stakeholders: #Stakeholders @go(Stakeholders)
+	stakeholders: {
+		assignments: [#RoleAssignment, ...#RoleAssignment]
+	}
 	scope:                  #Scope
 	imports:                #Imports
 	"implementation-plan"?: #ImplementationPlan @go(ImplementationPlan)
 	risks?:                 #Risks
 	adherence:              #Adherence
+
+	// every role named in a RACI slot must be declared in stakeholders.roles, and every accountable role must have an assignment
+	if len(stakeholders.roles) > 0 {
+		let _validRoleIds = [for r in stakeholders.roles {r.id}]
+		let _assignedRoleIds = [for a in stakeholders.assignments {a."role-id"}]
+
+		for j, roleId in contacts.responsible {
+			_policyRoleValidationResp: "\(j)": _validRoleIds & list.Contains(roleId)
+		}
+		for j, roleId in contacts.accountable {
+			_policyRoleValidationAcct: "\(j)":    _validRoleIds & list.Contains(roleId)
+			_policyAccountableValidation: "\(j)": _assignedRoleIds & list.Contains(roleId)
+		}
+		if contacts.consulted != _|_ {
+			for j, roleId in contacts.consulted {
+				_policyRoleValidationCons: "\(j)": _validRoleIds & list.Contains(roleId)
+			}
+		}
+		if contacts.informed != _|_ {
+			for j, roleId in contacts.informed {
+				_policyRoleValidationInfo: "\(j)": _validRoleIds & list.Contains(roleId)
+			}
+		}
+	}
 }
 
 // Scope defines what is included and excluded from policy applicability.
@@ -70,12 +98,12 @@ import "list"
 
 	// when mitigated risks are listed, each mitigated risk id must be unique
 	if mitigated != _|_ {
-		_uniqueMitigatedRiskIds: {for i, m in mitigated {(m.id): i}}
+		_uniqueMitigatedRiskIds: {for i, m in mitigated {(m.id): "mitigated[\(i)]"}}
 	}
 
 	// when accepted risks are listed, each accepted risk id must be unique, and when target-id is set, it must match an entry in risks.mitigated
 	if accepted != _|_ {
-		_uniqueAcceptedRiskIds: {for i, a in accepted {(a.id): i}}
+		_uniqueAcceptedRiskIds: {for i, a in accepted {(a.id): "accepted[\(i)]"}}
 
 		let _validMitigatedIds = [if mitigated != _|_ for m in mitigated {m.id}]
 		for i, a in accepted {
@@ -117,9 +145,17 @@ import "list"
 
 // Adherence defines evaluation methods, assessment plans, enforcement methods, retention obligations, and non-compliance notifications.
 #Adherence: {
-	"evaluation-methods"?: [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}] @go(EvaluationMethods)
+	EVM="evaluation-methods"?: [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}] @go(EvaluationMethods)
 	"assessment-plans"?: [#AssessmentPlan, ...#AssessmentPlan] @go(AssessmentPlans)
-	"enforcement-methods"?: [#AcceptedMethod & {type: #EnforcementMethodType}, ...#AcceptedMethod & {type: #EnforcementMethodType}] @go(EnforcementMethods)
+	ENM="enforcement-methods"?: [#AcceptedMethod & {type: #EnforcementMethodType}, ...#AcceptedMethod & {type: #EnforcementMethodType}] @go(EnforcementMethods)
+
+	// evaluation and enforcement method ids must be unique across both lists, because ActionResult.method names a method by its id alone
+	if EVM != _|_ || ENM != _|_ {
+		_uniqueAdherenceMethodIds: {
+			if EVM != _|_ for i, m in EVM {(m.id): "evaluation-methods[\(i)]"}
+			if ENM != _|_ for i, m in ENM {(m.id): "enforcement-methods[\(i)]"}
+		}
+	}
 
 	// retention-anchors declares the events, other than collected-at, from which retention obligations measure their duration
 	RA="retention-anchors"?: [#RetentionAnchor, ...#RetentionAnchor] @go(RetentionAnchors)
@@ -132,12 +168,12 @@ import "list"
 	// retention anchor ids must be unique, and none may redeclare collected-at
 	if RA != _|_ {
 		// collected-at is pre-seeded so that a declaration shadowing it collides like a duplicate id
-		_uniqueRetentionAnchorIds: {(#CollectedAtAnchor): -1, for i, a in RA {(a.id): i}}
+		_uniqueRetentionAnchorIds: {(#CollectedAtAnchor): #CollectedAtAnchor, for i, a in RA {(a.id): "retention-anchors[\(i)]"}}
 	}
 
 	// retention obligation ids must be unique, each obligation's anchor must be collected-at or a declared retention anchor, and an obligation measured from collected-at must state a duration
 	if RO != _|_ {
-		_uniqueRetentionObligationIds: {for i, o in RO {(o.id): i}}
+		_uniqueRetentionObligationIds: {for i, o in RO {(o.id): "retention-obligations[\(i)]"}}
 
 		let _declaredAnchors = [if RA != _|_ for a in RA {a.id}]
 		let _validAnchorIds = list.Concat([[#CollectedAtAnchor], _declaredAnchors])

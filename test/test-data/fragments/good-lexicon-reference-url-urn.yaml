@@ -1,0 +1,4 @@
+# A lexicon reference (#LexiconReference) whose url has a scheme other than
+# http, https or file. Any URI scheme is accepted.
+citation: "NIST SP 800-218, Secure Software Development Framework"
+url: urn:isbn:978-0-00-000000-0

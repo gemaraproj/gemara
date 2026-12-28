@@ -16,6 +16,9 @@ import "list"
 	// owner defines the RACI roles responsible for managing the audit
 	owner?: #RACI @go(Owner)
 
+	// stakeholders defines the parties, roles, and assignments for this audit
+	stakeholders?: #Stakeholders @go(Stakeholders,optional=nillable)
+
 	// summary provides the high-level conclusion
 	summary: string
 
@@ -27,7 +30,7 @@ import "list"
 
 	// result ids must be unique, and each result's criteria-reference must name one of the declared criteria
 	if results != _|_ {
-		_uniqueResultIds: {for i, r in results {(r.id): i}}
+		_uniqueResultIds: {for i, r in results {(r.id): "results[\(i)]"}}
 		let _validCriteriaIds = [for c in criteria {c."reference-id"}]
 
 		// Unify the valid ID list with a list.Contains constraint to require each result scores against declared criteria
@@ -96,6 +99,29 @@ import "list"
 			_evidenceSourceDeclared: "evidence \(item.id) names a source that is not declared in metadata.mapping-references": true & _declaredReferenceIDs[item.source."reference-id"]
 		}
 	}
+
+	// when an owner is declared, stakeholders must be defined and every role named in owner must be declared in stakeholders.roles
+	if owner != _|_ {
+		stakeholders: #Stakeholders
+		let _validRoleIds = [for r in stakeholders.roles {r.id}]
+
+		for j, roleId in owner.responsible {
+			_auditOwnerValidationResp: "\(j)": _validRoleIds & list.Contains(roleId)
+		}
+		for j, roleId in owner.accountable {
+			_auditOwnerValidationAcct: "\(j)": _validRoleIds & list.Contains(roleId)
+		}
+		if owner.consulted != _|_ {
+			for j, roleId in owner.consulted {
+				_auditOwnerValidationCons: "\(j)": _validRoleIds & list.Contains(roleId)
+			}
+		}
+		if owner.informed != _|_ {
+			for j, roleId in owner.informed {
+				_auditOwnerValidationInfo: "\(j)": _validRoleIds & list.Contains(roleId)
+			}
+		}
+	}
 }
 
 // ResultType classifies the nature of an audit result
@@ -119,7 +145,7 @@ import "list"
 	"criteria-reference": #MultiEntryMapping @go(CriteriaReference)
 
 	// evidence records the data sources that support this result
-	evidence?: [#Evidence, ...#Evidence] @go(Evidence)
+	evidence?: [#Evidence, ...#Evidence] @go(Evidence,type=[]Evidence)
 	evidence?: [#_EvidenceStrict, ...#_EvidenceStrict]
 
 	// recommendations records corrective actions for this result

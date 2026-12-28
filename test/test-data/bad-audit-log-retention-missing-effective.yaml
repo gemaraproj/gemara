@@ -46,14 +46,6 @@ target:
     name: "Gemara Maintainers"
     affiliation: "OpenSSF"
 
-owner:
-  responsible:
-    - name: "Jane Auditor"
-      affiliation: "External Audit Firm"
-  accountable:
-    - name: "Project Lead"
-      affiliation: "OpenSSF"
-
 summary: "Access control and quality controls are strong. Documentation controls have gaps requiring remediation."
 
 criteria:
@@ -88,7 +80,7 @@ results:
         source:
           reference-id: eval-log
           entry-id: "assessment-do-01"
-          digest: "sha256:c4d5e6f7a8b9012cdef34567890abcdef1234567890abcdef1234567890abc123"
+          digest: "sha256:c4d5e6f7a8b9012cdef34567890abcdef1234567890abcdef1234567890abc12"
         retention:
           obligations:
             - obligation:

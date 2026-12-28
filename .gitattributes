@@ -1,0 +1,2 @@
+*.cue text eol=lf
+cmd/internal/cmd/testdata/*.yaml text eol=lf

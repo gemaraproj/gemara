@@ -1,0 +1,13 @@
+title: Example security lexicon
+metadata:
+  id: example-lexicon-001
+  type: Lexicon
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: >
+    Intentionally invalid lexicon: terms is an empty list, but at least one term is required.
+  author:
+    id: gemara-example
+    name: Gemara Example Author
+    type: Human
+terms: []

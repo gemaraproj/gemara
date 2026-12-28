@@ -1,0 +1,9 @@
+id: BAD-METADATA-GEMARA-VERSION-LEADING-ZERO
+type: ControlCatalog
+gemara-version: "01.2.3"
+version: "1.0.0"
+description: Invalid, gemara-version has a leading zero, which SemVer does not allow
+author:
+  id: test
+  name: Test
+  type: Human

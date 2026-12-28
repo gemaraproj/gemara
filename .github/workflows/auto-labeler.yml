@@ -1,18 +1,18 @@
 ---
 name: "Auto Labeler"
 on:
-  # pull_request_target event is required for autolabeler to support all PRs including forks
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited, synchronize]
-permissions:
-  contents: read
+permissions: {}
 jobs:
   auto_labeler:
+    # Fork pull requests get a read-only token and cannot be labeled.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
       pull-requests: write
       issues: write
-    uses: github-community-projects/ospo-reusable-workflows/.github/workflows/auto-labeler.yaml@ee8277bd76ef808b3a6e0bdd1f5a46a520a12c5d # v2.3.1
+    uses: github-community-projects/ospo-reusable-workflows/.github/workflows/auto-labeler.yaml@258c09cb8682238ff4a54424c24d4e8ef734ff8e # v2.4.0
     with:
       config-name: release-drafter.yml
     secrets:
