@@ -49,8 +49,8 @@ If you have an **existing Windows checkout** cloned before `.gitattributes` was 
    git rm --cached -r .
    git reset --hard
    ```
-4. **Only if Step 2 created a stash**, confirm it with `git stash list` and restore that specific entry (for example, `git stash pop stash@{0}` for `"pre-eol-refresh"`) so you do not accidentally pop an unrelated older stash.
-
+4. **Only if Step 2 created a stash**, confirm it with `git stash list` and restore that specific entry (for example, `git stash pop 'stash@{0}'` for `"pre-eol-refresh"`) so you do not accidentally pop an unrelated older stash.
+   
 ## PR guidelines
 
 All changes to the repository should be made via PR ([OSPS-AC-03](https://baseline.openssf.org/#osps-ac-03)).
