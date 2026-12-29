@@ -84,7 +84,9 @@ jobs:
         with:
           version: "v0.15.4"
       - name: Generate openapi.yaml
-        run: make genopenapi
+        env:
+          TAG: ${{ needs.release.outputs.full-tag }}
+        run: make genopenapi OPENAPI_VERSION="$TAG"
       - name: Generate gemara-v1.schema.json
         run: make genjsonschema
       - name: Upload release assets
