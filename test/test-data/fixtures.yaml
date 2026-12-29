@@ -66,6 +66,13 @@ fixtures:
       expect: invalid
       cue-error: 'not declared in metadata.mapping-references'
 
+  - files: [test/test-data/bad-audit-log-invalid-collector.yaml]
+    definition: '#AuditLog'
+    description: 'audit log evidence collector missing required name'
+    schema:
+      expect: invalid
+      cue-error: 'collector.name: incomplete value string'
+
   - files: [test/test-data/bad-audit-log-invalid-digest.yaml]
     definition: '#AuditLog'
     description: 'audit log evidence source with invalid digest format'
