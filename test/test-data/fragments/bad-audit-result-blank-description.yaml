@@ -1,0 +1,9 @@
+# An #AuditResult whose description is blank.
+id: AR-01
+title: MFA enforcement verified
+type: Strength
+description: " "
+criteria-reference:
+  reference-id: OSPS
+  entries:
+    - reference-id: OSPS-AC-01

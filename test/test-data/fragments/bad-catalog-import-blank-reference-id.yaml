@@ -1,0 +1,4 @@
+# A #CatalogImport whose reference-id is blank.
+reference-id: "  "
+exclusions:
+  - CTL-007

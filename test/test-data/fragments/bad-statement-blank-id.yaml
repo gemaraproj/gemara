@@ -1,0 +1,4 @@
+# A #Statement whose id is blank.
+id: "\t"
+title: Input filtering
+text: Filter input before it reaches the model.

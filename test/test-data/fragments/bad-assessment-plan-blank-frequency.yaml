@@ -1,0 +1,8 @@
+# An #AssessmentPlan whose frequency is blank.
+id: PLAN-01
+requirement-id: OSPS-AC-01.01
+frequency: "\r\n"
+evaluation-methods:
+  - id: EV-01
+    type: Behavioral
+    mode: Automated

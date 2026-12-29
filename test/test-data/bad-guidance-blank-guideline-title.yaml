@@ -1,0 +1,25 @@
+metadata:
+  id: BAD-GUIDANCE-BLANK-GUIDELINE-TITLE
+  type: GuidanceCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid guidance catalog with a no-break space as a guideline title
+  author:
+    id: test
+    name: Test
+    type: Human
+
+title: Blank Guideline Title
+type: Standard
+
+groups:
+  - id: sec
+    title: Security
+    description: Security guidelines.
+
+guidelines:
+  - id: GL-001
+    group: sec
+    title: "\u00a0"
+    objective: Test objective.
+    state: Active

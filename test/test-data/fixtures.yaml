@@ -20,6 +20,13 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/bad-audit-log-blank-summary.yaml]
+    definition: '#AuditLog'
+    description: 'audit log summary that is an empty string'
+    schema:
+      expect: invalid
+      cue-error: 'summary: invalid value'
+
   - files: [test/test-data/bad-audit-log-duplicate-result-id.yaml]
     definition: '#AuditLog'
     description: 'audit log with duplicate result id'
@@ -180,7 +187,7 @@ fixtures:
     description: 'audit log missing summary criteria and results'
     schema:
       expect: invalid
-      cue-error: 'summary: incomplete value string'
+      cue-error: 'summary: incomplete value =~'
 
   - files: [test/test-data/bad-capability-artifact-type-wrong-artifact.yaml]
     definition: '#CapabilityCatalog'
@@ -433,6 +440,13 @@ fixtures:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
 
+  - files: [test/test-data/bad-guidance-blank-guideline-title.yaml]
+    definition: '#GuidanceCatalog'
+    description: 'guideline title that is only a no-break space'
+    schema:
+      expect: invalid
+      cue-error: 'guidelines.0.title: invalid value'
+
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
     description: 'guideline with dangling see-also reference'
@@ -480,7 +494,21 @@ fixtures:
     description: 'guideline missing required title'
     schema:
       expect: invalid
-      cue-error: 'guidelines.0.title: incomplete value string'
+      cue-error: 'guidelines.0.title: incomplete value =~'
+
+  - files: [test/test-data/bad-lexicon-blank-term-title.yaml]
+    definition: '#Lexicon'
+    description: 'term title that is only a tab'
+    schema:
+      expect: invalid
+      cue-error: 'terms.0.title: invalid value'
+
+  - files: [test/test-data/bad-lexicon-blank-title.yaml]
+    definition: '#Lexicon'
+    description: 'lexicon title that is a single space'
+    schema:
+      expect: invalid
+      cue-error: 'title: invalid value'
 
   - files: [test/test-data/bad-lexicon-duplicate-term-id.yaml]
     definition: '#Lexicon'
@@ -503,6 +531,20 @@ fixtures:
       expect: invalid
       cue-error: '#GuidanceCatalog: explicit error'
 
+  - files: [test/test-data/bad-mapping-blank-source.yaml]
+    definition: '#MappingDocument'
+    description: 'mapping source that is only an ideographic space'
+    schema:
+      expect: invalid
+      cue-error: 'mappings.0.source: invalid value'
+
+  - files: [test/test-data/bad-mapping-document-blank-title.yaml]
+    definition: '#MappingDocument'
+    description: 'mapping document title that is an empty string'
+    schema:
+      expect: invalid
+      cue-error: 'title: invalid value'
+
   - files: [test/test-data/bad-mapping-document.yaml]
     definition: '#MappingDocument'
     description: 'invalid mapping document without mapping-references'
@@ -522,7 +564,7 @@ fixtures:
     description: 'mapping missing targets for non-no-match relationship'
     schema:
       expect: invalid
-      cue-error: 'targets.0."entry-id": incomplete value string'
+      cue-error: 'targets.0."entry-id": incomplete value =~'
 
   - files: [test/test-data/bad-mapping-strength-above-max.yaml]
     definition: '#MappingDocument'
@@ -621,6 +663,13 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'adherence."evaluation-methods".0.mode: 2 errors in empty disjunction'
+
+  - files: [test/test-data/bad-policy-blank-title.yaml]
+    definition: '#Policy'
+    description: 'policy title that is only spaces'
+    schema:
+      expect: invalid
+      cue-error: 'title: invalid value'
 
   - files: [test/test-data/bad-policy-dimensions-empty.yaml]
     definition: '#Policy'
@@ -769,6 +818,13 @@ fixtures:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unknown-role")'
 
+  - files: [test/test-data/bad-principle-blank-description.yaml]
+    definition: '#PrincipleCatalog'
+    description: 'principle description that is only a newline'
+    schema:
+      expect: invalid
+      cue-error: 'principles.0.description: invalid value'
+
   - files: [test/test-data/bad-principle-duplicate-id.yaml]
     definition: '#PrincipleCatalog'
     description: 'principle catalog with duplicate principle id'
@@ -795,7 +851,14 @@ fixtures:
     description: 'principle missing description'
     schema:
       expect: invalid
-      cue-error: 'principles.0.description: incomplete value string'
+      cue-error: 'principles.0.description: incomplete value =~'
+
+  - files: [test/test-data/bad-risk-blank-title.yaml]
+    definition: '#RiskCatalog'
+    description: 'risk title that is only an em space'
+    schema:
+      expect: invalid
+      cue-error: 'risks.0.title: invalid value'
 
   - files: [test/test-data/bad-risk-catalog-duplicate-rank.yaml]
     definition: '#RiskCatalog'
@@ -907,14 +970,14 @@ fixtures:
     description: 'risk missing required description'
     schema:
       expect: invalid
-      cue-error: 'risks.0.description: incomplete value string'
+      cue-error: 'risks.0.description: incomplete value =~'
 
   - files: [test/test-data/bad-risk-missing-title.yaml]
     definition: '#RiskCatalog'
     description: 'risk missing required title'
     schema:
       expect: invalid
-      cue-error: 'risks.0.title: incomplete value string'
+      cue-error: 'risks.0.title: incomplete value =~'
 
   - files: [test/test-data/bad-threat-duplicate-id.yaml]
     definition: '#ThreatCatalog'
@@ -951,6 +1014,13 @@ fixtures:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
 
+  - files: [test/test-data/bad-vector-blank-title.yaml]
+    definition: '#VectorCatalog'
+    description: 'vector title that is only a byte order mark'
+    schema:
+      expect: invalid
+      cue-error: 'vectors.0.title: invalid value'
+
   - files: [test/test-data/bad-vector-duplicate-id.yaml]
     definition: '#VectorCatalog'
     description: 'vector catalog with duplicate vector id'
@@ -984,7 +1054,7 @@ fixtures:
     description: 'vector missing id'
     schema:
       expect: invalid
-      cue-error: 'vectors.0.id: incomplete value string'
+      cue-error: 'vectors.0.id: incomplete value =~'
 
   - files: [test/test-data/bad.json]
     definition: '#ControlCatalog'
@@ -999,6 +1069,48 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'conflicting values "shouldn''t be a string"'
+
+  - files: [test/test-data/fragments/bad-accepted-method-blank-id.yaml]
+    definition: '#AcceptedMethod'
+    description: 'method id that is only an ideographic space'
+    schema:
+      expect: invalid
+      cue-error: 'id: invalid value'
+
+  - files: [test/test-data/fragments/bad-accepted-risk-blank-id.yaml]
+    definition: '#AcceptedRisk'
+    description: 'accepted risk id that is a single space'
+    schema:
+      expect: invalid
+      cue-error: 'id: invalid value'
+
+  - files: [test/test-data/fragments/bad-assessment-plan-blank-frequency.yaml]
+    definition: '#AssessmentPlan'
+    description: 'assessment plan frequency that is only a line break'
+    schema:
+      expect: invalid
+      cue-error: 'frequency: invalid value'
+
+  - files: [test/test-data/fragments/bad-audit-result-blank-description.yaml]
+    definition: '#AuditResult'
+    description: 'audit result description that is a single space'
+    schema:
+      expect: invalid
+      cue-error: 'description: invalid value'
+
+  - files: [test/test-data/fragments/bad-catalog-import-blank-reference-id.yaml]
+    definition: '#CatalogImport'
+    description: 'catalog import reference-id that is only spaces'
+    schema:
+      expect: invalid
+      cue-error: '"reference-id": invalid value'
+
+  - files: [test/test-data/fragments/bad-constraint-blank-text.yaml]
+    definition: '#Constraint'
+    description: 'constraint text that is only a mathematical space'
+    schema:
+      expect: invalid
+      cue-error: 'text: invalid value'
 
   - files: [test/test-data/fragments/bad-contact-invalid-email.yaml]
     definition: '#Contact'
@@ -1056,12 +1168,103 @@ fixtures:
       expect: invalid
       cue-error: 'inline payload cannot also have a source size'
 
+  - files: [test/test-data/fragments/bad-exemption-blank-reason.yaml]
+    definition: '#Exemption'
+    description: 'exemption reason that is only a line separator'
+    schema:
+      expect: invalid
+      cue-error: 'reason: invalid value'
+
+  - files: [test/test-data/fragments/bad-guidance-import-blank-reference-id.yaml]
+    definition: '#GuidanceImport'
+    description: 'guidance import reference-id that is an empty string'
+    schema:
+      expect: invalid
+      cue-error: '"reference-id": invalid value'
+
+  - files: [test/test-data/fragments/bad-implementation-details-blank-notes.yaml]
+    definition: '#ImplementationDetails'
+    description: 'timeline notes that are only spaces'
+    schema:
+      expect: invalid
+      cue-error: 'notes: invalid value'
+
+  - files: [test/test-data/fragments/bad-lexicon-reference-blank-citation.yaml]
+    definition: '#LexiconReference'
+    description: 'reference citation that is only a thin space'
+    schema:
+      expect: invalid
+      cue-error: 'citation: invalid value'
+
   - files: [test/test-data/fragments/bad-lexicon-reference-url-no-scheme.yaml]
     definition: '#LexiconReference'
     description: 'lexicon reference url with no scheme'
     schema:
       expect: invalid
       cue-error: 'out of bound =~"^[a-zA-Z][a-zA-Z0-9+.-]*:'
+
+  - files: [test/test-data/fragments/bad-lexicon-term-blank-definition.yaml]
+    definition: '#LexiconTerm'
+    description: 'term definition that is only a no-break space'
+    schema:
+      expect: invalid
+      cue-error: 'definition: invalid value'
+
+  - files: [test/test-data/fragments/bad-mapping-target-blank-entry-id.yaml]
+    definition: '#MappingTarget'
+    description: 'mapping target entry-id that is only a byte order mark'
+    schema:
+      expect: invalid
+      cue-error: '"entry-id": invalid value'
+
+  - files: [test/test-data/fragments/bad-mitigated-risk-blank-id.yaml]
+    definition: '#MitigatedRisk'
+    description: 'mitigated risk id that is an empty string'
+    schema:
+      expect: invalid
+      cue-error: 'id: invalid value'
+
+  - files: [test/test-data/fragments/bad-parameter-blank-label.yaml]
+    definition: '#Parameter'
+    description: 'parameter label that is only a narrow no-break space'
+    schema:
+      expect: invalid
+      cue-error: 'label: invalid value'
+
+  - files: [test/test-data/fragments/bad-rationale-blank-importance.yaml]
+    definition: '#Rationale'
+    description: 'rationale importance that is only a newline'
+    schema:
+      expect: invalid
+      cue-error: 'importance: invalid value'
+
+  - files: [test/test-data/fragments/bad-recommendation-blank-text.yaml]
+    definition: '#Recommendation'
+    description: 'recommendation text that is an empty string'
+    schema:
+      expect: invalid
+      cue-error: 'text: invalid value'
+
+  - files: [test/test-data/fragments/bad-retention-anchor-blank-title.yaml]
+    definition: '#RetentionAnchor'
+    description: 'retention anchor title that is only an ogham space mark'
+    schema:
+      expect: invalid
+      cue-error: 'title: invalid value'
+
+  - files: [test/test-data/fragments/bad-retention-obligation-blank-id.yaml]
+    definition: '#RetentionObligation'
+    description: 'retention obligation id that is only a form feed'
+    schema:
+      expect: invalid
+      cue-error: 'id: invalid value'
+
+  - files: [test/test-data/fragments/bad-statement-blank-id.yaml]
+    definition: '#Statement'
+    description: 'statement id that is only a tab'
+    schema:
+      expect: invalid
+      cue-error: 'id: invalid value'
 
   - files: [test/test-data/fragments/good-digest-blake3.yaml]
     definition: '#Digest'

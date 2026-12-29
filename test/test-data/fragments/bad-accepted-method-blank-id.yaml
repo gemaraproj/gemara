@@ -1,0 +1,4 @@
+# An #AcceptedMethod whose id is blank.
+id: "\u3000"
+type: Behavioral
+mode: Automated

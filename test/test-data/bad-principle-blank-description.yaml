@@ -1,0 +1,22 @@
+title: Blank principle description
+metadata:
+  id: BAD-PRINCIPLE-BLANK-DESCRIPTION
+  type: PrincipleCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid principle catalog with a newline as a principle description
+  author:
+    id: test
+    name: Test
+    type: Human
+
+groups:
+  - id: data-protection
+    title: Data Protection
+    description: Principles governing sensitive data.
+
+principles:
+  - id: PRIN-001
+    title: Protect sensitive data
+    group: data-protection
+    description: "\n"

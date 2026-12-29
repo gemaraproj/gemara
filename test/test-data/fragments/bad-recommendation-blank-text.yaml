@@ -1,0 +1,4 @@
+# A #Recommendation whose text is blank.
+id: REC-01
+text: ""
+required: true

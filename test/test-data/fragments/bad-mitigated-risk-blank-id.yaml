@@ -1,0 +1,5 @@
+# A #MitigatedRisk whose id is blank.
+id: ""
+risk:
+  reference-id: RISKS
+  entry-id: RISK-001

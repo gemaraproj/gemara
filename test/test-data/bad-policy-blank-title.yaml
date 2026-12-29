@@ -1,0 +1,46 @@
+metadata:
+  id: BAD-POLICY-BLANK-TITLE
+  type: Policy
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid policy with a title made of spaces
+  author:
+    id: test
+    name: Test
+    type: Human
+  mapping-references:
+    - id: NIST-800-53
+      title: NIST SP 800-53
+      version: "5"
+
+title: "   "
+
+stakeholders:
+  parties:
+    - id: security-team
+      name: Security Team
+      type: Human
+  roles:
+    - id: owner
+      title: Policy Owner
+  assignments:
+    - role-id: owner
+      party-ids: [security-team]
+
+contacts:
+  responsible:
+    - owner
+  accountable:
+    - owner
+
+scope:
+  in:
+    technologies:
+      - Cloud Computing
+
+imports:
+  catalogs:
+    - reference-id: NIST-800-53
+
+adherence:
+  non-compliance: Non-compliant systems are quarantined pending remediation.

@@ -1,0 +1,6 @@
+# An #AcceptedRisk whose id is blank.
+id: " "
+risk:
+  reference-id: RISKS
+  entry-id: RISK-001
+justification: The affected system is retired next quarter.

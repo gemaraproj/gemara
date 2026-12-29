@@ -19,8 +19,9 @@ import "list"
 	// stakeholders defines the parties, roles, and assignments for this audit
 	stakeholders?: #Stakeholders @go(Stakeholders,optional=nillable)
 
-	// summary provides the high-level conclusion
-	summary: string
+	// summary provides the high-level conclusion.
+	// It must contain at least one character that is not whitespace.
+	summary: string & =~_#NotBlank
 
 	// criteria defines the acceptable state for the audited resource
 	criteria: [#ArtifactMapping, ...#ArtifactMapping]
@@ -137,17 +138,20 @@ import "list"
 
 // AuditResult records a single result with supporting evidence and recommendations.
 #AuditResult: {
-	// id uniquely identifies this result
-	id: string
+	// id uniquely identifies this result.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
-	// title describes this result at a glance
-	title: string
+	// title describes this result at a glance.
+	// It must contain at least one character that is not whitespace.
+	title: string & =~_#NotBlank
 
 	// type classifies the nature of this result
 	type: #ResultType
 
-	// description explains the result in detail
-	description: string
+	// description explains the result in detail.
+	// It must contain at least one character that is not whitespace.
+	description: string & =~_#NotBlank
 
 	// criteria-reference maps this result to specific criteria entries
 	"criteria-reference": #MultiEntryMapping @go(CriteriaReference)
@@ -165,8 +169,9 @@ import "list"
 	// id uniquely identifies this recommendation
 	id?: string
 
-	// text describes the recommended corrective action
-	text: string
+	// text describes the recommended corrective action.
+	// It must contain at least one character that is not whitespace.
+	text: string & =~_#NotBlank
 
 	// required indicates whether this recommendation is a mandatory corrective action
 	required: *false | bool @gemara(default=false)

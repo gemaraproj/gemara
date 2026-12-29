@@ -8,8 +8,9 @@ package gemara
 
 // MappingDocument captures the user's intent for how entries in a source artifact relate to entries in a target artifact
 #MappingDocument: {
-	// title describes the purpose of this mapping document at a glance
-	title: string
+	// title describes the purpose of this mapping document at a glance.
+	// It must contain at least one character that is not whitespace.
+	title: string & =~_#NotBlank
 
 	// metadata provides detailed data about this document
 	metadata: #Metadata @go(Metadata)
@@ -52,8 +53,9 @@ package gemara
 
 // MappingTarget identifies a target entry with optional per-target metadata
 #MappingTarget: {
-	// entry-id identifies the specific entry in the target artifact
-	"entry-id": string @go(EntryId)
+	// entry-id identifies the specific entry in the target artifact.
+	// It must contain at least one character that is not whitespace.
+	"entry-id": string & =~_#NotBlank @go(EntryId)
 
 	// strength is the author's estimate of how completely the source satisfies this target; range 1-10
 	strength?: int & >=1 & <=10 @go(Strength)
@@ -73,11 +75,13 @@ package gemara
 // Mapping represents a relationship between a source entry and one or more target entries.
 // A mapping MUST include targets unless its relationship is no-match.
 #Mapping: {
-	// id allows this mapping to be referenced by other elements
-	id: string
+	// id allows this mapping to be referenced by other elements.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
-	// source identifies the entry being mapped from by its entry-id
-	source: string @go(Source)
+	// source identifies the entry being mapped from by its entry-id.
+	// It must contain at least one character that is not whitespace.
+	source: string & =~_#NotBlank @go(Source)
 
 	// targets identifies the entries being mapped to; absent when relationship is no-match
 	targets?: [#MappingTarget, ...#MappingTarget] @go(Targets)
