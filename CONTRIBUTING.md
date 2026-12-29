@@ -61,6 +61,20 @@ A duplicate then fails with `_uniqueControlIds."CTL01": conflicting values "cont
 - To reserve a value, pre-seed the struct with a string that names it, e.g. `{(#CollectedAtAnchor): #CollectedAtAnchor, for i, a in RA {...}}`.
 - Avoid checks that compare every entry with every other (`list.UniqueItems()` per id, `error()` with a custom message). They slow down quadratically: a catalog with a few thousand entries takes many seconds to validate.
 
+### Requiring content in a string field
+
+A required `string` field still accepts `""` and `"   "`. When the value names, identifies or describes something, add the shared `_#NotBlank` pattern from `entities.cue`, and say so in the field's comment:
+
+```cue
+// title describes the risk.
+// It must contain at least one character that is not whitespace.
+title: string & =~_#NotBlank
+```
+
+A blank value then fails with `title: invalid value "   " (out of bound =~...)`, and a missing one with `title: incomplete value =~...`. Add a `bad-` fixture for the definition. A nested definition can use a short one in `test/test-data/fragments/`.
+
+`TestExperimentalRequiredStringsRejectBlankValues` fails when a required string in an experimental schema has no pattern. If an empty value carries meaning, keep the field as `string` and list it in `blankAllowed` with the reason.
+
 ### Adding a new artifact type
 
 Adding a new artifact type requires schema changes, test data, and documentation updates. Follow the checklist below.
