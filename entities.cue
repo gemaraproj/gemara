@@ -12,17 +12,21 @@ import "list"
 // treats a no-break space as visible, so spelling the set out keeps CUE and OpenAPI
 // validators in agreement.
 let _blank = "\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
-let _notBlank = "[^\(_blank)]"
+
+// _#NotBlank matches a string with at least one character that is not whitespace.
+// Required strings in every schema file share it as =~_#NotBlank. It is a hidden
+// definition because a let is visible in this file only.
+_#NotBlank: "[^\(_blank)]"
 
 // Entity represents a human, group, or tool
 #Entity: {
 	// id uniquely identifies the entity and allows this entry to be referenced by other elements.
 	// It must contain at least one character that is not whitespace.
-	id: string & =~_notBlank
+	id: string & =~_#NotBlank
 
 	// name is the name of the entity.
 	// It must contain at least one character that is not whitespace.
-	name: string & =~_notBlank
+	name: string & =~_#NotBlank
 
 	// type specifies the type of entity interacting in the workflow
 	type: #EntityType
