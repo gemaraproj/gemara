@@ -4,15 +4,30 @@
 @gemara(status="stable")
 package gemara
 
+import "list"
+
 @go(gemara)
 
 // EvaluationLog contains the results of evaluating a set of Layer 2 controls.
 #EvaluationLog: {
 	#Log
 	metadata: type: "EvaluationLog"
-	// result is the aggregate outcome across all evaluations in this log
+	// result summarizes the control evaluations. The producer determines how to aggregate them.
 	result: #Result
 	evaluations: [#ControlEvaluation, ...#ControlEvaluation] @go(Evaluations,type=[]*ControlEvaluation)
+
+	// Guard the comparison so the uninstantiated #Result disjunction remains valid.
+
+	// A failed control requires Failed, Needs Review, or Unknown. Passed requires at least one passed control.
+	if evaluations != _|_ if (result == "Passed") != _|_ {
+		let results = [for child in evaluations if child.result != _|_ {child.result}]
+		if list.Contains(results, "Failed") if !list.Contains(["Failed", "Needs Review", "Unknown"], result) {
+			_failedChild: error("a failed control requires the log result to be Failed, Needs Review, or Unknown")
+		}
+		if result == "Passed" if !list.Contains(results, "Passed") {
+			_missingPass: error("a passed log requires at least one passed control")
+		}
+	}
 
 	// Within one evidence list an id appears once: listing an item twice in the
 	// same place says nothing. Every rule here skips an item with no id, which
@@ -93,12 +108,23 @@ package gemara
 	result:  #Result
 	message: string
 	control: #EntryMapping
-	"assessment-logs": [#AssessmentLog, ...#AssessmentLog] @go(AssessmentLogs,type=[]*AssessmentLog)
+	AL="assessment-logs": [#AssessmentLog, ...#AssessmentLog] @go(AssessmentLogs,type=[]*AssessmentLog)
 	"assessment-logs": [...{
 		// each assessment log's requirement.reference-id must match the control's reference-id, and is taken from the control when left out
 		requirement: "reference-id": (control."reference-id")
 	}]
 	"assessment-logs": [#_AssessmentLogStrict, ...#_AssessmentLogStrict]
+
+	// A failed assessment requires Failed, Needs Review, or Unknown. Passed requires at least one passed assessment.
+	if AL != _|_ if (result == "Passed") != _|_ {
+		let results = [for child in AL if child.result != _|_ {child.result}]
+		if list.Contains(results, "Failed") if !list.Contains(["Failed", "Needs Review", "Unknown"], result) {
+			_failedChild: error("a failed assessment requires the control result to be Failed, Needs Review, or Unknown")
+		}
+		if result == "Passed" if !list.Contains(results, "Passed") {
+			_missingPass: error("a passed control requires at least one passed assessment")
+		}
+	}
 }
 
 // _AssessmentLogStrict layers the "start required unless unexecuted" rule on top of #AssessmentLog

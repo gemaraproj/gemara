@@ -1,0 +1,11 @@
+name: Control 1
+control: {reference-id: CAT, entry-id: C1}
+result: Passed
+message: Control summary
+assessment-logs:
+  - requirement: {reference-id: CAT, entry-id: C1.AR1}
+    description: Check 1
+    result: Not Run
+    message: Assessment outcome
+    applicability: [production]
+    steps: [check]
