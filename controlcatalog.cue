@@ -16,7 +16,7 @@ import "list"
 	// controls is a list of unique controls defined by this catalog
 	controls?: [#Control, ...#Control] @go(Controls)
 
-	// when controls are listed, groups and metadata.applicability-groups are required, control ids must be unique, each control's group must be a declared group id, and each assessment requirement's applicability must name declared applicability groups
+	// when controls are listed, groups and metadata.applicability-groups are required, control ids must be unique, assessment requirement ids must be unique across all controls, each control's group must be a declared group id, and each assessment requirement's applicability must name declared applicability groups
 	if controls != _|_ {
 		_uniqueControlIds: {for i, c in controls {(c.id): "controls[\(i)]"}}
 		groups: [#Group, ...#Group]
@@ -28,6 +28,7 @@ import "list"
 		for i, c in controls {
 			_groupValidation: "\(i)": _validGroupIds & list.Contains(c.group)
 			for j, ar in c."assessment-requirements" {
+				_uniqueAssessmentRequirementIds: (ar.id): "controls[\(i)].assessment-requirements[\(j)]"
 				for k, a in ar.applicability {
 					_applicabilityValidation: "\(i)-\(j)-\(k)": _validApplicabilityIds & list.Contains(a)
 				}
