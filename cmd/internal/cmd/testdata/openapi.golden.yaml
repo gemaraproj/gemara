@@ -586,7 +586,7 @@ components:
       type: string
       x-status: experimental
     ConfidenceLevel:
-      description: ConfidenceLevel indicates the evaluator's confidence level in an assessment result.
+      description: "ConfidenceLevel indicates the evaluator's confidence in an assessment result or mapping target.\n\"Undetermined\" means the producer cannot state a level. \"Low\", \"Medium\", and \"High\" are\nlevels on the producer's own scale, which the producer assigns with criteria it applies\nconsistently. The values are producer-local annotations: consumers must not compare them\nacross producers, or aggregate them, unless the producers share a documented calibration\nbasis. In an EvaluationLog it describes the evidential certainty of an assessment result;\non a MappingTarget it describes the semantic fidelity of the mapping."
       enum:
       - Undetermined
       - Low

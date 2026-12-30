@@ -50,5 +50,11 @@ package gemara
 // Lifecycle represents the lifecycle state of a guideline, control, or assessment requirement
 #Lifecycle: *"Active" | "Draft" | "Deprecated" | "Retired" @go(-)
 
-// ConfidenceLevel indicates the evaluator's confidence level in an assessment result.
+// ConfidenceLevel indicates the evaluator's confidence in an assessment result or mapping target.
+// "Undetermined" means the producer cannot state a level. "Low", "Medium", and "High" are
+// levels on the producer's own scale, which the producer assigns with criteria it applies
+// consistently. The values are producer-local annotations: consumers must not compare them
+// across producers, or aggregate them, unless the producers share a documented calibration
+// basis. In an EvaluationLog it describes the evidential certainty of an assessment result;
+// on a MappingTarget it describes the semantic fidelity of the mapping.
 #ConfidenceLevel: "Undetermined" | "Low" | "Medium" | "High" @go(-)
