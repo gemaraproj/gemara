@@ -37,6 +37,7 @@ type fixtureManifest struct {
 // Schema (meaning the entry is stale) or if any unlisted bad fixture passes.
 var cueOnlyBadFixtures = map[string]string{
 	// Uniqueness rules: CUE enforces unique IDs/ranks via struct keys or comprehensions.
+	"test/test-data/bad-audit-log-duplicate-recommendation-id.yaml":       "uniqueness: duplicate recommendation id within a result",
 	"test/test-data/bad-audit-log-evidence-id-repeated-in-list.yaml":      "uniqueness: duplicate evidence id within one evidence list",
 	"test/test-data/bad-audit-log-evidence-id-reused.yaml":                "uniqueness: one evidence id naming different items across results",
 	"test/test-data/bad-capability-duplicate-id.yaml":                     "uniqueness: duplicate capability id",
