@@ -287,6 +287,34 @@ fixtures:
       expect: invalid
       cue-error: 'actions: incompatible list lengths'
 
+  - files: [test/test-data/bad-enforcement-empty-assessments.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement action justification with empty assessments list'
+    schema:
+      expect: invalid
+      cue-error: 'actions.0.justification.assessments: incompatible list lengths'
+
+  - files: [test/test-data/bad-enforcement-empty-steps.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement action with empty steps list'
+    schema:
+      expect: invalid
+      cue-error: 'actions.0.steps: incompatible list lengths'
+
+  - files: [test/test-data/bad-enforcement-invalid-disposition.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement log with invalid top-level disposition'
+    schema:
+      expect: invalid
+      cue-error: 'disposition: 4 errors in empty disjunction'
+
+  - files: [test/test-data/bad-enforcement-invalid-result.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement action finding with invalid result value'
+    schema:
+      expect: invalid
+      cue-error: 'actions.0.justification.assessments.0.result: 6 errors in empty disjunction'
+
   - files: [test/test-data/bad-enforcement-log.yaml]
     definition: '#EnforcementLog'
     description: 'enforcement action with invalid disposition'
@@ -300,6 +328,20 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'log."reference-id": incomplete value string'
+
+  - files: [test/test-data/bad-enforcement-missing-method.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement action missing required method reference'
+    schema:
+      expect: invalid
+      cue-error: 'actions.0.method."reference-id": incomplete value string'
+
+  - files: [test/test-data/bad-enforcement-missing-start.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement action missing required start timestamp'
+    schema:
+      expect: invalid
+      cue-error: 'actions.0.start: incomplete value'
 
   - files: [test/test-data/bad-evaluation-log-digest-sha256-length.yaml]
     definition: '#EvaluationLog'
