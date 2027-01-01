@@ -222,7 +222,7 @@ fixtures:
     description: 'capability with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["container-infrastructure"]'
+      cue-error: 'capabilities[0].group names nonexistent-group, which is not a group id in this catalog": undefined field: "nonexistent-group"'
 
   - files: [test/test-data/bad-capability-missing-description.yaml]
     definition: '#CapabilityCatalog'
@@ -271,7 +271,7 @@ fixtures:
     description: 'control with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["access-control"]'
+      cue-error: 'controls[0].group names nonexistent-group, which is not a group id in this catalog": undefined field: "nonexistent-group"'
 
   - files: [test/test-data/bad-enforcement-clear-failed.yaml]
     definition: '#EnforcementLog'
@@ -472,7 +472,7 @@ fixtures:
     description: 'guideline with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["PREV"]'
+      cue-error: 'guidelines[0].group names nonexistent-group, which is not a group id in this catalog": undefined field: "nonexistent-group"'
 
   - files: [test/test-data/bad-guidance-missing-title.yaml]
     definition: '#GuidanceCatalog'
@@ -577,7 +577,7 @@ fixtures:
     description: 'controls without groups'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value [string] (does not satisfy list.Contains("missing-group"))'
+      cue-error: 'groups.0.id: incomplete value string'
 
   - files: [test/test-data/bad-policy-accepted-risk-dangling-target.yaml]
     definition: '#Policy'
@@ -787,7 +787,7 @@ fixtures:
     description: 'principle with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["data-protection"]'
+      cue-error: 'principles[0].group names nonexistent-group, which is not a group id in this catalog": undefined field: "nonexistent-group"'
 
   - files: [test/test-data/bad-principle-missing-description.yaml]
     definition: '#PrincipleCatalog'
@@ -808,7 +808,7 @@ fixtures:
     description: 'risk with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["CAT-SECURITY"]'
+      cue-error: 'risks[0].group names nonexistent-group, which is not a group id in this catalog": undefined field: "nonexistent-group"'
 
   - files: [test/test-data/bad-risk-catalog-owner-without-stakeholders.yaml]
     definition: '#RiskCatalog'
@@ -934,7 +934,7 @@ fixtures:
     description: 'threat with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["stride-s"]'
+      cue-error: 'threats[0].group names nonexistent-group, which is not a group id in this catalog": undefined field: "nonexistent-group"'
 
   - files: [test/test-data/bad-threat-missing-description.yaml]
     definition: '#ThreatCatalog'
@@ -976,7 +976,7 @@ fixtures:
     description: 'vector with invalid group'
     schema:
       expect: invalid
-      cue-error: '_groupValidation."0": invalid value ["prompt-injection"]'
+      cue-error: 'vectors[0].group names nonexistent-group, which is not a group id in this catalog": undefined field: "nonexistent-group"'
 
   - files: [test/test-data/bad-vector-missing-id.yaml]
     definition: '#VectorCatalog'

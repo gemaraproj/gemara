@@ -29,12 +29,12 @@ import "list"
 	if guidelines != _|_ {
 		_uniqueGuidelineIds: {for i, g in guidelines {(g.id): "guidelines[\(i)]"}}
 		groups: [#Group, ...#Group]
-		let _validGroupIds = [for g in groups {g.id}]
+		_declaredGroupIds: {for g in groups {(g.id): true}}
 		_declaredGuidelineIds: {for g in guidelines {(g.id): true}}
 
-		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
+		// Look up each entry's group in the declared group ids, so an unknown group is named in the error
 		for i, g in guidelines {
-			_groupValidation: "\(i)": _validGroupIds & list.Contains(g.group)
+			_groupValidation: "guidelines[\(i)].group names \(g.group), which is not a group id in this catalog": true & _declaredGroupIds[g.group]
 		}
 		for i, g in guidelines if g."see-also" != _|_ {
 			for j, sa in g."see-also" {
