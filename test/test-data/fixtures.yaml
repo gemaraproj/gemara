@@ -503,6 +503,20 @@ fixtures:
       expect: invalid
       cue-error: '#GuidanceCatalog: explicit error'
 
+  - files: [test/test-data/bad-log-invocation-blank.yaml]
+    definition: '#EvaluationLog'
+    description: 'log with a blank invocation, as from an unset CI variable'
+    schema:
+      expect: invalid
+      cue-error: 'invocation: invalid value ""'
+
+  - files: [test/test-data/bad-log-invocation-not-string.yaml]
+    definition: '#EvaluationLog'
+    description: 'invocation that is not a string'
+    schema:
+      expect: invalid
+      cue-error: 'invocation: conflicting values'
+
   - files: [test/test-data/bad-mapping-document.yaml]
     definition: '#MappingDocument'
     description: 'invalid mapping document without mapping-references'
@@ -1159,6 +1173,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-enforcement-log-invocation.yaml]
+    definition: '#EnforcementLog'
+    description: 'enforcement log with an invocation'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-enforcement-log.yaml]
     definition: '#EnforcementLog'
     description: 'valid enforcement log'
@@ -1168,6 +1188,12 @@ fixtures:
   - files: [test/test-data/good-evaluation-log-evidence.yaml]
     definition: '#EvaluationLog'
     description: 'evidence that is addressed, carried, and reused by two assessments'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/good-evaluation-log-invocation.yaml]
+    definition: '#EvaluationLog'
+    description: 'evaluation log with an invocation'
     schema:
       expect: ok
 
