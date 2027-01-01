@@ -107,6 +107,9 @@ func generateRaw(v cue.Value, title, version string) (*openapi3.T, error) {
 	if err := unwrapTupleItems(raw); err != nil {
 		return nil, err
 	}
+	if err := dropRefTypeSiblings(raw); err != nil {
+		return nil, err
+	}
 	b, err = json.Marshal(raw)
 	if err != nil {
 		return nil, fmt.Errorf("encoding normalized OpenAPI: %w", err)
