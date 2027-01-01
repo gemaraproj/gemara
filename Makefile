@@ -23,6 +23,8 @@ endif
 
 all: tidy cuefmtcheck lintcue lintinsights gofmtcheck govet test
 
+check: tidycheck cuefmtcheck lintcue gofmtcheck govet test breaking-check
+
 #
 # SCHEMA VALIDATION TESTS
 #
@@ -155,4 +157,4 @@ cleanup:
 	@rm -rf $(GENERATED_DIR)
 	@echo "  >  Cleanup complete!"
 
-.PHONY: tidy tidycheck cuefmtcheck lintcue lintinsights gofmtcheck govet test breaking-check cleanup genopenapi genjsonschema
+.PHONY: tidy tidycheck cuefmtcheck lintcue lintinsights gofmtcheck govet test breaking-check cleanup genopenapi genjsonschema check
