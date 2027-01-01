@@ -11,10 +11,9 @@ import (
 	"cuelang.org/go/cue/token"
 )
 
-// relaxControlEvaluationAssessmentLogs makes requirement.reference-id optional
-// for assessment logs inside a ControlEvaluation, where CUE fills it in from
-// the parent control (evaluationlog.cue:27-29). Standalone AssessmentLog keeps
-// it required.
+// relaxControlEvaluationAssessmentLogs drops the CUE equality overlay on
+// ControlEvaluation.assessment-logs[*].requirement.reference-id and ensures it
+// stays optional inside ControlEvaluation (matching #AssessmentRequirementMapping).
 func relaxControlEvaluationAssessmentLogs(defs map[string]*Schema) error {
 	logs := defs["ControlEvaluation"].prop("assessment-logs")
 	al := defs["AssessmentLog"]
