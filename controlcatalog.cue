@@ -21,12 +21,12 @@ import "list"
 		_uniqueControlIds: {for i, c in controls {(c.id): "controls[\(i)]"}}
 		groups: [#Group, ...#Group]
 		metadata: "applicability-groups": [#Group, ...#Group]
-		let _validGroupIds = [for g in groups {g.id}]
+		_declaredGroupIds: {for g in groups {(g.id): true}}
 		let _validApplicabilityIds = [for ag in metadata."applicability-groups" {ag.id}]
 
-		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
+		// Look up each entry's group in the declared group ids, so an unknown group is named in the error
 		for i, c in controls {
-			_groupValidation: "\(i)": _validGroupIds & list.Contains(c.group)
+			_groupValidation: "controls[\(i)].group names \(c.group), which is not a group id in this catalog": true & _declaredGroupIds[c.group]
 			for j, ar in c."assessment-requirements" {
 				for k, a in ar.applicability {
 					_applicabilityValidation: "\(i)-\(j)-\(k)": _validApplicabilityIds & list.Contains(a)

@@ -31,11 +31,11 @@ import "list"
 		// Keys are stringified ranks because CUE struct labels cannot be raw integers.
 		_uniqueRiskRanks: {for i, r in risks if r.rank != _|_ {"\(r.rank)": "risks[\(i)]"}}
 		groups: [#RiskCategory, ...#RiskCategory]
-		let _validGroupIds = [for g in groups {g.id}]
+		_declaredGroupIds: {for g in groups {(g.id): true}}
 
-		// Unify the valid ID list with a list.Contains constraint to require each entry's value exists
+		// Look up each entry's group in the declared group ids, so an unknown group is named in the error
 		for i, r in risks {
-			_groupValidation: "\(i)": _validGroupIds & list.Contains(r.group)
+			_groupValidation: "risks[\(i)].group names \(r.group), which is not a group id in this catalog": true & _declaredGroupIds[r.group]
 		}
 
 		for i, r in risks if r.owner != _|_ {
