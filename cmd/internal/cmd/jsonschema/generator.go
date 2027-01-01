@@ -23,6 +23,7 @@ const schemaDialect = "https://json-schema.org/draft/2020-12/schema"
 // References to a helper are rewritten to its base; the helper's rules are
 // added to the base by applyHelperRules.
 var strictHelpers = map[string]string{
+	"_ActionResultStrict":  "ActionResult",
 	"_AssessmentLogStrict": "AssessmentLog",
 	"_EvidenceStrict":      "Evidence",
 	"_MappingStrict":       "Mapping",

@@ -96,14 +96,15 @@ func excludedValues(e ast.Expr) (string, []string, bool) {
 }
 
 // extractHelperRules parses CUE source files in schemaDir to dynamically extract
-// the condition values from hidden helper definitions (#_AssessmentLogStrict, #_MappingStrict).
-func (g *Generator) extractHelperRules(absDir string) (unexecuted []string, noMatch []string, err error) {
+// the condition values from hidden helper definitions (#_ActionResultStrict,
+// #_AssessmentLogStrict, #_MappingStrict).
+func (g *Generator) extractHelperRules(absDir string) (idle, unexecuted, noMatch []string, err error) {
 	insts := load.Instances([]string{"."}, &load.Config{Dir: absDir})
 	if len(insts) == 0 {
-		return nil, nil, fmt.Errorf("loading CUE package in %s: no instances found", absDir)
+		return nil, nil, nil, fmt.Errorf("loading CUE package in %s: no instances found", absDir)
 	}
 	if insts[0].Err != nil {
-		return nil, nil, fmt.Errorf("loading CUE package in %s: %w", absDir, insts[0].Err)
+		return nil, nil, nil, fmt.Errorf("loading CUE package in %s: %w", absDir, insts[0].Err)
 	}
 
 	for _, f := range insts[0].Files {
@@ -131,7 +132,9 @@ func (g *Generator) extractHelperRules(absDir string) (unexecuted []string, noMa
 							for _, clause := range comp.Clauses {
 								if ifClause, ok := clause.(*ast.IfClause); ok {
 									if subject, vals, ok := excludedValues(ifClause.Condition); ok {
-										if labelName == "#_AssessmentLogStrict" && subject == "result" {
+										if labelName == "#_ActionResultStrict" && subject == "effect" {
+											idle = vals
+										} else if labelName == "#_AssessmentLogStrict" && subject == "result" {
 											unexecuted = vals
 										} else if labelName == "#_MappingStrict" && subject == "relationship" {
 											noMatch = vals
@@ -147,21 +150,25 @@ func (g *Generator) extractHelperRules(absDir string) (unexecuted []string, noMa
 		}
 	}
 
+	if len(idle) == 0 {
+		return nil, nil, nil, fmt.Errorf("extracting #_ActionResultStrict effect guard in %s: not found", absDir)
+	}
 	if len(unexecuted) == 0 {
-		return nil, nil, fmt.Errorf("extracting #_AssessmentLogStrict result guard in %s: not found", absDir)
+		return nil, nil, nil, fmt.Errorf("extracting #_AssessmentLogStrict result guard in %s: not found", absDir)
 	}
 	if len(noMatch) == 0 {
-		return nil, nil, fmt.Errorf("extracting #_MappingStrict relationship guard in %s: not found", absDir)
+		return nil, nil, nil, fmt.Errorf("extracting #_MappingStrict relationship guard in %s: not found", absDir)
 	}
-	return unexecuted, noMatch, nil
+	return idle, unexecuted, noMatch, nil
 }
 
 // applyHelperRules layers the strict validation rules from hidden helper definitions
-// (#_AssessmentLogStrict, #_EvidenceStrict, #_MappingStrict) onto their respective
-// base definitions (AssessmentLog, Evidence, Mapping). This ensures JSON Schema validation
+// (#_ActionResultStrict, #_AssessmentLogStrict, #_EvidenceStrict, #_MappingStrict)
+// onto their respective base definitions (ActionResult, AssessmentLog, Evidence,
+// Mapping). This ensures JSON Schema validation
 // stays aligned with CUE and OpenAPI (ref: #537).
 func (g *Generator) applyHelperRules(defs map[string]*Schema, absDir string) error {
-	unexecuted, noMatch, err := g.extractHelperRules(absDir)
+	idle, unexecuted, noMatch, err := g.extractHelperRules(absDir)
 	if err != nil {
 		return err
 	}
@@ -170,6 +177,19 @@ func (g *Generator) applyHelperRules(defs map[string]*Schema, absDir string) err
 		def  string
 		rule *Schema
 	}{
+		// #_ActionResultStrict: an action that did something names its findings.
+		{"ActionResult", anyOf(
+			&Schema{Properties: map[string]*Schema{"effect": {Type: "string", Enum: stringEnum(idle)}}},
+			&Schema{
+				Properties: map[string]*Schema{"justification": {Required: []string{"findings"}}},
+				Required:   []string{"justification"},
+			},
+		)},
+		// #_ActionResultStrict: a justification names findings or exceptions.
+		{"ActionResult", &Schema{Properties: map[string]*Schema{"justification": anyOf(
+			&Schema{Required: []string{"findings"}},
+			&Schema{Required: []string{"exceptions"}},
+		)}}},
 		// #_AssessmentLogStrict: start is required unless the assessment did not execute.
 		{"AssessmentLog", anyOf(
 			&Schema{Properties: map[string]*Schema{"result": {Type: "string", Enum: stringEnum(unexecuted)}}},

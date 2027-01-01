@@ -79,7 +79,7 @@ import "list"
 	"max-severity"?: #Severity @go(MaxSeverity) @yaml("max-severity,omitempty")
 }
 
-// Severity defines the assessed level of a risk based on its potential impact and likelihood
+// Severity is the level of a risk, or how bad a finding is
 #Severity:
 	// minor consequence if realized; manageable within normal operations
 	"Low" |
