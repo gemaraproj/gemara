@@ -1266,6 +1266,12 @@ fixtures:
       expect: invalid
       cue-error: 'id: invalid value'
 
+  - files: [test/test-data/fragments/good-assessment-plan.yaml]
+    definition: '#AssessmentPlan'
+    description: 'assessment plan with only its required fields'
+    schema:
+      expect: ok
+
   - files: [test/test-data/fragments/good-digest-blake3.yaml]
     definition: '#Digest'
     description: 'blake3 digest'
@@ -1296,9 +1302,27 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/fragments/good-exemption.yaml]
+    definition: '#Exemption'
+    description: 'exemption with a description and a reason'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/fragments/good-implementation-details.yaml]
+    definition: '#ImplementationDetails'
+    description: 'implementation details with only the required fields'
+    schema:
+      expect: ok
+
   - files: [test/test-data/fragments/good-lexicon-reference-url-urn.yaml]
     definition: '#LexiconReference'
     description: 'lexicon reference url with a scheme other than http, https or file'
+    schema:
+      expect: ok
+
+  - files: [test/test-data/fragments/good-parameter.yaml]
+    definition: '#Parameter'
+    description: 'parameter with accepted values'
     schema:
       expect: ok
 

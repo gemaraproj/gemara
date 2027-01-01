@@ -1,0 +1,3 @@
+# An #Exemption with a description and a reason.
+description: Internal prototypes that never reach production.
+reason: They hold no customer data and are deleted after each demo.

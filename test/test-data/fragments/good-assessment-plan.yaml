@@ -1,0 +1,8 @@
+# An #AssessmentPlan with only its required fields.
+id: PLAN-01
+requirement-id: OSPS-AC-01.01
+frequency: quarterly
+evaluation-methods:
+  - id: EV-01
+    type: Behavioral
+    mode: Automated
