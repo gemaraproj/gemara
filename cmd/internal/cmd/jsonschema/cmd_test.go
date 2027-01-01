@@ -4,7 +4,6 @@ package jsonschema
 
 import (
 	"bytes"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -49,9 +48,7 @@ func TestCue2JSONSchemaCmdHelp(t *testing.T) {
 }
 
 func TestCue2JSONSchemaCmdExecution(t *testing.T) {
-	if _, err := exec.LookPath("cue"); err != nil {
-		t.Skip("cue binary not found on PATH; skipping execution test")
-	}
+	requireCue(t)
 
 	tmpDir := t.TempDir()
 	outPath := filepath.Join(tmpDir, "schema.json")

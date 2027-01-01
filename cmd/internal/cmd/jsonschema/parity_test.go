@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -116,9 +115,7 @@ var cueOnlyBadFixtures = map[string]string{
 // TestGeneratedSchemaRejectsBadFixtures runs every `expect: invalid` fixture in
 // test/test-data/fixtures.yaml through the generated JSON Schema.
 func TestGeneratedSchemaRejectsBadFixtures(t *testing.T) {
-	if _, err := exec.LookPath("cue"); err != nil {
-		t.Skip("cue binary not found on PATH; skipping test")
-	}
+	requireCue(t)
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	doc, err := NewGenerator(schemaDir).Generate()
 	if err != nil {

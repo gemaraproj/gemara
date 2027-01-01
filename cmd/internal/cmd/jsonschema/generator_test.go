@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -56,9 +55,7 @@ func TestDiscoverDefinitions(t *testing.T) {
 }
 
 func TestGenerateAndDeterminism(t *testing.T) {
-	if _, err := exec.LookPath("cue"); err != nil {
-		t.Skip("cue binary not found on PATH; skipping generation test")
-	}
+	requireCue(t)
 
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	gen := NewGenerator(schemaDir)
@@ -117,9 +114,7 @@ func TestGenerateAndDeterminism(t *testing.T) {
 }
 
 func TestWrite(t *testing.T) {
-	if _, err := exec.LookPath("cue"); err != nil {
-		t.Skip("cue binary not found on PATH; skipping write test")
-	}
+	requireCue(t)
 
 	tmpDir := t.TempDir()
 	outPath := filepath.Join(tmpDir, "nested", "gemara-v1.schema.json")
@@ -172,9 +167,7 @@ func TestMissingCueBin(t *testing.T) {
 }
 
 func TestHelperRulesPreservedInJSONSchema(t *testing.T) {
-	if _, err := exec.LookPath("cue"); err != nil {
-		t.Skip("cue binary not found on PATH; skipping test")
-	}
+	requireCue(t)
 
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	gen := NewGenerator(schemaDir)
@@ -261,6 +254,8 @@ func TestNormalizeRef(t *testing.T) {
 }
 
 func TestHelperRulesCoverage(t *testing.T) {
+	requireCue(t)
+
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	absDir, err := filepath.Abs(schemaDir)
 	if err != nil {
@@ -353,6 +348,8 @@ func TestHelperRulesCoverage(t *testing.T) {
 }
 
 func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
+	requireCue(t)
+
 	schemaDir := filepath.Join("..", "..", "..", "..")
 	gen := NewGenerator(schemaDir)
 	schema, err := generateMap(gen)
