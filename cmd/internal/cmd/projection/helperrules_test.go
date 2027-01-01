@@ -501,9 +501,8 @@ func TestStrictHelperBadFixturesFailTheDocument(t *testing.T) {
 }
 
 // The start rule must still accept the logs it exempts. The good fixture for
-// it has Not Run, Unknown and Not Applicable logs without start, but it is in
-// knownFixtureGaps because the CUE fills each log's requirement.reference-id
-// from its control, so this supplies that the same way before checking.
+// it has Not Run, Unknown and Not Applicable logs without start, and passes
+// both AssessmentLog and EvaluationLog without filling in requirement.reference-id.
 func TestStrictHelperGoodFixturePassesTheDocument(t *testing.T) {
 	doc := generatedDocument(t)
 	value := mapOf(jsonValue(t, "../../../../test/test-data/good-evaluation-log-unstarted.yaml"))
@@ -511,7 +510,6 @@ func TestStrictHelperGoodFixturePassesTheDocument(t *testing.T) {
 		evaluation := mapOf(e)
 		for _, l := range sliceOf(evaluation["assessment-logs"]) {
 			log := mapOf(l)
-			mapOf(log["requirement"])["reference-id"] = mapOf(evaluation["control"])["reference-id"]
 			if err := doc.Components.Schemas["AssessmentLog"].Value.VisitJSON(log); err != nil {
 				t.Errorf("AssessmentLog rejects the %v log:\n%v", log["result"], err)
 			}

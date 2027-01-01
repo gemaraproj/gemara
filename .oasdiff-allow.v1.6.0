@@ -24,3 +24,12 @@ request-property-pattern-added Metadata
 request-property-min-set AssessmentLog
 request-property-min-set ControlEvaluation
 request-property-min-set EvaluationLog
+
+# #540: AssessmentLog.requirement now uses #AssessmentRequirementMapping with optional
+# reference-id rather than #EntryMapping (where reference-id was required).
+# Consumers read omitted reference-id from the enclosing ControlEvaluation.control.
+# Remove these entries when v1.6.0 is no longer the breaking-check baseline.
+request-property-all-of-removed AssessmentLog
+response-property-became-optional ControlEvaluation
+request-property-all-of-removed ControlEvaluation
+request-property-all-of-removed EvaluationLog

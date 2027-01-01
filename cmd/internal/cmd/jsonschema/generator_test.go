@@ -891,8 +891,8 @@ func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
 			t.Errorf("standalone AssessmentLog with full requirement failed: %v", err)
 		}
 
-		// Standalone AssessmentLog omitting reference-id must fail
-		invalidAL := map[string]any{
+		// Standalone AssessmentLog omitting reference-id must pass (#AssessmentRequirementMapping)
+		validALOmitRef := map[string]any{
 			"description": "verify controls",
 			"result":      "Passed",
 			"message":     "all good",
@@ -907,10 +907,10 @@ func TestGeneratedSchemaValidatesFixtures(t *testing.T) {
 				"entry-id": "ENTRY-1",
 			},
 		}
-		raw, _ = json.Marshal(invalidAL)
+		raw, _ = json.Marshal(validALOmitRef)
 		doc, _ = jsonschema.UnmarshalJSON(bytes.NewReader(raw))
-		if err := alSch.Validate(doc); err == nil {
-			t.Errorf("expected standalone AssessmentLog without reference-id to fail, but passed")
+		if err := alSch.Validate(doc); err != nil {
+			t.Errorf("standalone AssessmentLog without reference-id failed: %v", err)
 		}
 
 		// ControlEvaluation containing assessment-log that omits reference-id must pass
