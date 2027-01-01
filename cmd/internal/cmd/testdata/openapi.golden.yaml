@@ -1293,7 +1293,7 @@ components:
           description: title describes the contents of this guideline
           type: string
         vectors:
-          description: vector-mappings documents the relationship between this guideline and one or more vectors
+          description: vectors documents the relationship between this guideline and one or more vectors
           items:
             $ref: "#/components/schemas/MultiEntryMapping"
           minItems: 1
