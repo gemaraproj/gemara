@@ -24,8 +24,9 @@ const manifestPath = "test-data/fixtures.yaml"
 // that tools outside CUE can use, in the style of the expect codes in the
 // bundle conformance test data proposed in #648. It is required (expect!), so
 // a row cannot leave it out and have CUE pick the outcome from the other
-// keys. cue-error and cue-excludes are specific to CUE, so the format leaves
-// them optional; TestFixtureManifest still requires cue-error on invalid rows.
+// keys. cue-error, cue-excludes, and cue-only are specific to CUE, so the
+// format leaves them optional; TestFixtureManifest still requires cue-error on
+// invalid rows.
 const manifestSchema = `
 #Fixture: close({
 	files: [string, ...string]
@@ -35,6 +36,7 @@ const manifestSchema = `
 		expect!: "invalid"
 		"cue-error"?: string & !=""
 		"cue-excludes"?: [string & !="", ...string & !=""]
+		"cue-only"?: string & !=""
 	})
 })
 fixtures: [...#Fixture]
@@ -48,6 +50,7 @@ type fixture struct {
 		Expect      string   `json:"expect"`
 		CueError    string   `json:"cue-error"`
 		CueExcludes []string `json:"cue-excludes"`
+		CueOnly     string   `json:"cue-only"`
 	} `json:"schema"`
 }
 
