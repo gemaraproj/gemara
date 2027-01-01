@@ -1227,6 +1227,12 @@ fixtures:
     schema:
       expect: ok
 
+  - files: [test/test-data/good-audit-log-accepted-finding.yaml]
+    definition: '#AuditLog'
+    description: 'audit log with a finding within the limits of an accepted risk'
+    schema:
+      expect: ok
+
   - files: [test/test-data/good-audit-log-coordinate-and-entry-id.yaml]
     definition: '#AuditLog'
     description: 'audit log evidence mapping with both coordinate and entry-id'

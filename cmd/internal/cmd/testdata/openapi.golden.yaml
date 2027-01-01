@@ -841,15 +841,16 @@ components:
       type: object
       x-status: experimental
     Disposition:
-      description: "Disposition is how a finding was settled. Open is outstanding, Resolved was\ndealt with, and Waived means a subject that cannot conform was granted an\nexception, so the finding stands and enforcement stands down.\n\nIt is independent of #Effect, which says what an enforcement action did to its\ntarget: a blocked merge leaves its finding Open. The documented\ncorrespondences live on #Effect, and like #Result's roll-up precedence they are\nstated rather than enforced."
+      description: "Disposition is how a finding was settled. Open is outstanding, and Resolved was\ndealt with. Accepted means the failure is within the limits of a risk\nacceptance made in advance. Waived means a subject that cannot conform was\ngranted an exception. In both, the finding stands and enforcement stands down.\n\nIt is independent of #Effect, which says what an enforcement action did to its\ntarget: a blocked merge leaves its finding Open. The documented\ncorrespondences live on #Effect, and like #Result's roll-up precedence they are\nstated rather than enforced."
       enum:
       - Open
       - Resolved
+      - Accepted
       - Waived
       type: string
       x-status: experimental
     Effect:
-      description: "Effect is what an enforcement action did to its target. It belongs to the\naction, and an enforcement log states no effect of its own. An evaluation\nsweeps a target, so its log states one result for the sweep; enforcement is\nsurgical, and each action is the unit a consumer acts on. A consumer that\nneeds one effect for a log takes the strongest of its actions' effects by the\nprecedence Blocked > Remediated > Undetermined > None, because the log records\nwhat the enforcement layer did; how much that should worry anyone is the\naudit's question.\n\nAn effect is not a finding's disposition, which says how the finding was\nsettled. The two line up in documented ways rather than enforced ones: a\nblock leaves its finding Open, since the gate prevented harm without fixing\nanything; a remediation normally leaves it Resolved; an action with no effect\nthat cites an exception leaves it Waived; and one with no effect and no\nexception, a shadow gate, leaves it Open."
+      description: "Effect is what an enforcement action did to its target. It belongs to the\naction, and an enforcement log states no effect of its own. An evaluation\nsweeps a target, so its log states one result for the sweep; enforcement is\nsurgical, and each action is the unit a consumer acts on. A consumer that\nneeds one effect for a log takes the strongest of its actions' effects by the\nprecedence Blocked > Remediated > Undetermined > None, because the log records\nwhat the enforcement layer did; how much that should worry anyone is the\naudit's question.\n\nAn effect is not a finding's disposition, which says how the finding was\nsettled. The two line up in documented ways rather than enforced ones: a\nblock leaves its finding Open, since the gate prevented harm without fixing\nanything; a remediation normally leaves it Resolved; an action with no effect\nthat cites an exception leaves it Waived, and one that lets a failure through\nbecause it is within an accepted limit leaves it Accepted; any other action\nwith no effect, such as a shadow gate, leaves it Open."
       enum:
       - Undetermined
       - Blocked
@@ -1197,7 +1198,7 @@ components:
         disposition:
           allOf:
           - $ref: "#/components/schemas/Disposition"
-          description: "disposition is how this finding was settled: still outstanding, dealt with,\nor waived because a subject that cannot conform was granted an exception. It\nis deliberately not #Effect, which says what an enforcement action did."
+          description: "disposition is how this finding was settled: still outstanding, dealt with,\nwithin the limits of a risk acceptance made in advance, or waived because a\nsubject that cannot conform was granted an exception. It is deliberately not\n#Effect, which says what an enforcement action did."
         id:
           description: |-
             id identifies this finding where something references it. A finding

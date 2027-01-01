@@ -6,15 +6,16 @@ package gemara
 
 @go(gemara)
 
-// Disposition is how a finding was settled. Open is outstanding, Resolved was
-// dealt with, and Waived means a subject that cannot conform was granted an
-// exception, so the finding stands and enforcement stands down.
+// Disposition is how a finding was settled. Open is outstanding, and Resolved was
+// dealt with. Accepted means the failure is within the limits of a risk
+// acceptance made in advance. Waived means a subject that cannot conform was
+// granted an exception. In both, the finding stands and enforcement stands down.
 //
 // It is independent of #Effect, which says what an enforcement action did to its
 // target: a blocked merge leaves its finding Open. The documented
 // correspondences live on #Effect, and like #Result's roll-up precedence they are
 // stated rather than enforced.
-#Disposition: "Open" | "Resolved" | "Waived" @go(-)
+#Disposition: "Open" | "Resolved" | "Accepted" | "Waived" @go(-)
 
 // Finding records something an enforcement action or an audit found, together
 // with what became of it. Its identity across logs is derived, never stored: the
@@ -27,8 +28,9 @@ package gemara
 // without rearranging.
 #Finding: {
 	// disposition is how this finding was settled: still outstanding, dealt with,
-	// or waived because a subject that cannot conform was granted an exception. It
-	// is deliberately not #Effect, which says what an enforcement action did.
+	// within the limits of a risk acceptance made in advance, or waived because a
+	// subject that cannot conform was granted an exception. It is deliberately not
+	// #Effect, which says what an enforcement action did.
 	disposition?: #Disposition
 
 	// id identifies this finding where something references it. A finding

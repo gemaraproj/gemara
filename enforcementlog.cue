@@ -153,8 +153,9 @@ package gemara
 // settled. The two line up in documented ways rather than enforced ones: a
 // block leaves its finding Open, since the gate prevented harm without fixing
 // anything; a remediation normally leaves it Resolved; an action with no effect
-// that cites an exception leaves it Waived; and one with no effect and no
-// exception, a shadow gate, leaves it Open.
+// that cites an exception leaves it Waived, and one that lets a failure through
+// because it is within an accepted limit leaves it Accepted; any other action
+// with no effect, such as a shadow gate, leaves it Open.
 #Effect:
 	// The action's effect could not be determined.
 	"Undetermined" |
