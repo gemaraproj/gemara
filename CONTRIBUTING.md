@@ -178,6 +178,17 @@ Each release generates and publishes schema projections from the CUE source of t
 - `openapi.yaml`: OpenAPI 3.0.3 projection for API documentation and web reference generation.
 - `gemara-v1.schema.json`: Draft 2020-12 JSON Schema projection for downstream language SDKs (e.g. `gemara-python`) and structural validation; `cue vet` remains the full check for cross-field, uniqueness, and reference rules that JSON Schema cannot express.
 
+Both assets carry GitHub build provenance attestations generated during the release workflow. Consumers can verify a downloaded asset against the release workflow and the tag's commit before using it:
+
+```sh
+gh attestation verify <asset> \
+  --repo gemaraproj/gemara \
+  --signer-workflow gemaraproj/gemara/.github/workflows/release.yml \
+  --source-digest "$(gh api repos/gemaraproj/gemara/commits/<tag> --jq .sha)"
+```
+
+For a manually dispatched (`workflow_dispatch`) release, if `main` advanced before the tag was created, pass that release run's head SHA (`head_sha`) to `--source-digest` instead of the tag commit.
+
 #### Downstream Repository Dispatch Contract
 
 After all release assets are generated and uploaded, the release workflow dispatches a `gemara-release` event to designated downstream consumer repositories using GitHub App authentication:
