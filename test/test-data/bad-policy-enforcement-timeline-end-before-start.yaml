@@ -1,0 +1,64 @@
+metadata:
+  id: "policy-timeline-003"
+  type: Policy
+  gemara-version: "1.1.0"
+  description: "Enforcement timeline whose end is earlier than its start once offsets are applied"
+  version: "1.0.0"
+  author:
+    id: security-team
+    name: "Security Team"
+    type: Human
+  mapping-references:
+    - id: "NIST-800-53"
+      title: "NIST Special Publication 800-53"
+      version: "Rev. 5"
+      url: "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+
+title: "Information Security Policy"
+stakeholders:
+  parties:
+    - id: it-director
+      name: IT Director
+      type: Human
+    - id: ciso
+      name: Chief Information Security Officer
+      type: Human
+  roles:
+    - id: it-director
+      title: IT Director
+    - id: ciso
+      title: Chief Information Security Officer
+  assignments:
+    - role-id: it-director
+      party-ids: [it-director]
+    - role-id: ciso
+      party-ids: [ciso]
+
+contacts:
+  responsible:
+    - it-director
+  accountable:
+    - ciso
+
+scope:
+  in:
+    technologies:
+      - "Cloud Computing"
+
+imports:
+  catalogs:
+    - reference-id: "NIST-800-53"
+
+implementation-plan:
+  evaluation-timeline:
+    start: "2026-06-01T00:00:00Z"
+    notes: "Phase 1 evaluation rollout"
+  enforcement-timeline:
+    start: "2026-09-01T12:00:00Z"
+    # Sorts after the start as text ("T13" > "T12"), but at +03:00 this is
+    # 2026-09-01T10:00:00Z, two hours before the start.
+    end: "2026-09-01T13:00:00+03:00"
+    notes: "Phase 2 enforcement rollout"
+
+adherence:
+  non-compliance: "Non-compliant systems will be quarantined pending remediation"

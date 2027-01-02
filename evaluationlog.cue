@@ -134,7 +134,7 @@ package gemara
 	// Assessments that never executed have no start time to record.
 	start?: #Datetime
 
-	// End is the timestamp when the assessment concluded.
+	// End is the timestamp when the assessment concluded. It must not be earlier than start.
 	end?: #Datetime
 	// Recommendation provides guidance on how to address a failed assessment.
 	recommendation?: string
@@ -147,6 +147,15 @@ package gemara
 	// when steps-executed is set, it must not exceed the number of listed steps
 	if SE != _|_ {
 		_stepsExecutedWithinSteps: "steps-executed (\(SE)) must not exceed the number of listed steps (\(len(steps)))": true & (SE <= len(steps))
+	}
+
+	// when an assessment log records both start and end, end must not be earlier than start. Both are compared exactly as the instants they name, so the offset or the number of fractional-second digits written on either side does not change the order
+	if start != _|_ if end != _|_ {
+		let s = _#instant & {in: start}
+		let e = _#instant & {in: end}
+		if s.valid if e.valid if e.seconds < s.seconds || (e.seconds == s.seconds && e.fraction < s.fraction) {
+			_endNotBeforeStart: error("end \(end) is earlier than start \(start)")
+		}
 	}
 }
 

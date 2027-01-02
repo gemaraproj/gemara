@@ -110,6 +110,14 @@ var cueOnlyBadFixtures = map[string]string{
 	"test/test-data/bad-policy-retention-collected-at-without-duration.yaml": "conditional: collected-at retention obligation requires duration",
 	"test/test-data/fragments/bad-evidence-payload-with-download-url.yaml":   "conditional: inline payload forbids source.download-url",
 	"test/test-data/fragments/bad-evidence-payload-with-size.yaml":           "conditional: inline payload forbids source.size",
+
+	// Ordering rules: JSON Schema cannot compare one timestamp with another.
+	"test/test-data/bad-enforcement-log-end-before-start.yaml":             "ordering: end before start",
+	"test/test-data/bad-evaluation-log-end-before-start-fraction.yaml":     "ordering: end before start",
+	"test/test-data/bad-evaluation-log-end-before-start-offset.yaml":       "ordering: end before start",
+	"test/test-data/bad-evaluation-log-end-before-start.yaml":              "ordering: end before start",
+	"test/test-data/bad-policy-enforcement-timeline-end-before-start.yaml": "ordering: end before start",
+	"test/test-data/bad-policy-evaluation-timeline-end-before-start.yaml":  "ordering: end before start",
 }
 
 // TestGeneratedSchemaRejectsBadFixtures runs every `expect: invalid` fixture in
