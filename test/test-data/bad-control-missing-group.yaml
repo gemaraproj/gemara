@@ -1,0 +1,33 @@
+metadata:
+  id: TEST-MISSING-GROUP
+  type: ControlCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Control catalog with a control that has no group.
+  author:
+    id: test
+    name: Test Author
+    type: Human
+  applicability-groups:
+    - id: production
+      title: Production
+      description: Production environments.
+
+title: Missing Group Test
+
+groups:
+  - id: access-control
+    title: Access Control
+    description: Controls related to access.
+
+controls:
+  - id: TC-001
+    title: Test Control
+    objective: Test objective.
+    state: Active
+    assessment-requirements:
+      - id: TC-001.AR01
+        text: Test requirement.
+        state: Active
+        applicability:
+          - production
