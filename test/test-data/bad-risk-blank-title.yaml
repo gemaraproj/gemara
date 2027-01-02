@@ -1,0 +1,25 @@
+metadata:
+  id: BAD-RISK-BLANK-TITLE
+  type: RiskCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid risk catalog with an em space as a risk title
+  author:
+    id: test
+    name: Test
+    type: Human
+
+title: Blank risk title
+
+groups:
+  - id: CAT-SECURITY
+    title: Security
+    description: Security risk category
+    appetite: Low
+
+risks:
+  - id: RISK-001
+    title: "\u2003"
+    description: Unauthorized access to production data.
+    group: CAT-SECURITY
+    severity: High

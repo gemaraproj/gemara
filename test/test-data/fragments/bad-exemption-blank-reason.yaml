@@ -1,0 +1,3 @@
+# An #Exemption whose reason is blank.
+description: Internal prototypes that never reach production.
+reason: "\u2028"

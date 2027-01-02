@@ -1,0 +1,15 @@
+title: " "
+metadata:
+  id: BAD-LEXICON-BLANK-TITLE
+  type: Lexicon
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid lexicon with a blank title
+  author:
+    id: test
+    name: Test
+    type: Human
+terms:
+  - id: sbom
+    title: Software Bill of Materials
+    definition: A machine-readable inventory of software components and dependencies.

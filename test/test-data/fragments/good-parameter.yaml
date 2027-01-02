@@ -1,0 +1,6 @@
+# A #Parameter with accepted values.
+id: PARAM-01
+label: Session idle timeout
+description: Longest time a session may stay idle.
+accepted-values:
+  - 15 minutes

@@ -1,0 +1,6 @@
+# A #Parameter whose label is blank.
+id: PARAM-01
+label: "\u202f"
+description: Longest time a session may stay idle.
+accepted-values:
+  - 15 minutes

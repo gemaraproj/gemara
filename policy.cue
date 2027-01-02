@@ -10,7 +10,9 @@ import "list"
 
 // Policy represents a policy document with metadata, contacts, scope, imports, implementation plan, risks, and adherence requirements.
 #Policy: {
-	title:    string
+	// title names the policy at a glance.
+	// It must contain at least one character that is not whitespace.
+	title:    string & =~_#NotBlank
 	metadata: #Metadata
 	metadata: type: "Policy"
 	contacts:     #RACI
@@ -86,7 +88,9 @@ import "list"
 #ImplementationDetails: {
 	start: #Datetime
 	end?:  #Datetime
-	notes: string
+	// notes describes how this part of the plan is carried out.
+	// It must contain at least one character that is not whitespace.
+	notes: string & =~_#NotBlank
 }
 
 // Risks defines mitigated and accepted risks addressed by this policy.
@@ -116,8 +120,9 @@ import "list"
 
 // MitigatedRisk represents a risk addressed by the policy
 #MitigatedRisk: {
-	// id uniquely identifies this mitigated risk entry so it can be referenced by accepted risks
-	id: string
+	// id uniquely identifies this mitigated risk entry so it can be referenced by accepted risks.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
 	// risk references the risk being mitigated
 	risk: #EntryMapping
@@ -127,8 +132,9 @@ import "list"
 // optionally linking it to a mitigated risk when the acceptance covers
 // residual risk after partial mitigation.
 #AcceptedRisk: {
-	// id uniquely identifies this accepted risk entry
-	id: string
+	// id uniquely identifies this accepted risk entry.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
 	// target-id optionally links this acceptance to a mitigated risk entry; when set it must match the id of an entry in risks.mitigated
 	"target-id"?: string
@@ -193,9 +199,15 @@ import "list"
 
 // AssessmentPlan defines how a specific assessment requirement is evaluated.
 #AssessmentPlan: {
-	id:               string
-	"requirement-id": string @go(RequirementId)
-	frequency:        string
+	// id uniquely identifies this assessment plan.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
+	// requirement-id names the assessment requirement this plan evaluates.
+	// It must contain at least one character that is not whitespace.
+	"requirement-id": string & =~_#NotBlank @go(RequirementId)
+	// frequency states how often the assessment is performed.
+	// It must contain at least one character that is not whitespace.
+	frequency: string & =~_#NotBlank
 	"evaluation-methods": [#AcceptedMethod & {type: #EvaluationMethodType}, ...#AcceptedMethod & {type: #EvaluationMethodType}] @go(EvaluationMethods)
 	"evidence-requirements"?: string @go(EvidenceRequirements)
 	parameters?: [#Parameter, ...#Parameter]
@@ -203,7 +215,9 @@ import "list"
 
 // AcceptedMethod defines a method for evaluation or enforcement.
 #AcceptedMethod: {
-	id:           string
+	// id allows logs to reference this method.
+	// It must contain at least one character that is not whitespace.
+	id:           string & =~_#NotBlank
 	type:         #MethodType
 	mode:         #ModeType
 	required:     *false | bool @gemara(default=false)
@@ -218,15 +232,23 @@ import "list"
 
 // Parameter defines a configurable parameter for assessment or enforcement activities.
 #Parameter: {
-	id:          string
-	label:       string
-	description: string
+	// id uniquely identifies this parameter.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
+	// label names the parameter for readers.
+	// It must contain at least one character that is not whitespace.
+	label: string & =~_#NotBlank
+	// description explains what the parameter configures.
+	// It must contain at least one character that is not whitespace.
+	description: string & =~_#NotBlank
 	"accepted-values"?: [string, ...string] @go(AcceptedValues)
 }
 
 // GuidanceImport defines how to import guidance documents with optional exclusions and constraints.
 #GuidanceImport: {
-	"reference-id": string @go(ReferenceId)
+	// reference-id names the mapping reference of the imported guidance.
+	// It must contain at least one character that is not whitespace.
+	"reference-id": string & =~_#NotBlank @go(ReferenceId)
 	exclusions?: [string, ...string]
 	// Constraints allow policy authors to define ad hoc minimum requirements (e.g., "review at least annually").
 	constraints?: [#Constraint, ...#Constraint]
@@ -234,7 +256,9 @@ import "list"
 
 // CatalogImport defines how to import control catalogs with optional exclusions and constraints.
 #CatalogImport: {
-	"reference-id": string @go(ReferenceId)
+	// reference-id names the mapping reference of the imported catalog.
+	// It must contain at least one character that is not whitespace.
+	"reference-id": string & =~_#NotBlank @go(ReferenceId)
 	// exclusions lists the control and assessment requirement IDs from the imported catalog that this policy leaves out
 	exclusions?: [string, ...string]
 	constraints?: [#Constraint, ...#Constraint]
@@ -246,12 +270,15 @@ import "list"
 
 // Constraint defines a prescriptive requirement that applies to a specific guidance or control.
 #Constraint: {
-	// Unique ID for this constraint to enable Layer 5/6 tracking
-	id: string
-	// Links to the specific Guidance or Control being constrained
-	"target-id": string @go(TargetId)
-	// The prescriptive requirement/constraint text
-	text: string
+	// Unique ID for this constraint to enable Layer 5/6 tracking.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
+	// Links to the specific Guidance or Control being constrained.
+	// It must contain at least one character that is not whitespace.
+	"target-id": string & =~_#NotBlank @go(TargetId)
+	// The prescriptive requirement/constraint text.
+	// It must contain at least one character that is not whitespace.
+	text: string & =~_#NotBlank
 }
 
 // RetentionDuration is a records-retention period: an ISO 8601 duration limited to date
@@ -268,14 +295,17 @@ import "list"
 // Policies declare the anchors they use rather than drawing on a fixed vocabulary,
 // because records schedules anchor to events Gemara cannot enumerate.
 #RetentionAnchor: {
-	// id is referenced by a retention obligation's anchor field; it must not be collected-at
-	id: string
+	// id is referenced by a retention obligation's anchor field; it must not be collected-at.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
-	// title names the anchoring event at a glance
-	title: string
+	// title names the anchoring event at a glance.
+	// It must contain at least one character that is not whitespace.
+	title: string & =~_#NotBlank
 
-	// description explains when the event occurs and who determines it
-	description: string
+	// description explains when the event occurs and who determines it.
+	// It must contain at least one character that is not whitespace.
+	description: string & =~_#NotBlank
 
 	// defined-by cites the schedule or record that defines the event
 	"defined-by"?: #EntryMapping @go(DefinedBy,optional=nillable)
@@ -287,8 +317,9 @@ import "list"
 // RetentionObligation is a typed preservation or disposal requirement adopted
 // from an external records schedule.
 #RetentionObligation: {
-	// id allows evidence citations to reference this obligation
-	id: string
+	// id allows evidence citations to reference this obligation.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
 	// kind states whether this obligation sets a floor or a ceiling
 	kind: #RetentionKind

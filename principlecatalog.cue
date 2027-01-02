@@ -31,17 +31,21 @@ import "list"
 
 // Principle represents a foundational value or tenet that guides governance, design, and operational decisions
 #Principle: {
-	// id allows this entry to be referenced by other elements
-	id: string
+	// id allows this entry to be referenced by other elements.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
-	// title describes the principle at a glance
-	title: string
+	// title describes the principle at a glance.
+	// It must contain at least one character that is not whitespace.
+	title: string & =~_#NotBlank
 
-	// description explains the principle and its expected outcomes
-	description: string
+	// description explains the principle and its expected outcomes.
+	// It must contain at least one character that is not whitespace.
+	description: string & =~_#NotBlank
 
-	// group references by id a catalog group that this principle belongs to
-	group: string @go(Group)
+	// group references by id a catalog group that this principle belongs to.
+	// It must contain at least one character that is not whitespace.
+	group: string & =~_#NotBlank @go(Group)
 
 	// rationale provides the context for this principle
 	rationale?: string

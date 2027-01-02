@@ -38,17 +38,21 @@ import "list"
 
 // A Vector represents a method, pathway, or technique through which a threat may be realized or an attack may be carried out.
 #Vector: {
-	// id allows this vector to be referenced by other elements
-	id: string
+	// id allows this vector to be referenced by other elements.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
-	// title describes the vector
-	title: string
+	// title describes the vector.
+	// It must contain at least one character that is not whitespace.
+	title: string & =~_#NotBlank
 
-	// description explains how the attack vector works
-	description: string
+	// description explains how the attack vector works.
+	// It must contain at least one character that is not whitespace.
+	description: string & =~_#NotBlank
 
-	// group references by id a catalog group that this vector belongs to
-	group: string @go(Group)
+	// group references by id a catalog group that this vector belongs to.
+	// It must contain at least one character that is not whitespace.
+	group: string & =~_#NotBlank @go(Group)
 
 	// applicability specifies the contexts in which this vector can manifest
 	applicability?: [string, ...string] @go(Applicability)

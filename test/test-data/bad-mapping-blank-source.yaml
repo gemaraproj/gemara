@@ -1,0 +1,30 @@
+title: Blank mapping source
+metadata:
+  id: BAD-MAPPING-BLANK-SOURCE
+  type: MappingDocument
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid mapping document with an ideographic space as a mapping source
+  author:
+    id: test
+    name: Test
+    type: Human
+  mapping-references:
+    - id: SOURCE
+      title: Source Catalog
+      version: "1.0.0"
+    - id: TARGET
+      title: Target Catalog
+      version: "1.0.0"
+source-reference:
+  reference-id: SOURCE
+  entry-type: Control
+target-reference:
+  reference-id: TARGET
+  entry-type: Control
+mappings:
+  - id: MAP-001
+    source: "\u3000"
+    relationship: equivalent
+    targets:
+      - entry-id: TARGET-1

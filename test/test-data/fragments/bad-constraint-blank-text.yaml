@@ -1,0 +1,4 @@
+# A #Constraint whose text is blank.
+id: CON-01
+target-id: CTL-001
+text: "\u205f"

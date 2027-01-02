@@ -55,11 +55,13 @@ import "list"
 
 // Exemption describes a single scenario where the catalog is not applicable
 #Exemption: {
-	// description identifies who or what is exempt from the full guidance
-	description: string
+	// description identifies who or what is exempt from the full guidance.
+	// It must contain at least one character that is not whitespace.
+	description: string & =~_#NotBlank
 
-	// reason explains why the exemption is granted
-	reason: string
+	// reason explains why the exemption is granted.
+	// It must contain at least one character that is not whitespace.
+	reason: string & =~_#NotBlank
 
 	// redirect points to alternative guidelines or controls that should be followed instead
 	redirect?: #MultiEntryMapping @go(Redirect,optional=nillable)
@@ -67,17 +69,21 @@ import "list"
 
 // Guideline provides explanatory context and recommendations for designing optimal outcomes 
 #Guideline: {
-	// id allows this entry to be referenced by other elements
-	id: string
+	// id allows this entry to be referenced by other elements.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
-	// title describes the contents of this guideline
-	title: string
+	// title describes the contents of this guideline.
+	// It must contain at least one character that is not whitespace.
+	title: string & =~_#NotBlank
 
-	// objective is a unified statement of intent, which may encompass multiple situationally applicable statements
-	objective: string
+	// objective is a unified statement of intent, which may encompass multiple situationally applicable statements.
+	// It must contain at least one character that is not whitespace.
+	objective: string & =~_#NotBlank
 
-	// group provides an id to the group that this guideline belongs to
-	group: string @go(Group)
+	// group provides an id to the group that this guideline belongs to.
+	// It must contain at least one character that is not whitespace.
+	group: string & =~_#NotBlank @go(Group)
 
 	// recommendations is a list of non-binding suggestions to aid in evaluation or enforcement of the guideline
 	recommendations?: [string, ...string]
@@ -118,8 +124,9 @@ import "list"
 // Statement represents a structural sub-requirement within a guideline;
 // They do not increase strictness and all statements within a guideline apply together
 #Statement: {
-	// id allows this entry to be referenced by other elements
-	id: string
+	// id allows this entry to be referenced by other elements.
+	// It must contain at least one character that is not whitespace.
+	id: string & =~_#NotBlank
 
 	// title describes the contents of this statement
 	title?: string
@@ -133,8 +140,9 @@ import "list"
 
 // Rationale provides a structured way to communicate a guideline author's intent
 #Rationale: {
-	// importance is an explanation of why this guideline matters
-	importance: string
+	// importance is an explanation of why this guideline matters.
+	// It must contain at least one character that is not whitespace.
+	importance: string & =~_#NotBlank
 
 	// goals is a list of outcomes this guideline seeks to achieve
 	goals: [string, ...string]

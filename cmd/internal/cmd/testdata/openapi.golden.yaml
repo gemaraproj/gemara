@@ -8,6 +8,10 @@ components:
         executor:
           $ref: "#/components/schemas/Actor"
         id:
+          description: |-
+            id allows logs to reference this method.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         mode:
           $ref: "#/components/schemas/ModeType"
@@ -29,7 +33,10 @@ components:
         residual risk after partial mitigation.
       properties:
         id:
-          description: id uniquely identifies this accepted risk entry
+          description: |-
+            id uniquely identifies this accepted risk entry.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         justification:
           description: justification explains why the risk is accepted
@@ -312,8 +319,16 @@ components:
         evidence-requirements:
           type: string
         frequency:
+          description: |-
+            frequency states how often the assessment is performed.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         id:
+          description: |-
+            id uniquely identifies this assessment plan.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         parameters:
           items:
@@ -321,6 +336,10 @@ components:
           minItems: 1
           type: array
         requirement-id:
+          description: |-
+            requirement-id names the assessment requirement this plan evaluates.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - id
@@ -431,7 +450,10 @@ components:
           - $ref: "#/components/schemas/Stakeholders"
           description: stakeholders defines the parties, roles, and assignments for this audit
         summary:
-          description: summary provides the high-level conclusion
+          description: |-
+            summary provides the high-level conclusion.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       type: object
       x-rules:
@@ -450,7 +472,10 @@ components:
           - $ref: "#/components/schemas/MultiEntryMapping"
           description: criteria-reference maps this result to specific criteria entries
         description:
-          description: description explains the result in detail
+          description: |-
+            description explains the result in detail.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         evidence:
           description: evidence records the data sources that support this result
@@ -461,7 +486,10 @@ components:
           minItems: 1
           type: array
         id:
-          description: id uniquely identifies this result
+          description: |-
+            id uniquely identifies this result.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         recommendations:
           description: recommendations records corrective actions for this result
@@ -470,7 +498,10 @@ components:
           minItems: 1
           type: array
         title:
-          description: title describes this result at a glance
+          description: |-
+            title describes this result at a glance.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         type:
           allOf:
@@ -592,6 +623,10 @@ components:
           minItems: 1
           type: array
         reference-id:
+          description: |-
+            reference-id names the mapping reference of the imported catalog.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - reference-id
@@ -618,13 +653,22 @@ components:
       description: Constraint defines a prescriptive requirement that applies to a specific guidance or control.
       properties:
         id:
-          description: Unique ID for this constraint to enable Layer 5/6 tracking
+          description: |-
+            Unique ID for this constraint to enable Layer 5/6 tracking.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         target-id:
-          description: Links to the specific Guidance or Control being constrained
+          description: |-
+            Links to the specific Guidance or Control being constrained.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         text:
-          description: The prescriptive requirement/constraint text
+          description: |-
+            The prescriptive requirement/constraint text.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - id
@@ -1146,10 +1190,16 @@ components:
       description: Exemption describes a single scenario where the catalog is not applicable
       properties:
         description:
-          description: description identifies who or what is exempt from the full guidance
+          description: |-
+            description identifies who or what is exempt from the full guidance.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         reason:
-          description: reason explains why the exemption is granted
+          description: |-
+            reason explains why the exemption is granted.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         redirect:
           allOf:
@@ -1234,6 +1284,10 @@ components:
           minItems: 1
           type: array
         reference-id:
+          description: |-
+            reference-id names the mapping reference of the imported guidance.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - reference-id
@@ -1262,13 +1316,22 @@ components:
           - $ref: "#/components/schemas/EntryMapping"
           description: extends is an id for a guideline which this guideline adds to, in this document or elsewhere
         group:
-          description: group provides an id to the group that this guideline belongs to
+          description: |-
+            group provides an id to the group that this guideline belongs to.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         id:
-          description: id allows this entry to be referenced by other elements
+          description: |-
+            id allows this entry to be referenced by other elements.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         objective:
-          description: objective is a unified statement of intent, which may encompass multiple situationally applicable statements
+          description: |-
+            objective is a unified statement of intent, which may encompass multiple situationally applicable statements.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         principles:
           description: principles documents the relationship between this guideline and one or more principles
@@ -1308,7 +1371,10 @@ components:
           minItems: 1
           type: array
         title:
-          description: title describes the contents of this guideline
+          description: |-
+            title describes the contents of this guideline.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         vectors:
           description: vector-mappings documents the relationship between this guideline and one or more vectors
@@ -1331,6 +1397,10 @@ components:
         end:
           $ref: "#/components/schemas/Datetime"
         notes:
+          description: |-
+            notes describes how this part of the plan is carried out.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         start:
           $ref: "#/components/schemas/Datetime"
@@ -1414,7 +1484,10 @@ components:
           minItems: 1
           type: array
         title:
-          description: title describes the purpose of this lexicon at a glance
+          description: |-
+            title describes the purpose of this lexicon at a glance.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - title
@@ -1428,7 +1501,10 @@ components:
       description: LexiconReference cites a source supporting a lexicon definition
       properties:
         citation:
-          description: citation identifies the source material in prose
+          description: |-
+            citation identifies the source material in prose.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         url:
           allOf:
@@ -1444,10 +1520,16 @@ components:
       description: LexiconTerm is a single definition within a lexicon
       properties:
         definition:
-          description: definition explains the meaning of the term
+          description: |-
+            definition explains the meaning of the term.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         id:
-          description: id allows this entry to be referenced for anchors and tooling
+          description: |-
+            id allows this entry to be referenced for anchors and tooling.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         references:
           description: references cites external authorities supporting the definition
@@ -1462,7 +1544,10 @@ components:
           minItems: 1
           type: array
         title:
-          description: title is the canonical name of the defined concept
+          description: |-
+            title is the canonical name of the defined concept.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - id
@@ -1510,7 +1595,10 @@ components:
         A mapping MUST include targets unless its relationship is no-match.
       properties:
         id:
-          description: id allows this mapping to be referenced by other elements
+          description: |-
+            id allows this mapping to be referenced by other elements.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         relationship:
           allOf:
@@ -1520,7 +1608,10 @@ components:
           description: remarks is general prose regarding this mapping
           type: string
         source:
-          description: source identifies the entry being mapped from by its entry-id
+          description: |-
+            source identifies the entry being mapped from by its entry-id.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         targets:
           description: targets identifies the entries being mapped to; absent when relationship is no-match
@@ -1574,7 +1665,10 @@ components:
           - $ref: "#/components/schemas/TypedMapping"
           description: target-reference identifies the artifact being mapped to; must match a mapping-reference id
         title:
-          description: title describes the purpose of this mapping document at a glance
+          description: |-
+            title describes the purpose of this mapping document at a glance.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - title
@@ -1628,7 +1722,10 @@ components:
         confidence-level:
           $ref: "#/components/schemas/ConfidenceLevel"
         entry-id:
-          description: entry-id identifies the specific entry in the target artifact
+          description: |-
+            entry-id identifies the specific entry in the target artifact.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         rationale:
           description: rationale explains why this relationship exists for this target
@@ -1715,7 +1812,10 @@ components:
       description: MitigatedRisk represents a risk addressed by the policy
       properties:
         id:
-          description: id uniquely identifies this mitigated risk entry so it can be referenced by accepted risks
+          description: |-
+            id uniquely identifies this mitigated risk entry so it can be referenced by accepted risks.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         risk:
           allOf:
@@ -1756,10 +1856,22 @@ components:
           minItems: 1
           type: array
         description:
+          description: |-
+            description explains what the parameter configures.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         id:
+          description: |-
+            id uniquely identifies this parameter.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         label:
+          description: |-
+            label names the parameter for readers.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - id
@@ -1806,6 +1918,10 @@ components:
               type: array
           type: object
         title:
+          description: |-
+            title names the policy at a glance.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - title
@@ -1823,19 +1939,31 @@ components:
       description: Principle represents a foundational value or tenet that guides governance, design, and operational decisions
       properties:
         description:
-          description: description explains the principle and its expected outcomes
+          description: |-
+            description explains the principle and its expected outcomes.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         group:
-          description: group references by id a catalog group that this principle belongs to
+          description: |-
+            group references by id a catalog group that this principle belongs to.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         id:
-          description: id allows this entry to be referenced by other elements
+          description: |-
+            id allows this entry to be referenced by other elements.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         rationale:
           description: rationale provides the context for this principle
           type: string
         title:
-          description: title describes the principle at a glance
+          description: |-
+            title describes the principle at a glance.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - id
@@ -1913,7 +2041,10 @@ components:
           minItems: 1
           type: array
         importance:
-          description: importance is an explanation of why this guideline matters
+          description: |-
+            importance is an explanation of why this guideline matters.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - importance
@@ -1931,7 +2062,10 @@ components:
           description: required indicates whether this recommendation is a mandatory corrective action
           type: boolean
         text:
-          description: text describes the recommended corrective action
+          description: |-
+            text describes the recommended corrective action.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - text
@@ -2013,13 +2147,22 @@ components:
           - $ref: "#/components/schemas/EntryMapping"
           description: defined-by cites the schedule or record that defines the event
         description:
-          description: description explains when the event occurs and who determines it
+          description: |-
+            description explains when the event occurs and who determines it.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         id:
-          description: id is referenced by a retention obligation's anchor field; it must not be collected-at
+          description: |-
+            id is referenced by a retention obligation's anchor field; it must not be collected-at.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         title:
-          description: title names the anchoring event at a glance
+          description: |-
+            title names the anchoring event at a glance.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - id
@@ -2071,7 +2214,10 @@ components:
             collected-at means the evidence is disposed of when it is collected. An obligation
             measured from collected-at always states a duration.
         id:
-          description: id allows evidence citations to reference this obligation
+          description: |-
+            id allows evidence citations to reference this obligation.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         implements:
           allOf:
@@ -2110,13 +2256,22 @@ components:
       description: A Risk represents the potential for negative impact resulting from one or more threats.
       properties:
         description:
-          description: description explains the risk scenario
+          description: |-
+            description explains the risk scenario.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         group:
-          description: group references by id a catalog group that this risk belongs to
+          description: |-
+            group references by id a catalog group that this risk belongs to.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         id:
-          description: id allows this risk to be referenced by other elements
+          description: |-
+            id allows this risk to be referenced by other elements.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         impact:
           description: impact describes the business or operational impact
@@ -2142,7 +2297,10 @@ components:
           minItems: 1
           type: array
         title:
-          description: title describes the risk
+          description: |-
+            title describes the risk.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - id
@@ -2328,7 +2486,10 @@ components:
         They do not increase strictness and all statements within a guideline apply together
       properties:
         id:
-          description: id allows this entry to be referenced by other elements
+          description: |-
+            id allows this entry to be referenced by other elements.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         recommendations:
           description: recommendations is a list of non-binding suggestions to aid in evaluation or enforcement of the statement
@@ -2445,16 +2606,28 @@ components:
           minItems: 1
           type: array
         description:
-          description: description explains how the attack vector works
+          description: |-
+            description explains how the attack vector works.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         group:
-          description: group references by id a catalog group that this vector belongs to
+          description: |-
+            group references by id a catalog group that this vector belongs to.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         id:
-          description: id allows this vector to be referenced by other elements
+          description: |-
+            id allows this vector to be referenced by other elements.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
         title:
-          description: title describes the vector
+          description: |-
+            title describes the vector.
+            It must contain at least one character that is not whitespace.
+          pattern: "[^\\t\\n\\v\\f\\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]"
           type: string
       required:
       - id

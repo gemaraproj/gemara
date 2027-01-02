@@ -1,0 +1,4 @@
+# A #GuidanceImport whose reference-id is blank.
+reference-id: ""
+exclusions:
+  - GL-007

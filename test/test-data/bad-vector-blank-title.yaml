@@ -1,0 +1,23 @@
+metadata:
+  id: BAD-VECTOR-BLANK-TITLE
+  type: VectorCatalog
+  gemara-version: "1.1.0"
+  version: "1.0.0"
+  description: Invalid vector catalog with a byte order mark as a vector title
+  author:
+    id: test
+    name: Test
+    type: Human
+
+title: Blank vector title
+
+groups:
+  - id: prompt-injection
+    title: Prompt Injection
+    description: Vectors related to prompt injection
+
+vectors:
+  - id: VEC-001
+    title: "\ufeff"
+    description: Instructions hidden in retrieved content.
+    group: prompt-injection

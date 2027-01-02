@@ -1,0 +1,8 @@
+# A #RetentionObligation whose id is blank.
+id: "\f"
+kind: minimum
+implements:
+  reference-id: SCHEDULE
+  entry-id: GRS-3.2
+anchor: collected-at
+duration: P3Y
