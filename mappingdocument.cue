@@ -79,7 +79,7 @@ package gemara
 	// source identifies the entry being mapped from by its entry-id
 	source: string @go(Source)
 
-	// targets identifies the entries being mapped to; absent when relationship is no-match
+	// targets identifies the entries being mapped to; required unless relationship is no-match
 	targets?: [#MappingTarget, ...#MappingTarget] @go(Targets)
 
 	// relationship describes the nature of the mapping between source and all targets
@@ -105,7 +105,8 @@ package gemara
 	"subsumes" |
 	// target fully contains the source's scope and more
 	"subsumed-by" |
-	// source has no counterpart in the target artifact
+	// source has no counterpart in the target artifact when targets is omitted,
+	// or has been compared and found unrelated to each entry listed in targets
 	"no-match" |
 	// source and target are related but the nature is unspecified
 	"relates-to" @go(-)
