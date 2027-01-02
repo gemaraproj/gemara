@@ -487,15 +487,21 @@ func applyDefaultsTyped(doc *openapi3.T, defaults map[string]any) error {
 			return fmt.Errorf("a default was recovered for %s, but that property is not in the generated schema", key)
 		}
 		holder.Properties[property].Value.Default = value
-		required := holder.Required[:0:0]
-		for _, item := range holder.Required {
-			if item != property {
-				required = append(required, item)
-			}
-		}
-		holder.Required = required
+		dropRequired(holder, property)
 	}
 	return nil
+}
+
+// dropRequired makes property optional on s. When a definition embeds another,
+// the encoder moves its required list into an inline allOf branch, so those
+// are searched too. A $ref branch is another definition and is left alone.
+func dropRequired(s *openapi3.Schema, property string) {
+	s.Required = slices.DeleteFunc(slices.Clone(s.Required), func(item string) bool { return item == property })
+	for _, branch := range s.AllOf {
+		if branch.Ref == "" && branch.Value != nil {
+			dropRequired(branch.Value, property)
+		}
+	}
 }
 
 // declaringSchema returns the schema that holds property on behalf of the
