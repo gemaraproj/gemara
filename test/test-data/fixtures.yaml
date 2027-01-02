@@ -2,8 +2,10 @@
 # every row against the CUE and fails if a file under test/test-data or examples
 # has no row. Paths are relative to the repository root. Keep rows sorted by
 # first file. schema.expect is ok or invalid. On an invalid row, schema.cue-error
-# is a substring of one CUE error message for that file, and the optional
-# schema.cue-excludes lists substrings that no error for that file may contain.
+# is a substring of one CUE error message for that file, the optional
+# schema.cue-excludes lists substrings that no error for that file may contain,
+# and the optional schema.cue-only explains why only `cue vet` can reject a file
+# that the generated JSON Schema cannot express.
 # A new bad fixture should start from a valid one and break exactly one rule,
 # because CUE may report only some of several defects. A few older ones break
 # more than one.
@@ -33,6 +35,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'appears more than once in one evidence list'
+      cue-only: 'uniqueness: duplicate evidence id within one evidence list'
 
   - files: [test/test-data/bad-audit-log-evidence-id-reused-incomplete.yaml]
     definition: '#AuditLog'
@@ -49,6 +52,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'names two different evidence items in this log: results.3.evidence.1 differs from results.1.evidence.0'
+      cue-only: 'uniqueness: one evidence id naming different items across results'
 
   - files: [test/test-data/bad-audit-log-evidence-neither.yaml]
     definition: '#AuditLog'
@@ -65,6 +69,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'not declared in metadata.mapping-references'
+      cue-only: 'reference: evidence source.reference-id must be declared in metadata.mapping-references'
 
   - files: [test/test-data/bad-audit-log-invalid-digest.yaml]
     definition: '#AuditLog'
@@ -123,6 +128,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("OSPS")'
+      cue-only: 'reference: criteria-reference must be declared in criteria'
 
   - files: [test/test-data/bad-audit-log-unknown-consulted-role.yaml]
     definition: '#AuditLog'
@@ -130,6 +136,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_auditOwnerValidationCons."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: owner.consulted role must be declared in stakeholders'
 
   - files: [test/test-data/bad-audit-log-unknown-informed-role.yaml]
     definition: '#AuditLog'
@@ -137,6 +144,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_auditOwnerValidationInfo."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: owner.informed role must be declared in stakeholders'
 
   - files: [test/test-data/bad-audit-log-unknown-responsible-role.yaml]
     definition: '#AuditLog'
@@ -144,6 +152,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_auditOwnerValidationResp."0": invalid value ["auditor"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: owner.responsible role must be declared in stakeholders'
 
   - files: [test/test-data/bad-audit-log-unknown-role.yaml]
     definition: '#AuditLog'
@@ -202,6 +211,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueCapabilityIds."CAP-001": conflicting values "capabilities[1]" and "capabilities[0]"'
+      cue-only: 'uniqueness: duplicate capability id'
 
   - files: [test/test-data/bad-capability-empty-author-id.yaml]
     definition: '#CapabilityCatalog'
@@ -223,6 +233,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["container-infrastructure"]'
+      cue-only: 'reference: capability group must be declared in groups'
 
   - files: [test/test-data/bad-capability-missing-description.yaml]
     definition: '#CapabilityCatalog'
@@ -251,6 +262,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueGroupIds."GRP-ACCESS": conflicting values "groups[1]" and "groups[0]"'
+      cue-only: 'uniqueness: duplicate group id'
 
   - files: [test/test-data/bad-control-catalog-duplicate-control-id.yaml]
     definition: '#ControlCatalog'
@@ -258,6 +270,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueControlIds."TC-001": conflicting values "controls[1]" and "controls[0]"'
+      cue-only: 'uniqueness: duplicate control id'
 
   - files: [test/test-data/bad-control-invalid-applicability.yaml]
     definition: '#ControlCatalog'
@@ -265,6 +278,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0-0": invalid value ["production"]'
+      cue-only: 'reference: assessment requirement applicability must be declared in applicability-groups'
 
   - files: [test/test-data/bad-control-invalid-group.yaml]
     definition: '#ControlCatalog'
@@ -272,6 +286,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["access-control"]'
+      cue-only: 'reference: control group must be declared in groups'
 
   - files: [test/test-data/bad-enforcement-clear-failed.yaml]
     definition: '#EnforcementLog'
@@ -279,6 +294,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'conflicting values "Passed" and "Failed"'
+      cue-only: 'conditional: clear disposition cannot cite failed assessment'
 
   - files: [test/test-data/bad-enforcement-empty-actions.yaml]
     definition: '#EnforcementLog'
@@ -321,6 +337,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'entry-id is only for evidence that is a Gemara artifact'
+      cue-only: 'conditional: evidence source.entry-id requires artifact type'
 
   - files: [test/test-data/bad-evaluation-log-evidence-id-repeated-in-list.yaml]
     definition: '#EvaluationLog'
@@ -328,6 +345,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'appears more than once in one evidence list'
+      cue-only: 'uniqueness: duplicate evidence id within one evidence list'
 
   - files: [test/test-data/bad-evaluation-log-evidence-id-reused-incomplete.yaml]
     definition: '#EvaluationLog'
@@ -344,6 +362,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'names two different evidence items in this log: evaluations.0.assessment-logs.1.evidence.0 differs from evaluations.0.assessment-logs.0.evidence.0'
+      cue-only: 'uniqueness: one evidence id naming different items across assessments'
 
   - files: [test/test-data/bad-evaluation-log-evidence-missing-id.yaml]
     definition: '#EvaluationLog'
@@ -358,6 +377,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'inline payload cannot also have a source digest'
+      cue-only: 'conditional: inline payload forbids source.digest'
 
   - files: [test/test-data/bad-evaluation-log-evidence-source-undeclared.yaml]
     definition: '#EvaluationLog'
@@ -365,6 +385,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'not declared in metadata.mapping-references'
+      cue-only: 'reference: evidence source.reference-id must be declared in metadata.mapping-references'
 
   - files: [test/test-data/bad-evaluation-log-invalid-result.yaml]
     definition: '#EvaluationLog'
@@ -404,6 +425,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '"assessment-logs".0.requirement."reference-id": conflicting values "control-catalog-ref" and "other-catalog-ref"'
+      cue-only: 'reference: requirement reference-id must match parent control reference-id'
 
   - files: [test/test-data/bad-evaluation-log-missing-start.yaml]
     definition: '#EvaluationLog'
@@ -425,6 +447,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'steps-executed (2) must not exceed the number of listed steps (1)'
+      cue-only: 'conditional: steps-executed cannot exceed listed steps'
 
   - files: [test/test-data/bad-guidance-applicability-without-applicability-groups.yaml]
     definition: '#GuidanceCatalog'
@@ -432,6 +455,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
+      cue-only: 'reference: guideline applicability requires metadata.applicability-groups declared'
 
   - files: [test/test-data/bad-guidance-dangling-see-also.yaml]
     definition: '#GuidanceCatalog'
@@ -439,12 +463,15 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'guidelines[0].see-also[0] names NONEXISTENT-GUIDELINE, which is not a guideline id in this catalog": undefined field: "NONEXISTENT-GUIDELINE"'
+      cue-only: 'reference: see-also must name a declared guideline id'
+
   - files: [test/test-data/bad-guidance-duplicate-id.yaml]
     definition: '#GuidanceCatalog'
     description: 'guidance catalog with duplicate guideline id'
     schema:
       expect: invalid
       cue-error: '_uniqueGuidelineIds."AIR-PREV-001": conflicting values "guidelines[1]" and "guidelines[0]"'
+      cue-only: 'uniqueness: duplicate guideline id'
 
   - files: [test/test-data/bad-guidance-empty-list.yaml]
     definition: '#GuidanceCatalog'
@@ -466,6 +493,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0": invalid value ["cloud-native"]'
+      cue-only: 'reference: guideline applicability must be declared in applicability-groups'
 
   - files: [test/test-data/bad-guidance-invalid-group.yaml]
     definition: '#GuidanceCatalog'
@@ -473,6 +501,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["PREV"]'
+      cue-only: 'reference: guideline group must be declared in groups'
 
   - files: [test/test-data/bad-guidance-missing-title.yaml]
     definition: '#GuidanceCatalog'
@@ -487,6 +516,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueTermIds."same-id": conflicting values "terms[1]" and "terms[0]"'
+      cue-only: 'uniqueness: duplicate term id'
 
   - files: [test/test-data/bad-lexicon-empty-terms.yaml]
     definition: '#Lexicon'
@@ -501,6 +531,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '#GuidanceCatalog: explicit error'
+      cue-only: 'conditional: retired guideline forbids recommendations'
 
   - files: [test/test-data/bad-mapping-document.yaml]
     definition: '#MappingDocument'
@@ -515,6 +546,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueMappingIds."DUP-01": conflicting values "mappings[1]" and "mappings[0]"'
+      cue-only: 'uniqueness: duplicate mapping id'
 
   - files: [test/test-data/bad-mapping-no-target.yaml]
     definition: '#MappingDocument'
@@ -550,6 +582,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueGroupsIds."cloud-production": conflicting values "applicability-groups[1]" and "applicability-groups[0]"'
+      cue-only: 'uniqueness: duplicate applicability group id'
 
   - files: [test/test-data/bad-metadata-duplicate-mapping-reference.yaml]
     definition: '#MappingDocument'
@@ -557,6 +590,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueRefIds."NIST-800-53": conflicting values "mapping-references[1]" and "mapping-references[0]"'
+      cue-only: 'uniqueness: duplicate mapping reference id'
 
   - files: [test/test-data/bad-metadata-gemara-version-leading-zero.yaml]
     definition: '#Metadata'
@@ -578,6 +612,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value [string] (does not satisfy list.Contains("missing-group"))'
+      cue-only: 'reference: control group requires groups declared'
 
   - files: [test/test-data/bad-policy-accepted-risk-dangling-target.yaml]
     definition: '#Policy'
@@ -585,6 +620,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_targetValidation."1": invalid value ["MIT-ACCESS-01"] (does not satisfy list.Contains("A.9.1.1"))'
+      cue-only: 'reference: accepted-risk target-id must name a mitigated risk'
 
   - files: [test/test-data/bad-policy-accepted-risk-target-without-mitigated.yaml]
     definition: '#Policy'
@@ -592,6 +628,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_targetValidation."0": invalid value [] (does not satisfy list.Contains("MIT-ACCESS-01"))'
+      cue-only: 'reference: accepted-risk target-id requires mitigated risks'
 
   - files: [test/test-data/bad-policy-accountable-without-assignment.yaml]
     definition: '#Policy'
@@ -599,6 +636,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unassigned-accountable")'
+      cue-only: 'reference: accountable role requires a stakeholder assignment'
 
   - files: [test/test-data/bad-policy-adherence-invalid-enforce-method.yaml]
     definition: '#Policy'
@@ -634,6 +672,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueAcceptedRiskIds."ACC-RESIDUAL-01": conflicting values "accepted[1]" and "accepted[0]"'
+      cue-only: 'uniqueness: duplicate accepted risk id'
 
   - files: [test/test-data/bad-policy-duplicate-enforcement-method-id.yaml]
     definition: '#Policy'
@@ -641,6 +680,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueAdherenceMethodIds."EM-GATE-01": conflicting values "enforcement-methods[1]" and "enforcement-methods[0]"'
+      cue-only: 'uniqueness: duplicate enforcement method id'
 
   - files: [test/test-data/bad-policy-duplicate-evaluation-method-id.yaml]
     definition: '#Policy'
@@ -648,6 +688,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueAdherenceMethodIds."EV-AUTO-01": conflicting values "evaluation-methods[1]" and "evaluation-methods[0]"'
+      cue-only: 'uniqueness: duplicate evaluation method id'
 
   - files: [test/test-data/bad-policy-duplicate-mitigated-risk-id.yaml]
     definition: '#Policy'
@@ -655,6 +696,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueMitigatedRiskIds."MIT-ACCESS-01": conflicting values "mitigated[1]" and "mitigated[0]"'
+      cue-only: 'uniqueness: duplicate mitigated risk id'
 
   - files: [test/test-data/bad-policy-empty-catalog-applicability.yaml]
     definition: '#Policy'
@@ -690,6 +732,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'retention obligation RET-PII-MAX is measured from collected-at and must state a duration'
+      cue-only: 'conditional: collected-at retention obligation requires duration'
 
   - files: [test/test-data/bad-policy-retention-duplicate-anchor-id.yaml]
     definition: '#Policy'
@@ -697,6 +740,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueRetentionAnchorIds."matter-closed": conflicting values "retention-anchors[1]" and "retention-anchors[0]"'
+      cue-only: 'uniqueness: duplicate retention anchor id'
 
   - files: [test/test-data/bad-policy-retention-duplicate-obligation-id.yaml]
     definition: '#Policy'
@@ -704,6 +748,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueRetentionObligationIds."RET-AUDIT-7Y": conflicting values "retention-obligations[2]" and "retention-obligations[0]"'
+      cue-only: 'uniqueness: duplicate retention obligation id'
 
   - files: [test/test-data/bad-policy-retention-empty-duration.yaml]
     definition: '#Policy'
@@ -718,6 +763,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueRetentionAnchorIds."collected-at": conflicting values "retention-anchors[1]" and "collected-at"'
+      cue-only: 'uniqueness: redeclared reserved collected-at anchor'
 
   - files: [test/test-data/bad-policy-retention-subday-duration.yaml]
     definition: '#Policy'
@@ -732,6 +778,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("employee-separation")'
+      cue-only: 'reference: retention obligation anchor must be declared'
 
   - files: [test/test-data/bad-policy-shared-adherence-method-id.yaml]
     definition: '#Policy'
@@ -739,6 +786,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueAdherenceMethodIds."EV-AUTO-01": conflicting values "enforcement-methods[0]" and "evaluation-methods[0]"'
+      cue-only: 'uniqueness: evaluation and enforcement methods share an id'
 
   - files: [test/test-data/bad-policy-unknown-consulted-role.yaml]
     definition: '#Policy'
@@ -746,6 +794,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_policyRoleValidationCons."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: contacts.consulted role must be declared in stakeholders'
 
   - files: [test/test-data/bad-policy-unknown-informed-role.yaml]
     definition: '#Policy'
@@ -753,6 +802,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_policyRoleValidationInfo."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: contacts.informed role must be declared in stakeholders'
 
   - files: [test/test-data/bad-policy-unknown-responsible-role.yaml]
     definition: '#Policy'
@@ -760,6 +810,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_policyRoleValidationResp."0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: contacts.responsible role must be declared in stakeholders'
 
   - files: [test/test-data/bad-policy-unknown-role.yaml]
     definition: '#Policy'
@@ -767,6 +818,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unknown-role")'
+      cue-only: 'reference: owner role must be declared in stakeholders'
 
   - files: [test/test-data/bad-principle-duplicate-id.yaml]
     definition: '#PrincipleCatalog'
@@ -774,6 +826,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniquePrinciplesIds."PRIN-001": conflicting values "principles[1]" and "principles[0]"'
+      cue-only: 'uniqueness: duplicate principle id'
 
   - files: [test/test-data/bad-principle-empty-list.yaml]
     definition: '#PrincipleCatalog'
@@ -788,6 +841,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["data-protection"]'
+      cue-only: 'reference: principle group must be declared in groups'
 
   - files: [test/test-data/bad-principle-missing-description.yaml]
     definition: '#PrincipleCatalog'
@@ -802,6 +856,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueRiskRanks."1": conflicting values "risks[1]" and "risks[0]"'
+      cue-only: 'uniqueness: duplicate risk rank'
 
   - files: [test/test-data/bad-risk-catalog-invalid-group.yaml]
     definition: '#RiskCatalog'
@@ -809,6 +864,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["CAT-SECURITY"]'
+      cue-only: 'reference: risk group must be declared in groups'
 
   - files: [test/test-data/bad-risk-catalog-owner-without-stakeholders.yaml]
     definition: '#RiskCatalog'
@@ -816,6 +872,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("accountable")'
+      cue-only: 'reference: owner requires stakeholders declared'
 
   - files: [test/test-data/bad-risk-catalog-risk-unknown-consulted-role.yaml]
     definition: '#RiskCatalog'
@@ -823,6 +880,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_riskOwnerValidationCons."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: risk owner.consulted role must be declared in stakeholders'
 
   - files: [test/test-data/bad-risk-catalog-risk-unknown-informed-role.yaml]
     definition: '#RiskCatalog'
@@ -830,6 +888,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_riskOwnerValidationInfo."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: risk owner.informed role must be declared in stakeholders'
 
   - files: [test/test-data/bad-risk-catalog-risk-unknown-responsible-role.yaml]
     definition: '#RiskCatalog'
@@ -837,6 +896,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_riskOwnerValidationResp."0_0": invalid value ["accountable"] (does not satisfy list.Contains("unknown-role"))'
+      cue-only: 'reference: risk owner.responsible role must be declared in stakeholders'
 
   - files: [test/test-data/bad-risk-catalog-risk-unknown-role.yaml]
     definition: '#RiskCatalog'
@@ -844,6 +904,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unknown-role")'
+      cue-only: 'reference: risk owner role must be declared in stakeholders'
 
   - files: [test/test-data/bad-risk-catalog-stakeholders-duplicate-party.yaml]
     definition: '#RiskCatalog'
@@ -851,6 +912,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniquePartyIds."party-1": conflicting values "parties[1]" and "parties[0]"'
+      cue-only: 'uniqueness: duplicate stakeholder party id'
 
   - files: [test/test-data/bad-risk-catalog-stakeholders-duplicate-role.yaml]
     definition: '#RiskCatalog'
@@ -858,6 +920,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueRoleIds.accountable: conflicting values "roles[1]" and "roles[0]"'
+      cue-only: 'uniqueness: duplicate stakeholder role id'
 
   - files: [test/test-data/bad-risk-catalog-stakeholders-unknown-party.yaml]
     definition: '#RiskCatalog'
@@ -865,6 +928,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("unknown-party")'
+      cue-only: 'reference: assignment party must be declared in stakeholders.parties'
 
   - files: [test/test-data/bad-risk-catalog-stakeholders-unknown-role.yaml]
     definition: '#RiskCatalog'
@@ -872,6 +936,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'does not satisfy list.Contains("non-existent-role")'
+      cue-only: 'reference: assignment role must be declared in stakeholders.roles'
 
   - files: [test/test-data/bad-risk-category-invalid-appetite.yaml]
     definition: '#RiskCatalog'
@@ -886,6 +951,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueRiskIds."RISK-001": conflicting values "risks[1]" and "risks[0]"'
+      cue-only: 'uniqueness: duplicate risk id'
 
   - files: [test/test-data/bad-risk-empty-risks.yaml]
     definition: '#RiskCatalog'
@@ -935,6 +1001,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["stride-s"]'
+      cue-only: 'reference: threat group must be declared in groups'
 
   - files: [test/test-data/bad-threat-missing-description.yaml]
     definition: '#ThreatCatalog'
@@ -949,6 +1016,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0": invalid value [] (does not satisfy list.Contains("nonexistent-applicability"))'
+      cue-only: 'reference: vector applicability requires metadata.applicability-groups declared'
 
   - files: [test/test-data/bad-vector-duplicate-id.yaml]
     definition: '#VectorCatalog'
@@ -956,6 +1024,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_uniqueVectorIds."VEC-001": conflicting values "vectors[1]" and "vectors[0]"'
+      cue-only: 'uniqueness: duplicate vector id'
 
   - files: [test/test-data/bad-vector-empty-list.yaml]
     definition: '#VectorCatalog'
@@ -970,6 +1039,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_applicabilityValidation."0-0": invalid value ["cloud-infrastructure"]'
+      cue-only: 'reference: vector applicability must be declared in applicability-groups'
 
   - files: [test/test-data/bad-vector-invalid-group.yaml]
     definition: '#VectorCatalog'
@@ -977,6 +1047,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: '_groupValidation."0": invalid value ["prompt-injection"]'
+      cue-only: 'reference: vector group must be declared in groups'
 
   - files: [test/test-data/bad-vector-missing-id.yaml]
     definition: '#VectorCatalog'
@@ -1047,6 +1118,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'inline payload cannot also have a source download-url'
+      cue-only: 'conditional: inline payload forbids source.download-url'
 
   - files: [test/test-data/fragments/bad-evidence-payload-with-size.yaml]
     definition: '#_EvidenceStrict'
@@ -1054,6 +1126,7 @@ fixtures:
     schema:
       expect: invalid
       cue-error: 'inline payload cannot also have a source size'
+      cue-only: 'conditional: inline payload forbids source.size'
 
   - files: [test/test-data/fragments/bad-lexicon-reference-url-no-scheme.yaml]
     definition: '#LexiconReference'
