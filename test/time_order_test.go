@@ -156,6 +156,46 @@ func TestEndNotBeforeStartNeedsBoth(t *testing.T) {
 	}
 }
 
+// TestInvalidDatetimeIsNotOrdered checks that a start or end naming a date or
+// time that does not exist is reported only as an invalid #Datetime. The order
+// check reads the text with a pattern, which a value such as month 13 matches,
+// so it must not add an ordering error on top of the #Datetime one.
+func TestInvalidDatetimeIsNotOrdered(t *testing.T) {
+	const earlier = "2025-01-01T00:00:00Z"
+	invalid := []struct{ name, value string }{
+		{"month 13", "2025-13-01T00:00:00Z"},
+		{"February 31", "2025-02-31T00:00:00Z"},
+		{"February 29 in a common year", "2025-02-29T00:00:00Z"},
+		{"hour 25", "2025-08-22T25:00:00Z"},
+		{"minute 60", "2025-08-22T16:60:00Z"},
+	}
+	for _, tc := range invalid {
+		for _, side := range []string{"start", "end"} {
+			// The invalid value is put on the side that would make the pair
+			// reversed if it were read as the instant its digits suggest.
+			start, end := tc.value, earlier
+			if side == "end" {
+				start, end = "2026-01-01T00:00:00Z", tc.value
+			}
+			for def, doc := range timeOrderDocuments(start, end) {
+				t.Run(def+"/"+tc.name+" as "+side, func(t *testing.T) {
+					err := schemaValue.LookupPath(cue.ParsePath(def)).Unify(schemaCtx.Encode(doc)).Validate(cue.Concrete(true))
+					if err == nil {
+						t.Fatalf("start %s, end %s: want a #Datetime error, got none", start, end)
+					}
+					details := cueerrors.Details(err, nil)
+					if !strings.Contains(details, tc.value) || !strings.Contains(details, "time.Format") {
+						t.Fatalf("start %s, end %s: want a #Datetime error for %s, got %v", start, end, tc.value, details)
+					}
+					if strings.Contains(details, endBeforeStartMessage) {
+						t.Fatalf("start %s, end %s: want only the #Datetime error, got an ordering error too: %v", start, end, details)
+					}
+				})
+			}
+		}
+	}
+}
+
 // datetimeParts splits a #Datetime into the text before any fractional second
 // and the fractional digits; it accepts the same forms the schema does.
 var datetimeParts = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2}T\d{1,2}:\d{2}:\d{2})(?:[.,](\d+))?(Z|[+-]\d{2}:\d{2})$`)

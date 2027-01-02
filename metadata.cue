@@ -25,11 +25,13 @@ import (
 // seconds counts whole seconds from 1970-01-01T00:00:00Z, with the offset applied. fraction
 // holds the digits of the fractional second without trailing zeros, so of two instants with
 // the same seconds the one whose fraction sorts first as text is earlier. valid is false for
-// text the pattern does not read, and a comparison must then skip the value rather than read
-// seconds or fraction, which are errors for it.
+// text the pattern does not read and for text that is not a #Datetime, such as month 13 or
+// February 31, which the pattern reads but which names no instant. A comparison must then skip
+// the value rather than read seconds or fraction, so an invalid time reports only its
+// #Datetime error.
 _#instant: {
 	in:    string
-	valid: regexp.Match(_#instantPattern, in)
+	valid: regexp.Match(_#instantPattern, in) && (in & #Datetime) != _|_
 	let p = regexp.FindNamedSubmatch(_#instantPattern, in)
 	let year = strconv.Atoi(p.year)
 	let month = strconv.Atoi(p.month)
